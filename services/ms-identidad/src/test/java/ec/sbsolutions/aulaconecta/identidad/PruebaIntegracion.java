@@ -36,6 +36,8 @@ public abstract class PruebaIntegracion {
         registro.add("spring.datasource.username", POSTGRES::getUsername);
         registro.add("spring.datasource.password", POSTGRES::getPassword);
         registro.add("aulaconecta.jwt.clave-privada", PruebaIntegracion::archivoDeClave);
+        // Puerto libre para el servidor de métricas: cada contexto de prueba abre el suyo (T1202-A)
+        registro.add("aulaconecta.metricas.puerto", () -> "0");
     }
 
     private static String archivoDeClave() {

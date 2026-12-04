@@ -7,6 +7,8 @@ Los errores siguen la forma ErrorApi: {codigo, mensaje, timestamp}.
 
 import os
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Literal
@@ -23,6 +25,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db import Plantilla
+from app.metricas import iniciar_servidor_metricas, puerto_metricas, registrar_metricas
 from app.seguridad import UsuarioToken, requiere_roles
 from app.sesion import obtener_sesion
 
@@ -101,10 +104,23 @@ def ejecutar_migraciones_al_arrancar() -> None:
     command.upgrade(cfg, "head")
 
 
+@asynccontextmanager
+async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
+    """Al arrancar, abre las métricas de Prometheus en su puerto interno (T1202-A)."""
+    puerto = puerto_metricas()
+    servidor = iniciar_servidor_metricas(puerto)[0] if puerto >= 0 else None
+    try:
+        yield
+    finally:
+        if servidor is not None:
+            servidor.shutdown()
+
+
 def crear_aplicacion() -> FastAPI:
     """Crea y configura la instancia de FastAPI de ms-notificaciones."""
     ejecutar_migraciones_al_arrancar()
     aplicacion = FastAPI(
+        lifespan=ciclo_de_vida,
         title="AulaConecta — ms-notificaciones API",
         version="0.1.0",
         description=(
@@ -152,6 +168,7 @@ def crear_aplicacion() -> FastAPI:
         ]
 
     registrar_manejadores(aplicacion)
+    registrar_metricas(aplicacion)
 
     return aplicacion
 

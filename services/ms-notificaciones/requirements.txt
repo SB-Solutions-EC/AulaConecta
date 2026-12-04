@@ -9,3 +9,5 @@ psycopg[binary]==3.2.3
 # Validación de los tokens de ms-identidad (RS256 con JWKS)
 pyjwt[crypto]==2.15.1
 cryptography==50.0.2
+# Métricas para Prometheus en un puerto interno (T1202-A)
+prometheus-client==0.26.0

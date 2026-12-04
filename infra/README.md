@@ -7,6 +7,7 @@ Archivos para levantar y desplegar AulaConecta.
 | `docker-compose.yml` | Levanta en local el gateway, los microservicios, la PWA, RabbitMQ y PostgreSQL (sprint 3) |
 | `traefik/` | Configuración del gateway: TLS, rutas y límite de peticiones (sprint 3) |
 | `postgres/init.sql` | Crea las tres bases y un usuario por servicio |
+| `monitoreo/` | Prometheus, Grafana y el panel de los 3 servicios (T1202-A) |
 | `rabbitmq/` | Configuración e inicialización de RabbitMQ (`aulaconecta.eventos`, `notificaciones.avisos` y DLQ) |
 | [`despliegue/`](despliegue/README.md) | Ambiente de pruebas con despliegue continuo desde `test`: VM por SSH, imágenes de GHCR, datos de prueba y e2e (T1116-A) |
 
@@ -28,6 +29,30 @@ Usa los puertos 80 y 443 del equipo; si otro programa los ocupa, hay que cerrarl
 La clave RSA con la que ms-identidad firma los tokens la genera el servicio `clave-jwt` (`identidad/generar_clave_jwt.sh`) del mismo modo: 3072 bits, en un volumen de Docker y legible solo por el usuario de ms-identidad. Se conserva entre reinicios; `down -v` la borra y los tokens anteriores dejan de valer. En los ambientes desplegados llega como secreto.
 
 El secreto con el que ms-academico pide tokens de servicio a ms-identidad (T1110-A) lo genera el servicio `secretos-servicio` (`identidad/generar_secretos_servicio.sh`): 256 bits al azar en el volumen `secreto-ms-academico`, que solo monta ms-academico. ms-identidad recibe únicamente su SHA-256, en el volumen `hashes-servicio`. Para rotarlo: `docker volume rm aulaconecta_secreto-ms-academico` y volver a levantar el stack. El gateway responde 403 a `/api/identidad/oauth/*`: los tokens de servicio solo se piden por la red interna.
+
+## Caché y monitoreo (T1202-A, RNF-06)
+
+| Servicio | Para qué | Acceso |
+|---|---|---|
+| `redis` | Caché del tablero del Administrador (RF-25). Solo memoria (64 MB, sin guardar en disco) | Solo la red interna. ACL: con `REDIS_PASSWORD`, solo las llaves `tablero:*` y sin comandos de administración ni peligrosos (`CONFIG`, `FLUSHALL`, `KEYS`…) |
+| `prometheus` | Lee cada 15 s las métricas de los 3 servicios y las guarda 7 días | Solo la red interna; sin API de administración |
+| `grafana` | Panel «AulaConecta · servicios y caché del tablero» | `http://127.0.0.1:3001`, usuario `GRAFANA_ADMIN_USER` y `GRAFANA_ADMIN_PASSWORD` de `infra/.env`; sin registro ni acceso anónimo |
+
+**Las métricas no salen por el gateway.** Cada servicio las publica en su **puerto interno 9464** (`GET /metrics`), distinto del que el gateway enruta en `/api/*`. Por el gateway, `/api/academico/metrics` y `/api/notificaciones/metrics` responden 404 y `/api/identidad/metrics` 401; el puerto 9464 tampoco se publica en el equipo. Las pruebas de cada servicio lo comprueban.
+
+| Servicio | Métricas |
+|---|---|
+| ms-identidad | Micrometer: JVM, `http_server_requests_seconds` (con histograma para la p95) |
+| ms-academico | `prom-client`: Node.js, `http_server_request_duration_seconds` y `aulaconecta_cache_tablero_total` (acierto, fallo, error, invalidación) |
+| ms-notificaciones | `prometheus-client`: proceso, `http_server_request_duration_seconds` |
+
+La ruta de cada petición se guarda como patrón (`/personas/:id`), nunca como la URL real: en las métricas no quedan ids ni datos de la consulta.
+
+El panel (`monitoreo/grafana/dashboards/aulaconecta.json`) muestra servicios arriba, peticiones por segundo, latencia p95, errores 5xx, memoria, CPU y la caché del tablero. Se genera con `python infra/monitoreo/generar_panel.py` y no se edita a mano; el job `infra` del CI comprueba que esté al día, que Prometheus acepte su configuración (`promtool`) y que el compose se pueda interpretar.
+
+Para ver el panel: levanta el stack, abre `http://127.0.0.1:3001`, entra con el usuario de Grafana y ve a *Dashboards → AulaConecta*. Los paneles de errores 5xx y de la caché se quedan vacíos mientras no haya errores ni consultas al tablero (el endpoint es de T1202-M).
+
+En el ambiente de pruebas, `REDIS_PASSWORD` y `GRAFANA_ADMIN_PASSWORD` llegan desde el environment `pruebas`; `configurar_ambiente.sh claves` ya las genera.
 
 ## PostgreSQL
 

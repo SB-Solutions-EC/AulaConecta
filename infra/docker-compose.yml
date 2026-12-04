@@ -1,5 +1,6 @@
 # Stack local de AulaConecta. Uso: docker compose -f infra/docker-compose.yml up --build
-# Solo el gateway publica puertos hacia el exterior; el panel de RabbitMQ se liga a 127.0.0.1 para inspección local (docs/arquitectura/c4.md).
+# Solo el gateway publica puertos hacia el exterior; el panel de RabbitMQ y Grafana se ligan a 127.0.0.1 para inspección local (docs/arquitectura/c4.md).
+# Las métricas de los servicios (puerto 9464) solo las lee Prometheus por la red interna (T1202-A).
 
 name: aulaconecta
 
@@ -120,6 +121,116 @@ services:
     networks:
       - interna
 
+  # Caché del tablero del Administrador (T1202-A). Solo caché: no guarda nada en disco. Solo en la red interna y
+  # con una ACL: la cuenta usa una contraseña, solo toca las llaves tablero:* y no tiene comandos de administración
+  # ni peligrosos (CONFIG, FLUSHALL, DEBUG, KEYS…). No se renombran comandos: los módulos de Redis 8 los usan.
+  redis:
+    image: redis:8.2.11-alpine
+    user: "999:1000"
+    read_only: true
+    tmpfs:
+      - /data:uid=999,gid=1000
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - redis-server
+      - --user
+      - default
+      - "on"
+      - ">${REDIS_PASSWORD:?Copia infra/.env.example a infra/.env}"
+      - "~tablero:*"
+      - +@all
+      - -@admin
+      - -@dangerous
+      # INFO es «peligroso» para Redis, pero ioredis lo usa para saber si el servidor está listo
+      - +info
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - allkeys-lru
+    environment:
+      # Para el healthcheck: redis-cli toma la clave de aquí y no queda en la línea de comandos
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Copia infra/.env.example a infra/.env}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - interna
+
+  # Monitoreo (T1202-A, RNF-06): Prometheus lee las métricas de los 3 servicios en su puerto interno 9464,
+  # que el gateway no publica. Sin puertos hacia el equipo: se consulta desde Grafana.
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # Sin --web.enable-lifecycle ni --web.enable-admin-api: nadie puede apagarlo ni borrar datos por HTTP
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoreo/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - datos-prometheus:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks:
+      - interna
+
+  # Paneles de Grafana, solo en el equipo local (127.0.0.1:3001), con usuario y clave; sin registro ni acceso anónimo
+  grafana:
+    image: grafana/grafana:13.3.2
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Copia infra/.env.example a infra/.env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./monitoreo/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoreo/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - datos-grafana:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+    # Necesita las dos redes: la interna para leer a Prometheus y la publica para el puerto local
+    networks:
+      - publica
+      - interna
+
   ms-identidad:
     build: ../services/ms-identidad
     read_only: true
@@ -194,6 +305,9 @@ services:
       IDENTIDAD_URL: http://ms-identidad:8080
       AULACONECTA_CLIENTE_ID: ms-academico
       AULACONECTA_CLIENTE_SECRETO_ARCHIVO: /run/secrets/identidad/secreto
+      # Caché del tablero (T1202-A); si Redis no responde, el tablero se calcula igual
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Copia infra/.env.example a infra/.env}@redis:6379/0
+      REDIS_TTL_TABLERO: "60"
     volumes:
       - secreto-ms-academico:/run/secrets/identidad:ro
     depends_on:
@@ -201,6 +315,8 @@ services:
         condition: service_completed_successfully
       migraciones-academico:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
       interval: 10s
@@ -273,6 +389,8 @@ volumes:
   secreto-ms-academico:
   datos-postgres:
   datos-rabbitmq:
+  datos-prometheus:
+  datos-grafana:
 
 networks:
   publica:

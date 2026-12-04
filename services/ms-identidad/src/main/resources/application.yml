@@ -47,3 +47,9 @@ management:
       show-details: never
       probes:
         enabled: false
+  # Histograma de la duración de las peticiones, para la latencia p95 en Grafana (T1202-A). Las métricas se
+  # sirven en el puerto interno 9464 (metricas/ServidorMetricas), no por el actuator.
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true

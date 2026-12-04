@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Module, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Injectable, Module, Post, Put, Query } from '@nestjs/common';
 import { ArrayMaxSize, IsArray, IsInt, IsNumber, Matches, Max, Min, ValidateIf } from 'class-validator';
 import { randomUUID } from 'node:crypto';
 import { calcularCalificacionInmediata } from '../../../../../packages/calculo-notas/src/index';
@@ -73,7 +73,7 @@ class FiltroCalificaciones {
   @Opcional() @Matches(/^[1-3]$/, { message: 'trimestre va de 1 a 3' }) trimestre?: string;
 }
 
-interface Calificacion {
+export interface Calificacion {
   id: string;
   asignacionId: string;
   matriculaId: string;
@@ -90,22 +90,39 @@ interface Calificacion {
 
 const denegado = (): ExcepcionApi => new ExcepcionApi(403, 'ACCESO_DENEGADO', 'No tienes permiso para esta acción.');
 
+/** Calificaciones guardadas; también las leen los reportes de referencia (T1130-A). */
+@Injectable()
+export class AlmacenCalificacionesReferencia {
+  /** Por asignación, matrícula y trimestre. */
+  readonly guardadas = new Map<string, Calificacion>();
+
+  constructor(private readonly parametros: AlmacenParametrosReferencia) {}
+
+  /** Nota final y cualitativo con las ponderaciones que rigen ahora (los aportes guardados no cambian). */
+  recalculada(calificacion: Calificacion): Calificacion {
+    const { notaFinal, cualitativo } = calcularCalificacionInmediata(calificacion, this.parametros.ponderaciones());
+    return { ...calificacion, notaFinal: notaFinal ?? calificacion.notaFinal, cualitativo: cualitativo ?? calificacion.cualitativo };
+  }
+
+  ponderaciones(): ReturnType<AlmacenParametrosReferencia['ponderaciones']> {
+    return this.parametros.ponderaciones();
+  }
+
+  /** Todas las calificaciones con su nota vigente. */
+  vigentes(): Calificacion[] {
+    return [...this.guardadas.values()].map((c) => this.recalculada(c));
+  }
+}
+
 @Controller()
 class ControladorCalificacionesReferencia {
   private readonly asignaciones: Map<string, Asignacion>;
-  private readonly calificaciones = new Map<string, Calificacion>();
 
   constructor(
     private readonly almacen: AlmacenReferencia,
-    private readonly parametros: AlmacenParametrosReferencia,
+    private readonly notas: AlmacenCalificacionesReferencia,
   ) {
     this.asignaciones = almacen.asignaciones;
-  }
-
-  /** Nota final y cualitativo con las ponderaciones que rigen ahora (los aportes guardados no cambian). */
-  private recalculada(calificacion: Calificacion): Calificacion {
-    const { notaFinal, cualitativo } = calcularCalificacionInmediata(calificacion, this.parametros.ponderaciones());
-    return { ...calificacion, notaFinal: notaFinal ?? calificacion.notaFinal, cualitativo: cualitativo ?? calificacion.cualitativo };
   }
 
   /** Ids de persona docente de la cuenta del token: el docente se identifica solo con el token. */
@@ -171,13 +188,13 @@ class ControladorCalificacionesReferencia {
     }
 
     const clave = `${asignacion.id}:${matricula.id}:${solicitud.trimestre}`;
-    const anterior = this.calificaciones.get(clave);
+    const anterior = this.notas.guardadas.get(clave);
     if (solicitud.version !== (anterior ? anterior.version : 0)) {
       throw new ExcepcionApi(409, 'CONFLICTO_VERSION', 'La calificación cambió mientras la editabas.');
     }
 
     // El mismo cálculo que la PWA y que el libro oficial (packages/calculo-notas)
-    const resultado = calcularCalificacionInmediata(solicitud, this.parametros.ponderaciones());
+    const resultado = calcularCalificacionInmediata(solicitud, this.notas.ponderaciones());
     if (resultado.notaFinal === null || resultado.cualitativo === null) {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'Registra al menos un aporte o el refuerzo.');
     }
@@ -195,7 +212,7 @@ class ControladorCalificacionesReferencia {
       cualitativo: resultado.cualitativo,
       version: (anterior?.version ?? 0) + 1,
     };
-    this.calificaciones.set(clave, calificacion);
+    this.notas.guardadas.set(clave, calificacion);
     return calificacion;
   }
 
@@ -207,7 +224,7 @@ class ControladorCalificacionesReferencia {
       (!filtro.asignacionId || c.asignacionId === filtro.asignacionId) &&
       (!filtro.matriculaId || c.matriculaId === filtro.matriculaId) &&
       (!filtro.trimestre || c.trimestre === Number(filtro.trimestre));
-    const todas = [...this.calificaciones.values()].map((c) => this.recalculada(c));
+    const todas = this.notas.vigentes();
 
     if (usuario.roles.includes('ADMIN')) {
       return todas.filter(coincide);
@@ -232,5 +249,7 @@ class ControladorCalificacionesReferencia {
 @Module({
   imports: [ModuloMatriculaReferencia, ModuloParametrosReferencia],
   controllers: [ControladorCalificacionesReferencia],
+  providers: [AlmacenCalificacionesReferencia],
+  exports: [AlmacenCalificacionesReferencia],
 })
 export class ModuloCalificacionesReferencia {}

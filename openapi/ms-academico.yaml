@@ -965,6 +965,10 @@ paths:
     get:
       tags: [Reportes y Tableros]
       summary: Obtener hoja de estándares DA/AA/PA/NA por asignación y trimestre (RF-23)
+      description: |
+        Solo el `ADMIN` y el `DOCENTE` de esa asignación (matriz de permisos). Los demás docentes, la `SECRETARIA`
+        (RN-17: sin acceso a notas), el `ESTUDIANTE` y el `REPRESENTANTE` reciben 403, idéntico para una asignación
+        ajena y una inexistente. Cuenta solo las notas de esa asignación y ese trimestre.
       operationId: obtenerReporteEstandares
       parameters:
         - name: asignacionId
@@ -987,11 +991,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReporteEstandares"
+        "400":
+          $ref: "#/components/responses/SolicitudInvalida"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
 
   /reportes/valoracion-logros:
     get:
       tags: [Reportes y Tableros]
       summary: Obtener valoración de logros por curso o asignación (RF-24)
+      description: Mismo acceso que la hoja de estándares, el `ADMIN` y el `DOCENTE` de esa asignación; 403 idéntico para los demás.
       operationId: obtenerValoracionLogros
       parameters:
         - name: asignacionId
@@ -1014,11 +1025,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReporteValoracionLogros"
+        "400":
+          $ref: "#/components/responses/SolicitudInvalida"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
 
   /reportes/tablero-institucional:
     get:
       tags: [Reportes y Tableros]
       summary: Tablero de rendimiento de todos los cursos para el Administrador (RF-25)
+      description: Solo el `ADMIN` (CU-08); cualquier otro rol recibe 403.
       operationId: obtenerTableroInstitucional
       parameters:
         - name: anioLectivoId
@@ -1033,12 +1051,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TableroInstitucional"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
 
   /reportes/mi-tablero:
     get:
       tags: [Reportes y Tableros]
       summary: Tablero, horario, calendario y alertas para Estudiante o Representante (RF-16, RF-28, RF-37, RF-38)
-      description: Devuelve notas, asistencia, horario semanal, actividades del calendario y alertas de promedio menor a 7 del estudiante autenticado o del representado seleccionado.
+      description: |
+        Devuelve notas, asistencia, horario semanal, actividades del calendario y alertas de promedio menor a 7 del
+        estudiante autenticado o del representado seleccionado. Solo `ESTUDIANTE` (el suyo; si manda el `estudianteId`
+        de otro, 403) y `REPRESENTANTE` (con `estudianteId` obligatorio: 400 si falta; 403 idéntico si no lo representa
+        o no existe). El personal del colegio recibe 403.
       operationId: obtenerTableroEstudiante
       parameters:
         - name: estudianteId
@@ -1054,6 +1080,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TableroEstudiante"
+        "400":
+          $ref: "#/components/responses/SolicitudInvalida"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
         "403":
           $ref: "#/components/responses/Prohibido"
 

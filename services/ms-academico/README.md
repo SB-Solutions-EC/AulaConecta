@@ -183,6 +183,28 @@ Las llaves públicas se descargan de `AULACONECTA_JWKS_URL` y se guardan 10 minu
 
 El cálculo llega por `postinstall`, que copia los `.ts` de `packages/calculo-notas/src/` a `src/generado/` (`index.ts` queda como `calculo-notas.ts`). Incluye `calcularComportamiento` (RF-22, T1124-A): el endpoint de comportamiento lo usa desde `../generado/calculo-notas`. La imagen se construye con `--build-context calculo-notas=packages/calculo-notas`.
 
+## Caché del tablero y métricas (T1202-A)
+
+**Caché Redis del tablero (`src/cache/`).** `CacheTablero` es global: el servicio del tablero del Administrador (T1202-M) la usa así:
+
+```ts
+constructor(private readonly cache: CacheTablero) {}
+
+obtenerTablero(anioLectivoId?: string) {
+  return this.cache.obtener(`institucional:${anioLectivoId ?? 'todos'}`, () => this.calcularTablero(anioLectivoId));
+}
+```
+
+y, al guardar una nota, `await this.cache.invalidar()`. Cada tablero se guarda `REDIS_TTL_TABLERO` segundos (60 por defecto). **La caché nunca deja el tablero sin datos:** sin `REDIS_URL`, con la clave equivocada o con Redis caído, se calcula igual (si Redis no contesta en 500 ms). `test/cache-tablero.spec.ts` lo prueba contra un Redis real con Testcontainers.
+
+**Métricas (`src/metricas/`).** En el puerto interno `METRICAS_PUERTO` (9464; `-1` lo apaga), solo `GET /metrics`. No van por el puerto 3000, que el gateway publica en `/api/academico/*`. Cada petición se mide con su método, la ruta como patrón y el estado; la caché cuenta aciertos, fallos, errores e invalidaciones.
+
+| Variable | Por defecto |
+|---|---|
+| `REDIS_URL` | Sin caché |
+| `REDIS_TTL_TABLERO` | 60 |
+| `METRICAS_PUERTO` | 9464 |
+
 ## Comunicación con ms-identidad
 
 Para crear la cuenta de un docente, estudiante o representante (RF-05, RF-04), ms-academico llama a `POST /usuarios` de ms-identidad con un **token de servicio** (client credentials, `src/identidad/cliente-identidad.ts`):
@@ -545,6 +567,8 @@ Se ejecuta contra la referencia (`referencia/modulo-reportes-referencia.ts`, que
 | Sprint 6 (30/11) | Servicio de estándares con consultas SQL agregadas | Pendiente (T1130-M) |
 | Sprint 6 (01/12) | Pruebas de la valoración contra el reporte oficial | Listo (T1201-A) |
 | Sprint 6 (01/12) | Servicio de valoración de logros por curso, refuerzo y promedio | Pendiente (T1201-M) |
+| Sprint 6 (02/12) | Redis como caché del tablero y Prometheus + Grafana con métricas de los 3 servicios | Listo (T1202-A) |
+| Sprint 6 (02/12) | API del tablero con índices y vistas SQL (usa `CacheTablero`) | Pendiente (T1202-M) |
 | Sprint 4 en adelante | Módulos académicos según el Product Backlog | |
 
 Responsable del área: @cmacuna7.

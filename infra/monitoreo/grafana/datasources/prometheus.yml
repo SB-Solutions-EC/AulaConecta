@@ -1,0 +1,11 @@
+# Fuente de datos de Grafana: el Prometheus del stack, por la red interna (T1202-A)
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus-aulaconecta
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false

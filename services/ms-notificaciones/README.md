@@ -31,6 +31,10 @@ Solo se acepta RS256 con un kid del JWKS de ms-identidad (`AULACONECTA_JWKS_URL`
 
 Las pruebas ([tests/test_autorizacion.py](tests/test_autorizacion.py)) generan llaves RSA en cada ejecución y publican el JWKS en un servidor local.
 
+## Métricas (T1202-A)
+
+`prometheus-client` en el puerto interno `METRICAS_PUERTO` (9464; `-1` lo apaga), que se abre al arrancar la aplicación (`app/metricas.py`). No van por el puerto 8000, que el gateway publica en `/api/notificaciones/*` (`tests/test_metricas.py`).
+
 ## Cómo ejecutarlo
 
 Con Python 3.12 en local:

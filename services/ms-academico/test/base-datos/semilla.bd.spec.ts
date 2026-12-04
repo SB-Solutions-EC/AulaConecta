@@ -23,10 +23,14 @@ describe('Datos de prueba de db_academico', () => {
   });
 
   it('se puede ejecutar otra vez sin duplicar nada', async () => {
-    const antes = await prisma.persona.count();
+    // Solo las personas de la semilla: otras suites crean personas en la misma base al mismo tiempo
+    const cedulas = [...datos.docentes, ...datos.representantes, ...datos.estudiantes].map((p) => p.cedula);
+    const deLaSemilla = (): Promise<number> => prisma.persona.count({ where: { cedula: { in: cedulas } } });
+    const antes = await deLaSemilla();
     await sembrar(prisma, datos);
 
-    expect(await prisma.persona.count()).toBe(antes);
+    expect(antes).toBe(cedulas.length);
+    expect(await deLaSemilla()).toBe(antes);
     expect(await prisma.materia.count({ where: { codigo: 'MAT' } })).toBe(1);
   });
 

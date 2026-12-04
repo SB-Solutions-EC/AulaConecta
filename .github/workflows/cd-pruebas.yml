@@ -51,12 +51,14 @@ jobs:
           POSTGRES_ACADEMICO_PASSWORD: ${{ secrets.POSTGRES_ACADEMICO_PASSWORD }}
           POSTGRES_NOTIFICACIONES_PASSWORD: ${{ secrets.POSTGRES_NOTIFICACIONES_PASSWORD }}
           RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           CLAVE_DATOS_PRUEBA: ${{ secrets.CLAVE_DATOS_PRUEBA }}
         run: |
           faltan=()
           for nombre in SSH_HOST SSH_USUARIO SSH_HUELLAS URL_PRUEBAS SSH_CLAVE_PRIVADA POSTGRES_PASSWORD \
                         POSTGRES_IDENTIDAD_PASSWORD POSTGRES_ACADEMICO_PASSWORD POSTGRES_NOTIFICACIONES_PASSWORD \
-                        RABBITMQ_PASSWORD CLAVE_DATOS_PRUEBA; do
+                        RABBITMQ_PASSWORD REDIS_PASSWORD GRAFANA_ADMIN_PASSWORD CLAVE_DATOS_PRUEBA; do
             [[ -n "${!nombre}" ]] || faltan+=("$nombre")
           done
           if (( ${#faltan[@]} )); then
@@ -114,6 +116,8 @@ jobs:
           POSTGRES_ACADEMICO_PASSWORD: ${{ secrets.POSTGRES_ACADEMICO_PASSWORD }}
           POSTGRES_NOTIFICACIONES_PASSWORD: ${{ secrets.POSTGRES_NOTIFICACIONES_PASSWORD }}
           RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           CLAVE_DATOS_PRUEBA: ${{ secrets.CLAVE_DATOS_PRUEBA }}
         run: |
           # Por la entrada estándar de SSH: las claves no quedan en la línea de comandos ni en el log
@@ -124,6 +128,8 @@ jobs:
             echo "POSTGRES_NOTIFICACIONES_PASSWORD=$POSTGRES_NOTIFICACIONES_PASSWORD"
             echo "RABBITMQ_USER=aulaconecta"
             echo "RABBITMQ_PASSWORD=$RABBITMQ_PASSWORD"
+            echo "REDIS_PASSWORD=$REDIS_PASSWORD"
+            echo "GRAFANA_ADMIN_PASSWORD=$GRAFANA_ADMIN_PASSWORD"
             echo "CLAVE_DATOS_PRUEBA=$CLAVE_DATOS_PRUEBA"
             echo "DOMINIO=$DOMINIO"
           } | ssh pruebas "umask 077 && cat > '$DIR_DESPLIEGUE/.env'"

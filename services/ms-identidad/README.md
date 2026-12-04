@@ -49,6 +49,10 @@ Por el gateway llevan el prefijo `/api/identidad`.
 
 Los otros servicios deben validar los tokens con el JWKS, comprobar `iss` y `aud`, **rechazar los que traigan `debe_cambiar_clave = true`** y aceptar un token de servicio (`tipo: servicio`) solo donde esperan uno.
 
+## Métricas (T1202-A)
+
+Micrometer con Prometheus, servidas en el puerto interno `aulaconecta.metricas.puerto` (9464; `-1` lo apaga) por `metricas/ServidorMetricas`: solo `GET /metrics`. No van por el actuator ni por el puerto 8080, que el gateway publica en `/api/identidad/*`; ahí `/metrics`, `/prometheus` y `/actuator/prometheus` no existen (`MetricasTests`).
+
 ## Cómo ejecutarlo
 
 Con Docker, junto con el gateway (ver [infra/](../../infra)):

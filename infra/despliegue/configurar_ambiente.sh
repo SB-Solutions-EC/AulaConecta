@@ -29,7 +29,7 @@ EOF
   # y cambiarlas después deja a los servicios sin acceso (infra/README.md, sección PostgreSQL).
   echo "==> Claves de PostgreSQL y RabbitMQ (solo las que faltan)"
   for nombre in POSTGRES_PASSWORD POSTGRES_IDENTIDAD_PASSWORD POSTGRES_ACADEMICO_PASSWORD \
-                POSTGRES_NOTIFICACIONES_PASSWORD RABBITMQ_PASSWORD; do
+                POSTGRES_NOTIFICACIONES_PASSWORD RABBITMQ_PASSWORD REDIS_PASSWORD GRAFANA_ADMIN_PASSWORD; do
     if existe "$nombre"; then
       echo "    $nombre ya existe, se conserva"
     else

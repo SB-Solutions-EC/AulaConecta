@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import { iniciarServidorMetricas } from './metricas/servidor-metricas';
 import { configurarSwagger } from './swagger';
 
 async function iniciar(): Promise<void> {
@@ -20,6 +21,13 @@ async function iniciar(): Promise<void> {
 
   await app.listen(puerto);
   Logger.log(`ms-academico escuchando en el puerto ${puerto}`, 'Inicio');
+
+  // Métricas de Prometheus en un puerto interno: el gateway solo publica el puerto del servicio (T1202-A)
+  const metricasPuerto = config.getOrThrow<number>('metricasPuerto');
+  if (metricasPuerto >= 0) {
+    await iniciarServidorMetricas(metricasPuerto);
+    Logger.log(`Métricas de Prometheus en el puerto ${metricasPuerto}`, 'Inicio');
+  }
 }
 
 void iniciar();

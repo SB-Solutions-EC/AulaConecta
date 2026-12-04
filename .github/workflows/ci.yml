@@ -77,6 +77,36 @@ jobs:
       - name: Buscar secretos y datos personales en el historial
         run: '"$RUNNER_TEMP/gitleaks" detect --source . --config .gitleaks.toml --redact --no-banner -v'
 
+  # Infraestructura (T1202-A): el compose se puede interpretar, Prometheus acepta su configuración
+  # y el panel de Grafana coincide con su generador
+  infra:
+    name: infra / compose y monitoreo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Valores de relleno solo para interpretar el compose; no se levanta nada
+      POSTGRES_PASSWORD: relleno
+      POSTGRES_IDENTIDAD_PASSWORD: relleno
+      POSTGRES_ACADEMICO_PASSWORD: relleno
+      POSTGRES_NOTIFICACIONES_PASSWORD: relleno
+      RABBITMQ_PASSWORD: relleno
+      REDIS_PASSWORD: relleno
+      GRAFANA_ADMIN_PASSWORD: relleno
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: El compose local se puede interpretar
+        run: docker compose -f infra/docker-compose.yml config --quiet
+
+      - name: Prometheus acepta su configuración (promtool)
+        run: |
+          docker run --rm -v "$PWD/infra/monitoreo/prometheus:/config:ro" --entrypoint promtool \
+            prom/prometheus:v3.16.0 check config /config/prometheus.yml
+
+      - name: El panel de Grafana coincide con su generador
+        run: python3 infra/monitoreo/generar_panel.py --verificar
+
   identidad:
     name: identidad
     uses: ./.github/workflows/ci-identidad.yml
@@ -160,7 +190,7 @@ jobs:
   # No espera a quality-pr: ese check ya se exigió en el PR hacia test y su runner puede estar apagado.
   desplegar-pruebas:
     name: desplegar-pruebas
-    needs: [integracion, imagen-identidad, imagen-academico, imagen-notificaciones, imagen-pwa]
+    needs: [infra, integracion, imagen-identidad, imagen-academico, imagen-notificaciones, imagen-pwa]
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/test' }}
     permissions:
       contents: read

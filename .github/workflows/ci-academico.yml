@@ -242,6 +242,23 @@ jobs:
             const real = notasReal.get(grupo) ?? [];
             lineas.push(`| ${grupo} | ${celda403(ref.filter(es403))} | ${celda403(ref.filter((p) => !es403(p)))} | ${celda403(real.filter(es403))} | ${celda403(real.filter((p) => !es403(p)))} |`);
           }
+          // Reportes (RF-23 a RF-25, RF-28, T1130-A): quién ve cada reporte, con las pruebas de 403 por reporte
+          const repRef = porGrupo(/^test\/seguridad\/referencia-reportes\./, 'Escenario');
+          const repReal = porGrupo(/^test\/seguridad\/reportes\.e2e\./, 'Escenario');
+          lineas.push(
+            '',
+            '### Reportes: acceso por rol (RF-23 a RF-25, RF-28)',
+            '',
+            `Pruebas de **403**: **${cuenta(todas403(repRef), 'passed')} de ${todas403(repRef).length}** en la referencia y **${cuenta(todas403(repReal), 'passed')}** en los endpoints reales (${cuenta(todas403(repReal), 'skipped')} omitidas hasta que existan). Estándares y valoración de logros: el administrador y el docente de la asignación; tablero institucional: solo el administrador; mi tablero: el estudiante y su representante.`,
+            '',
+            '| Reporte | 403 (referencia) | Resto (referencia) | 403 (reales) | Resto (reales) |',
+            '|---|---|---|---|---|',
+          );
+          for (const grupo of new Set([...repRef.keys(), ...repReal.keys()])) {
+            const ref = repRef.get(grupo) ?? [];
+            const real = repReal.get(grupo) ?? [];
+            lineas.push(`| ${grupo} | ${celda403(ref.filter(es403))} | ${celda403(ref.filter((p) => !es403(p)))} | ${celda403(real.filter(es403))} | ${celda403(real.filter((p) => !es403(p)))} |`);
+          }
           const fallidas = r.testResults.flatMap((t) => t.assertionResults.filter((p) => p.status === 'failed').map((p) => p.fullName));
           if (fallidas.length) {
             lineas.push('', '### Pruebas que fallaron', '', ...fallidas.slice(0, 50).map((nombre) => `- ${nombre}`));

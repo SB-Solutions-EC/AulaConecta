@@ -464,6 +464,35 @@ Se ejecuta contra la referencia (`referencia/modulo-parametros-referencia.ts`, c
 | Solo se recalculan las notas de una materia (no las de otro curso) | 5 |
 | No mira la versión (pisa el cambio de otro administrador) | 1 |
 
+## Pruebas de acceso a reportes por rol (RF-23 a RF-25, RF-28)
+
+`test/seguridad/verificar-reportes.ts` (T1130-A) comprueba quién ve cada reporte, según la matriz de permisos del documento integrado. Parte del escenario de la suite de calificaciones (curso A con M1 y el docente D1, y M2 con D2; curso B con D3) y agrega un segundo estudiante con su representante. Las notas del trimestre 1 en A1 son una de cada estándar (DA, AA, PA y NA); el estudiante de control tiene además una nota menor que 7 en A2, y el curso B tiene una nota propia.
+
+| Reporte | Lo ven | Qué más comprueba |
+|---|---|---|
+| Hoja de estándares (`/reportes/estandares`, RF-23) | El administrador y el docente de la asignación | 403 para el docente de otra materia o de otro curso, la secretaría (RN-17), el estudiante, el representante, un docente sin persona y el docente con la clave temporal pendiente; 403 idéntico para una asignación ajena y una inventada. Cuenta **solo** las notas de esa asignación y ese trimestre (no entran las de A2 ni las del curso B). 400 si falta o es inválido el parámetro. 401 con los 13 tokens inválidos |
+| Valoración de logros (`/reportes/valoracion-logros`, RF-24) | Igual que la hoja de estándares | Lo mismo; aprobados (≥ 7) y en riesgo (< 7) salen solo de esa asignación |
+| Tablero institucional (`/reportes/tablero-institucional`, RF-25) | Solo el administrador | 403 para el docente, la secretaría, el estudiante, el representante y el administrador con la clave temporal pendiente |
+| Mi tablero (`/reportes/mi-tablero`, RF-28 y RF-38) | El estudiante (el suyo) y el representante (el de su representado) | Solo trae las notas propias y la alerta de la materia con menos de 7. Pedir el de otro estudiante: 403 (o el propio si el servidor ignora el parámetro); el representante que no representa a ese estudiante, 403 idéntico para uno ajeno y uno inventado; sin `estudianteId`, 400. El docente y la secretaría, 403 |
+
+Son 104 pruebas contra la referencia, 27 de ellas de 403. Se ejecuta contra la referencia (`referencia/modulo-reportes-referencia.ts`, que lee las notas del módulo de calificaciones de referencia) y contra los endpoints reales (`reportes.e2e.spec.ts`), que se omiten hasta que existan los cuatro reportes (T1130-M) y las rutas del escenario. La exactitud de los conteos contra la hoja oficial (CP-23 y CP-24) no es parte de esta suite.
+
+**Comprobación de la suite.** Se debilitó la referencia de 11 maneras, una por vez, y cada una hizo fallar pruebas:
+
+| Debilidad | Pruebas que fallan |
+|---|---|
+| Cualquier docente ve los reportes de cualquier asignación | 6 |
+| El representante ve el tablero de cualquier estudiante | 3 |
+| Mi tablero muestra las notas de todos | 3 |
+| La secretaría ve los reportes de notas | 2 |
+| Responde 404 a una asignación inventada (deja averiguar cuáles existen) | 2 |
+| El reporte mezcla las notas de todas las asignaciones | 2 |
+| El reporte mezcla los trimestres | 2 |
+| Los docentes ven el tablero institucional | 1 |
+| La secretaría ve el tablero institucional | 1 |
+| El estudiante ve el tablero de otro con `estudianteId` | 1 |
+| Responde 404 a un estudiante inventado en mi tablero | 1 |
+
 ## Plan
 
 | Cuándo | Qué se construye | Estado |
@@ -495,6 +524,8 @@ Se ejecuta contra la referencia (`referencia/modulo-parametros-referencia.ts`, c
 | Sprint 5 (24/11) | Endpoints de comportamiento con nueve indicadores y cálculo del cualitativo | Pendiente (T1124-M) |
 | Sprint 5 (25/11) | Prueba: al cambiar una ponderación se recalculan las notas | Listo (T1125-A) |
 | Sprint 5 (25/11) | Endpoints de parámetros del colegio y recálculo de notas | Pendiente (T1125-M) |
+| Sprint 6 (30/11) | Pruebas de acceso a reportes por rol | Listo (T1130-A) |
+| Sprint 6 (30/11) | Servicio de estándares con consultas SQL agregadas | Pendiente (T1130-M) |
 | Sprint 4 en adelante | Módulos académicos según el Product Backlog | |
 
 Responsable del área: @cmacuna7.

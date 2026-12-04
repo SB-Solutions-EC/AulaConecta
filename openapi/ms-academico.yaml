@@ -686,6 +686,62 @@ paths:
         "409":
           $ref: "#/components/responses/ConflictoVersion"
 
+  /calificaciones/exportar:
+    get:
+      tags: [Calificaciones y Tareas]
+      summary: Exportar a Excel las notas finales de una asignación y un trimestre (RF-26)
+      description: |
+        Solo el `ADMIN` y el `DOCENTE` de esa asignación; los demás reciben 403, idéntico para una asignación ajena y
+        una inexistente. Las columnas son las del formato de carga del sistema oficial (T1203-M); las filas sin nota
+        final se marcan con `INCOMPLETA`.
+
+        **Exportación segura (T1203-A, amenazas T-04 e I-06):** el libro se arma con `src/exportacion/libro-seguro.ts`:
+        - ninguna celda es fórmula: los textos van como texto en línea y las notas como números;
+        - un texto que empieza como fórmula (`=`, `+`, `-`, `@`, tabulación, retorno de carro o sus variantes de ancho
+          completo) queda como texto literal (estilo `quotePrefix`): Excel no lo ejecuta;
+        - sin macros, vínculos externos, conexiones de datos, hipervínculos ni DTD: pasa los mismos controles que se
+          exigen a un Excel subido;
+        - sin la cédula completa (I-06);
+        - se descarga como adjunto con un nombre de archivo seguro y `Cache-Control: no-store`.
+      operationId: exportarCalificaciones
+      parameters:
+        - name: asignacionId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: trimestre
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3
+      responses:
+        "200":
+          description: Libro de Excel con las notas finales
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename="<solo letras ASCII, números, guion y punto>.xlsx"`'
+              schema:
+                type: string
+            Cache-Control:
+              description: "`no-store`: son notas de menores"
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/SolicitudInvalida"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+
   /tareas:
     get:
       tags: [Calificaciones y Tareas]

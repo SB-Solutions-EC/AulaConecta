@@ -532,6 +532,29 @@ Se ejecuta contra la referencia (`referencia/modulo-reportes-referencia.ts`, que
 
 **Hallazgo: el contrato no deja guardar una nota sin examen.** En la hoja hay un estudiante con aportes pero sin examen: su promedio general es menor que 7, así que va a refuerzo. `PUT /calificaciones` exige `notaProyecto` y `notaExamen`, así que el servidor no puede registrarlo ni contarlo, y la prueba de refuerzo lo descuenta. RN-02 dice que sin proyecto o sin examen la nota queda «Incompleta», lo que pide que esos campos sean opcionales (T1118-M).
 
+## Exportación segura a Excel (T1203-A, RF-26)
+
+**Inyección de fórmulas (amenaza T-04).** Si un texto que escribió alguien empieza con `=`, `+`, `-` o `@`, una hoja de cálculo puede ejecutarlo al abrir el archivo: `=HYPERLINK(...)` para sacar datos con un clic o `=cmd|' /C calc'!A0` (DDE) para ejecutar programas. Tres barreras:
+
+| Barrera | Dónde | Qué hace |
+|---|---|---|
+| 1. Entrada | `TextoSeguro` (nombres, apellidos, materia, curso) | Un nombre no puede empezar con un carácter de fórmula: 400. Probado contra `POST /personas` real con 16 casos |
+| 2. Escritor del libro | `src/exportacion/libro-seguro.ts` y `celdas-seguras.ts` | Nunca escribe `<f>`: el texto va en línea y las notas como números. El texto que parece fórmula (también tras espacios y en ancho completo: ＝ ＋ － ＠) lleva el estilo `quotePrefix`, así que Excel lo trata como texto literal. Escapa el XML y quita los caracteres que XML no admite. Sin macros, vínculos, conexiones ni hipervínculos. Para CSV, `celdaCsv` pone un apóstrofo delante y entrecomilla |
+| 3. Respuesta | El endpoint (T1203-M) | Adjunto con `nombreArchivoSeguro` (sin rutas, comillas ni saltos de línea), `Cache-Control: no-store` y sin la cédula completa (I-06) |
+
+El exportador de notas (T1203-M) usa `crearLibroSeguro(nombreHoja, filas)` y responde con `MIME_XLSX`. El libro que genera pasa los mismos controles que se le exigen a un Excel subido (`validarLibroExcel`).
+
+**Pruebas.**
+- `src/exportacion/libro-seguro.spec.ts`: 90 pruebas con los ataques de OWASP (DDE, `HYPERLINK`, `IMPORTXML`, `WEBSERVICE`, tabulación, retorno de carro, espacios iniciales y variantes de ancho completo).
+- `test/seguridad/verificar-exportacion.ts` descarga el Excel por la API y comprueba:
+  - el archivo es un .xlsx real sin fórmulas, macros, vínculos ni hipervínculos;
+  - las notas son números y solo de esa materia, ese curso y ese trimestre;
+  - las filas sin nota dicen `INCOMPLETA` y no hay cédulas;
+  - el adjunto tiene un nombre seguro y `no-store`;
+  - solo exportan el docente de la asignación y el administrador (403 idéntico para los demás, 401 sin token válido).
+
+Corre contra la referencia (`referencia/modulo-exportacion-referencia.ts`, 51 pruebas). Contra el servicio real, la primera barrera ya corre (`POST /personas`) y la exportación se activa sola cuando exista `GET /calificaciones/exportar`.
+
 ## Plan
 
 | Cuándo | Qué se construye | Estado |
@@ -569,6 +592,8 @@ Se ejecuta contra la referencia (`referencia/modulo-reportes-referencia.ts`, que
 | Sprint 6 (01/12) | Servicio de valoración de logros por curso, refuerzo y promedio | Pendiente (T1201-M) |
 | Sprint 6 (02/12) | Redis como caché del tablero y Prometheus + Grafana con métricas de los 3 servicios | Listo (T1202-A) |
 | Sprint 6 (02/12) | API del tablero con índices y vistas SQL (usa `CacheTablero`) | Pendiente (T1202-M) |
+| Sprint 6 (03/12) | Pruebas de exportación segura (inyección de fórmulas en celdas) | Listo (T1203-A) |
+| Sprint 6 (03/12) | Exportación a Excel con el formato para los sistemas oficiales (usa `crearLibroSeguro`) | Pendiente (T1203-M) |
 | Sprint 4 en adelante | Módulos académicos según el Product Backlog | |
 
 Responsable del área: @cmacuna7.

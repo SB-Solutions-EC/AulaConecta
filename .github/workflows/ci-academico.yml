@@ -259,6 +259,22 @@ jobs:
             const real = repReal.get(grupo) ?? [];
             lineas.push(`| ${grupo} | ${celda403(ref.filter(es403))} | ${celda403(ref.filter((p) => !es403(p)))} | ${celda403(real.filter(es403))} | ${celda403(real.filter((p) => !es403(p)))} |`);
           }
+          // Exportación segura a Excel (RF-26, T-04, T1203-A): el escritor del libro y la suite por la API
+          const escritor = r.testResults.filter((t) => /^src\/exportacion\//.test(archivo(t))).flatMap((t) => t.assertionResults);
+          const expRef = porGrupo(/^test\/seguridad\/referencia-exportacion\./, 'Escenario');
+          const expReal = porGrupo(/^test\/seguridad\/exportacion\.e2e\./, 'Escenario');
+          lineas.push(
+            '',
+            '### Exportación segura a Excel (RF-26, T-04)',
+            '',
+            `Escritor del libro (\`src/exportacion\`): **${cuenta(escritor, 'passed')} de ${escritor.length}** pruebas con los ataques de inyección de fórmulas de OWASP. Pruebas de **403**: **${cuenta(todas403(expRef), 'passed')} de ${todas403(expRef).length}** en la referencia y **${cuenta(todas403(expReal), 'passed')}** en los endpoints reales.`,
+            '',
+            '| Qué se prueba | Referencia | Endpoints reales |',
+            '|---|---|---|',
+          );
+          for (const grupo of new Set([...expRef.keys(), ...expReal.keys()])) {
+            lineas.push(`| ${grupo} | ${celda(expRef.get(grupo) ?? [])} | ${celda(expReal.get(grupo) ?? [])} |`);
+          }
           const fallidas = r.testResults.flatMap((t) => t.assertionResults.filter((p) => p.status === 'failed').map((p) => p.fullName));
           if (fallidas.length) {
             lineas.push('', '### Pruebas que fallaron', '', ...fallidas.slice(0, 50).map((nombre) => `- ${nombre}`));

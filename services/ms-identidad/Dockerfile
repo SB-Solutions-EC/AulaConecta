@@ -8,7 +8,8 @@ RUN mvn -B -q package -DskipTests
 
 # Imagen final: solo el JRE y el jar, con un usuario sin privilegios.
 FROM eclipse-temurin:21-jre-alpine-3.24
-RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
+# Parches del sistema base al construir (busybox, openssl…), como en las demás imágenes: Trivy falla con HIGH o CRITICAL
+RUN apk upgrade --no-cache && addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
 WORKDIR /app
 COPY --from=compilacion /app/target/ms-identidad-*.jar app.jar
 USER app

@@ -493,6 +493,23 @@ Son 104 pruebas contra la referencia, 27 de ellas de 403. Se ejecuta contra la r
 | El estudiante ve el tablero de otro con `estudianteId` | 1 |
 | Responde 404 a un estudiante inventado en mi tablero | 1 |
 
+## Pruebas de la valoración de logros contra el reporte oficial (RF-24)
+
+`test/seguridad/verificar-valoracion.ts` (T1201-A) arma por la API un curso con sus tres trimestres, una materia con su docente y los **30 estudiantes del curso «8vo EGB A» de la hoja oficial anonimizada**, y registra sus notas del trimestre 1. Después pide `GET /reportes/valoracion-logros` y compara el reporte **del servidor** con el oráculo de fracciones exactas (`packages/calculo-notas/casos/valoracion-hoja-oficial.json`):
+
+| Prueba | Qué comprueba |
+|---|---|
+| Niveles | Cantidad y porcentaje de Dominan, Alcanzan, Iniciado, No iniciado y Retirados o sin nota |
+| Total y promedio | 30 matriculados y el promedio de la asignatura truncado |
+| Refuerzo | Estudiantes con promedio general menor que 7 |
+| Aprobados y en riesgo | Cuadran con los niveles |
+| Trimestre sin notas | Reporte vacío con aviso (`sinDatos`), todos en «retirados o sin nota» y promedio `null` |
+| Una nota cambia | Al bajar la nota de un estudiante que domina, pasa uno de «dominan» a «no iniciado» |
+
+Se ejecuta contra la referencia (`referencia/modulo-reportes-referencia.ts`, que ahora calcula con `calcularValoracionLogros`) y contra los endpoints reales (`valoracion.e2e.spec.ts`), que se omiten hasta que exista el reporte (T1201-M). Quién puede pedirlo lo prueba la suite de acceso a reportes (T1130-A).
+
+**Hallazgo: el contrato no deja guardar una nota sin examen.** En la hoja hay un estudiante con aportes pero sin examen: su promedio general es menor que 7, así que va a refuerzo. `PUT /calificaciones` exige `notaProyecto` y `notaExamen`, así que el servidor no puede registrarlo ni contarlo, y la prueba de refuerzo lo descuenta. RN-02 dice que sin proyecto o sin examen la nota queda «Incompleta», lo que pide que esos campos sean opcionales (T1118-M).
+
 ## Plan
 
 | Cuándo | Qué se construye | Estado |
@@ -526,6 +543,8 @@ Son 104 pruebas contra la referencia, 27 de ellas de 403. Se ejecuta contra la r
 | Sprint 5 (25/11) | Endpoints de parámetros del colegio y recálculo de notas | Pendiente (T1125-M) |
 | Sprint 6 (30/11) | Pruebas de acceso a reportes por rol | Listo (T1130-A) |
 | Sprint 6 (30/11) | Servicio de estándares con consultas SQL agregadas | Pendiente (T1130-M) |
+| Sprint 6 (01/12) | Pruebas de la valoración contra el reporte oficial | Listo (T1201-A) |
+| Sprint 6 (01/12) | Servicio de valoración de logros por curso, refuerzo y promedio | Pendiente (T1201-M) |
 | Sprint 4 en adelante | Módulos académicos según el Product Backlog | |
 
 Responsable del área: @cmacuna7.

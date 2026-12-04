@@ -1,7 +1,7 @@
 name: CI cálculo de notas
 
-# Lo llama ci.yml para el paquete compartido packages/calculo-notas (T1117-A, T1124-A y T1125-A): comprueba que las hojas
-# oficiales anonimizadas (notas, comportamiento y ponderaciones) estén al día, corre las pruebas con cobertura del 100 % y publica
+# Lo llama ci.yml para el paquete compartido packages/calculo-notas (T1117-A, T1124-A, T1125-A y T1201-A): comprueba que
+# las hojas oficiales anonimizadas (notas, comportamiento, ponderaciones y valoración de logros) estén al día, corre las pruebas con cobertura del 100 % y publica
 # el indicador I-05 (porcentaje de casos de cada hoja oficial que coinciden con el cálculo).
 on:
   workflow_call:
@@ -41,6 +41,9 @@ jobs:
 
       - name: Las notas con otras ponderaciones coinciden con su generador
         run: python3 casos/generar_casos_ponderaciones.py --verificar
+
+      - name: La valoración de logros coincide con su generador
+        run: python3 casos/generar_casos_valoracion.py --verificar
 
       - name: Verificar tipos (TypeScript)
         run: npm run typecheck
@@ -114,6 +117,31 @@ jobs:
           if (fallidas.length) {
             console.log('\n### Filas que no coinciden\n');
             fallidas.forEach((a) => console.log(`- ${a.ancestorTitles[1]}: ${a.title}`));
+          }
+          JS
+
+      - name: Valoración de logros (RF-24) en el resumen
+        if: ${{ !cancelled() && hashFiles('packages/calculo-notas/reportes/resultados.json') != '' }}
+        run: |
+          node >> "$GITHUB_STEP_SUMMARY" <<'JS'
+          const r = require('./reportes/resultados.json');
+          const archivo = r.testResults.find((t) => t.name.endsWith('valoracion.test.ts'));
+          // Un curso del reporte = una prueba dentro de un grupo (hoja oficial, prototipo validado o casos límite)
+          const cursos = archivo.assertionResults.filter((a) => a.ancestorTitles.length > 1);
+          const ok = cursos.filter((a) => a.status === 'passed').length;
+          const porcentaje = cursos.length ? ((ok / cursos.length) * 100).toFixed(1) : '0.0';
+          console.log('## Valoración de logros: coincidencia con el reporte oficial (RF-24, I-05)\n');
+          console.log('| Grupo | Cursos | Coinciden |');
+          console.log('|---|---|---|');
+          for (const grupo of [...new Set(cursos.map((a) => a.ancestorTitles[1]))]) {
+            const propios = cursos.filter((a) => a.ancestorTitles[1] === grupo);
+            console.log(`| ${grupo} | ${propios.length} | ${propios.filter((a) => a.status === 'passed').length} |`);
+          }
+          console.log(`\nIndicador I-05 de la valoración: **${porcentaje} %** (${ok} de ${cursos.length}). Niveles: Dominan 9,00 a 10,00, Alcanzan 7,00 a 8,99, Iniciado 4,01 a 6,99, No iniciado 0 a 4,00 y Retirados o sin nota; porcentaje entero redondeado desde ,5.`);
+          const fallidos = cursos.filter((a) => a.status !== 'passed');
+          if (fallidos.length) {
+            console.log('\n### Cursos que no coinciden\n');
+            fallidos.forEach((a) => console.log(`- ${a.title}`));
           }
           JS
 

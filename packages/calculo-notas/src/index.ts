@@ -231,5 +231,88 @@ export function calcularResumenEstandares(
   };
 }
 
+// Valoración de logros (RF-24): el consolidado que el colegio presenta en la junta de curso. Por materia y curso
+// cuenta cuántos estudiantes hay en cada nivel, según su nota final, con su porcentaje entero:
+//   DOMINAN 9,00 a 10,00 · ALCANZAN 7,00 a 8,99 · INICIADO 4,01 a 6,99 · NO INICIADO 0 a 4,00 · RETIRADOS O SIN NOTA
+// más el total, cuántos van a refuerzo académico y el promedio de la asignatura (reporte validado en el prototipo, PRT-07).
+
+export type NivelLogro = 'DOMINAN' | 'ALCANZAN' | 'INICIADO' | 'NO_INICIADO' | 'RETIRADOS_O_SIN_NOTA';
+
+export const NIVELES_LOGRO: ReadonlyArray<NivelLogro> = ['DOMINAN', 'ALCANZAN', 'INICIADO', 'NO_INICIADO', 'RETIRADOS_O_SIN_NOTA'];
+
+export interface EstudianteValoracion {
+  /** Nota final de la materia en el trimestre; null si no la tiene. */
+  notaFinal: number | null;
+  requiereRefuerzo: boolean;
+  /** Retirado del curso: cuenta en «retirados o sin nota» aunque tenga nota. */
+  retirado?: boolean;
+}
+
+export interface CantidadPorcentaje {
+  cantidad: number;
+  /** Porcentaje entero del total, redondeado hacia arriba desde ,5 (3 de 8 = 37,5 % → 38 %). */
+  porcentaje: number;
+}
+
+export interface ValoracionLogros {
+  niveles: Record<NivelLogro, CantidadPorcentaje>;
+  total: number;
+  /** Estudiantes en refuerzo académico (promedio general menor que 7), sin contar retirados. */
+  refuerzo: number;
+  /** Promedio de las notas finales, truncado a 2 decimales; null si nadie tiene nota. */
+  promedio: number | null;
+  /** RF-24: un curso sin notas genera un reporte vacío con aviso. */
+  sinDatos: boolean;
+}
+
+/** Nivel de logro de una nota final (las notas tienen 2 decimales, así que «más de 4» es «desde 4,01»). */
+export function nivelDeLogro(notaFinal: number | null, retirado = false): NivelLogro {
+  if (retirado || notaFinal === null || !Number.isFinite(notaFinal)) {
+    return 'RETIRADOS_O_SIN_NOTA';
+  }
+  if (notaFinal >= 9) {
+    return 'DOMINAN';
+  }
+  if (notaFinal >= 7) {
+    return 'ALCANZAN';
+  }
+  return notaFinal > 4 ? 'INICIADO' : 'NO_INICIADO';
+}
+
+export function calcularValoracionLogros(estudiantes: ReadonlyArray<EstudianteValoracion>): ValoracionLogros {
+  const total = estudiantes.length;
+  const cantidades: Record<NivelLogro, number> = { DOMINAN: 0, ALCANZAN: 0, INICIADO: 0, NO_INICIADO: 0, RETIRADOS_O_SIN_NOTA: 0 };
+  let refuerzo = 0;
+  let centesimas = 0;
+  let conNota = 0;
+  for (const estudiante of estudiantes) {
+    const nivel = nivelDeLogro(estudiante.notaFinal, estudiante.retirado);
+    cantidades[nivel] += 1;
+    if (estudiante.retirado) {
+      continue;
+    }
+    if (estudiante.requiereRefuerzo) {
+      refuerzo += 1;
+    }
+    if (nivel !== 'RETIRADOS_O_SIN_NOTA') {
+      // En centésimas enteras: el promedio truncado no depende de la coma flotante
+      centesimas += Math.round((estudiante.notaFinal as number) * 100);
+      conNota += 1;
+    }
+  }
+  // Porcentaje entero, redondeado hacia arriba desde ,5, con aritmética de enteros
+  const porcentaje = (cantidad: number): number => (total === 0 ? 0 : Math.floor((200 * cantidad + total) / (2 * total)));
+  const niveles = Object.fromEntries(
+    NIVELES_LOGRO.map((nivel) => [nivel, { cantidad: cantidades[nivel], porcentaje: porcentaje(cantidades[nivel]) }]),
+  ) as Record<NivelLogro, CantidadPorcentaje>;
+  return {
+    niveles,
+    total,
+    refuerzo,
+    promedio: conNota > 0 ? Math.floor(centesimas / conNota) / 100 : null,
+    sinDatos: conNota === 0,
+  };
+}
+
 export * from './comportamiento';
 export * from './ponderaciones';

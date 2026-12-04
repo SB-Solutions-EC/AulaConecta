@@ -30,13 +30,13 @@ describe('Métricas de ms-academico (AppModule real)', () => {
 
   it('la URL real no llega a las etiquetas: ni ids ni datos de la consulta', async () => {
     const id = randomUUID();
-    await request(app.getHttpServer()).get(`/no-existe/${id}?cedula=1712345678`);
+    await request(app.getHttpServer()).get(`/no-existe/${id}?cedula=9912345678`);
     await request(app.getHttpServer()).get(`/calificaciones?matriculaId=${id}`);
 
     const metricas = await registroMetricas.metrics();
 
     expect(metricas).not.toContain(id);
-    expect(metricas).not.toContain('1712345678');
+    expect(metricas).not.toContain('9912345678');
     expect(metricas).toContain('ruta="sin_ruta"');
   });
 

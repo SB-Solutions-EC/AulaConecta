@@ -27,10 +27,10 @@ def test_cada_peticion_queda_medida_con_su_ruta_y_su_estado() -> None:
 
 def test_la_url_real_no_llega_a_las_etiquetas() -> None:
     identificador = str(uuid.uuid4())
-    cliente.get(f"/no-existe/{identificador}?cedula=1712345678")
+    cliente.get(f"/no-existe/{identificador}?cedula=9912345678")
     texto = metricas()
     assert identificador not in texto
-    assert "1712345678" not in texto
+    assert "9912345678" not in texto
     assert 'ruta="sin_ruta"' in texto
 
 

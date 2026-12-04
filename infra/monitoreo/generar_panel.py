@@ -100,7 +100,7 @@ def construir() -> dict:
             panel(4, "Peticiones por segundo", "timeseries", PETICIONES, (0, 4, 12, 8), "reqps",
                   "Peticiones HTTP que atiende cada servicio."),
             panel(5, "Latencia p95", "timeseries", LATENCIA_P95, (12, 4, 12, 8), "s",
-                  "El 95 % de las peticiones tarda menos que esto (RNF-06 pide menos de 2 s con 460 usuarios)."),
+                  "El 95 % de las peticiones tarda menos que esto: RNF-06 pide ≤ 0,5 s (60 docentes y 400 estudiantes)."),
             panel(6, "Errores 5xx por servicio", "timeseries", ERRORES_5XX, (0, 12, 12, 8), "reqps",
                   "Respuestas 5xx por segundo de cada servicio."),
             panel(7, "Caché del tablero por resultado", "timeseries", CACHE_POR_RESULTADO, (12, 12, 12, 8), "reqps",

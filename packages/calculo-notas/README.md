@@ -54,9 +54,9 @@ Las notas **no se transcriben de las hojas reales**, se generan, como pide el cr
 
 ```bash
 npm ci
-npm test                        # 1059 pruebas
+npm test                        # 1099 pruebas
 npm run test:cov                # cobertura: el mínimo es 100 % de líneas, ramas y funciones
-npm run casos                   # regenera las hojas (notas, comportamiento y ponderaciones) desde sus oráculos
+npm run casos                   # regenera las hojas (notas, comportamiento, ponderaciones y valoración) desde sus oráculos
 npm run casos:verificar         # falla si alguna hoja no coincide con su generador (lo corre el CI)
 ```
 
@@ -101,8 +101,34 @@ RNF-10: el Administrador cambia una ponderación (o una escala, o un texto de co
 
 La prueba del servidor (`services/ms-academico/test/seguridad/verificar-parametros.ts`) hace lo mismo por la API: el administrador cambia `ponderaciones_calificaciones` y las notas ya guardadas se recalculan.
 
-## Pendiente de validar con el colegio (T1117-M y T1124-M)
+## Valoración de logros (T1201-A, RF-24)
+
+`calcularValoracionLogros(estudiantes)` arma el consolidado que el colegio presenta en la junta de curso, igual que el reporte trimestral validado por el vicerrector en el prototipo ([PRT-07](../../docs/prototipo/capturas/07_docente_valoracion.png)). Recibe un elemento por matriculado (nota final, si va a refuerzo y si está retirado) y devuelve:
+
+| Columna del reporte | Regla |
+|---|---|
+| Dominan · Alcanzan · Iniciado · No iniciado | 9,00 a 10,00 · 7,00 a 8,99 · 4,01 a 6,99 · 0 a 4,00, según la nota final (`nivelDeLogro`) |
+| Retirados o sin nota | Retirados del curso (aunque tengan nota) y matriculados sin nota final |
+| % | Entero, redondeado desde ,5 hacia arriba: 3 de 8 = 37,5 % → 38 %; 1 de 8 → 13 %. Se calcula con enteros |
+| Total | Todos los matriculados |
+| N.º de refuerzo académico | Promedio general menor que 7, sin contar retirados |
+| Promedio de asignatura | Promedio de las notas finales, truncado a 2 decimales; `null` si nadie tiene nota |
+| Sin datos | RF-24: un curso sin notas genera el reporte vacío con aviso |
+
+| Archivo | Qué es |
+|---|---|
+| [casos/generar_casos_valoracion.py](casos/generar_casos_valoracion.py) | **Oráculo independiente** con fracciones exactas. Tiene `--verificar` |
+| [casos/valoracion-hoja-oficial.json](casos/valoracion-hoja-oficial.json) | 21 cursos: los 4 de la hoja oficial anonimizada (30 estudiantes cada uno); las **5 columnas del reporte validado** (1ro BGU «A» a 2do BGU «B»), cuyos porcentajes, refuerzo y promedio el oráculo comprueba contra lo que muestra la captura; y 12 casos límite (bordes de cada nivel, tercios, sextos y octavos, promedio periódico, retirados, curso sin notas y sin estudiantes) |
+| [test/valoracion.test.ts](test/valoracion.test.ts) | Cada curso contra el oráculo; los 4 cursos de la hoja **desde sus aportes**, de punta a punta con `calcularCalificacionInmediata`; los bordes de nivel; que las cantidades sumen el total; y el porcentaje de cualquier cantidad de 1 a 40 estudiantes |
+
+**Comprobación de la prueba.** Se debilitó el cálculo de 12 maneras, una por vez, y todas hicieron fallar pruebas: cada borde de nivel (9, 7,01 y 4,00, entre 2 y 9 pruebas), iniciado desde 5 como lo haría la letra del cualitativo (14), porcentaje truncado (15) o con redondeo bancario (5), promedio redondeado (12), retirados en su nivel (2) o en el promedio (1), no contar a los sin nota en el total (9), no avisar del curso sin notas (2) y contar el refuerzo por la nota final (9).
+
+**Hallazgo: los estándares no usan los rangos oficiales.** `obtenerEstandarDesdeCualitativo` (hoja de estándares, RF-23) asigna el estándar por la letra del cualitativo: C → PA y D o E → NA. Como D+ empieza en 4,00, una nota de 4,01 a 4,99 queda en **NA**, mientras que el contrato (`ReporteEstandares`), la pantalla de parámetros y este reporte validado dicen que de 4,01 a 6,99 es **PA / Iniciado**. La valoración ya usa los rangos; la hoja de estándares hay que confirmarla con el colegio (T1117-M).
+
+## Pendiente de validar con el colegio (T1117-M, T1124-M y T1201-M)
 
 - **Promedio del curso en la hoja de estándares:** el código lo **trunca** a 2 decimales y el prototipo lo **redondeaba** al mostrarlo. Hay que confirmar la regla del colegio; mientras tanto la prueba compara los conteos, no ese promedio.
 - **Comportamiento:** los puntajes por escala (10 · 8 · 6 · 2) y los cortes del cualitativo (9 · 7,5 · 6 · 4) salen de la implementación de la PWA (T1124-C); el documento del proyecto solo dice «nueve indicadores en escala Siempre, Frecuentemente, Ocasionalmente y Nunca». Si el colegio los cambia, hay que cambiarlos en `src/comportamiento.ts` y en `casos/generar_casos_comportamiento.py`; la prueba falla hasta que coincidan.
+- **Estándar de una nota de 4,01 a 4,99:** la hoja de estándares la deja en NA (por la letra D+) y la valoración de logros en Iniciado (por el rango oficial). Ver el hallazgo de la sección de valoración.
+- **Promedio de asignatura en la valoración:** se trunca, igual que el promedio del curso de la hoja de estándares; las 5 columnas del prototipo dan el mismo valor truncando o redondeando, así que no lo deciden.
 - **Notas con más de 2 decimales:** la entrada acepta cualquier número de 0 a 10, pero el libro usa 1 o 2 decimales.

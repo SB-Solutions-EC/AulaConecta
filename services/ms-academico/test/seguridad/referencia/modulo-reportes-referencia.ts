@@ -1,6 +1,6 @@
 import { Controller, Get, Module, Query } from '@nestjs/common';
 import { Matches } from 'class-validator';
-import { obtenerEstandarDesdeCualitativo } from '../../../../../packages/calculo-notas/src/index';
+import { calcularCalificacionInmediata, calcularValoracionLogros, obtenerEstandarDesdeCualitativo } from '../../../../../packages/calculo-notas/src/index';
 import { Roles, UsuarioActual } from '../../../src/autenticacion/guardia-jwt';
 import { UsuarioToken } from '../../../src/autenticacion/verificador-jwt';
 import { ExcepcionApi } from '../../../src/comun/excepcion-api';
@@ -70,19 +70,33 @@ class ControladorReportesReferencia {
     return { asignacionId: filtro.asignacionId, trimestre: Number(filtro.trimestre), totalEstudiantes: this.matriculadosDe(filtro.asignacionId), distribucion };
   }
 
-  /** RF-24: promedio del curso, aprobados (≥ 7), en riesgo (< 7) y con refuerzo. */
+  /**
+   * RF-24 (T1201-A): el reporte de valoración de logros de la materia en el curso, con el mismo cálculo del paquete
+   * compartido: cada matriculado del curso cuenta una vez, y el que no tiene nota cae en «retirados o sin nota».
+   */
   @Get('valoracion-logros')
   @Roles('ADMIN', 'DOCENTE')
   valoracionLogros(@UsuarioActual() usuario: UsuarioToken, @Query() filtro: FiltroReporte): object {
-    const notas = this.delReporte(usuario, filtro);
-    const suma = notas.reduce((total, c) => total + c.notaFinal, 0);
+    const notas = new Map(this.delReporte(usuario, filtro).map((c) => [c.matriculaId, c]));
+    const cursoId = this.almacen.asignaciones.get(filtro.asignacionId)?.cursoId;
+    const estudiantes = this.almacen.matriculas
+      .filter((m) => m.cursoId === cursoId)
+      .map((m) => {
+        const nota = notas.get(m.id);
+        return { notaFinal: nota?.notaFinal ?? null, requiereRefuerzo: nota ? calcularCalificacionInmediata(nota).requiereRefuerzo : false };
+      });
+    const valoracion = calcularValoracionLogros(estudiantes);
+    const { DOMINAN, ALCANZAN, INICIADO, NO_INICIADO } = valoracion.niveles;
     return {
       asignacionId: filtro.asignacionId,
       trimestre: Number(filtro.trimestre),
-      promedioCurso: notas.length ? Math.trunc((suma / notas.length) * 100 + 1e-9) / 100 : 0,
-      conRefuerzo: notas.filter((c) => c.refuerzo !== null).length,
-      aprobados: notas.filter((c) => c.notaFinal >= 7).length,
-      enRiesgo: notas.filter((c) => c.notaFinal < 7).length,
+      niveles: valoracion.niveles,
+      total: valoracion.total,
+      promedioCurso: valoracion.promedio,
+      conRefuerzo: valoracion.refuerzo,
+      aprobados: DOMINAN.cantidad + ALCANZAN.cantidad,
+      enRiesgo: INICIADO.cantidad + NO_INICIADO.cantidad,
+      sinDatos: valoracion.sinDatos,
     };
   }
 

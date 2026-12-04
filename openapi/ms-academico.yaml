@@ -2269,21 +2269,62 @@ components:
 
     ReporteValoracionLogros:
       type: object
-      required: [asignacionId, trimestre, promedioCurso, conRefuerzo, aprobados, enRiesgo]
+      description: |
+        Valoración de logros de la materia en el curso (RF-24), igual que el reporte trimestral del colegio validado en
+        el prototipo (PRT-07). Cada matriculado del curso cuenta una vez, según su nota final del trimestre. El cálculo es
+        `calcularValoracionLogros` de `packages/calculo-notas`.
+      required: [asignacionId, trimestre, niveles, total, promedioCurso, conRefuerzo, aprobados, enRiesgo, sinDatos]
       properties:
         asignacionId:
           type: string
           format: uuid
         trimestre:
           type: integer
+        niveles:
+          type: object
+          required: [DOMINAN, ALCANZAN, INICIADO, NO_INICIADO, RETIRADOS_O_SIN_NOTA]
+          properties:
+            DOMINAN:
+              $ref: "#/components/schemas/CantidadPorcentaje"
+            ALCANZAN:
+              $ref: "#/components/schemas/CantidadPorcentaje"
+            INICIADO:
+              $ref: "#/components/schemas/CantidadPorcentaje"
+            NO_INICIADO:
+              $ref: "#/components/schemas/CantidadPorcentaje"
+            RETIRADOS_O_SIN_NOTA:
+              $ref: "#/components/schemas/CantidadPorcentaje"
+          description: |
+            DOMINAN 9,00 a 10,00 · ALCANZAN 7,00 a 8,99 · INICIADO 4,01 a 6,99 · NO INICIADO 0 a 4,00 ·
+            RETIRADOS O SIN NOTA (retirados del curso y matriculados sin nota final en el trimestre)
+        total:
+          type: integer
+          description: Matriculados del curso
         promedioCurso:
-          type: number
+          type: [number, "null"]
+          description: Promedio de las notas finales, truncado a 2 decimales; null si nadie tiene nota
         conRefuerzo:
           type: integer
+          description: Estudiantes en refuerzo académico (promedio general menor que 7)
         aprobados:
           type: integer
+          description: Dominan más alcanzan
         enRiesgo:
           type: integer
+          description: Iniciado más no iniciado
+        sinDatos:
+          type: boolean
+          description: RF-24, el curso no tiene notas en el trimestre (reporte vacío con aviso)
+
+    CantidadPorcentaje:
+      type: object
+      required: [cantidad, porcentaje]
+      properties:
+        cantidad:
+          type: integer
+        porcentaje:
+          type: integer
+          description: Entero, redondeado desde ,5 hacia arriba (3 de 8 = 37,5 % → 38 %)
 
     TableroInstitucional:
       type: object

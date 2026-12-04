@@ -6,9 +6,10 @@
 a42f864f0ad1aa31e9cfbb0e0563c0b050308c38:services/ms-notificaciones/tests/test_semilla.py:cedula-ecuador:48
 
 # eee18fa (T1202-A): las pruebas de métricas comprobaban que un dato de la consulta no llega a las etiquetas con
-# 1712345678, un valor inventado pero con forma de cédula real (provincia 17). Se cambió por 9912345678
-# (provincia 99, imposible), como en los datos de prueba.
+# un valor inventado pero con forma de cédula real (provincia 17). Se cambió por 9912345678 (provincia 99,
+# imposible), como en los datos de prueba. d26b352 repitió ese valor en este comentario; ya no está.
 eee18fa49da5f4fe6e691b94677093562b0e4925:services/ms-academico/test/metricas.e2e.spec.ts:cedula-ecuador:33
 eee18fa49da5f4fe6e691b94677093562b0e4925:services/ms-academico/test/metricas.e2e.spec.ts:cedula-ecuador:39
 eee18fa49da5f4fe6e691b94677093562b0e4925:services/ms-notificaciones/tests/test_metricas.py:cedula-ecuador:30
 eee18fa49da5f4fe6e691b94677093562b0e4925:services/ms-notificaciones/tests/test_metricas.py:cedula-ecuador:33
+d26b352b4b3de1cbd3a12d82c5810caa54c05b00:.gitleaksignore:cedula-ecuador:9

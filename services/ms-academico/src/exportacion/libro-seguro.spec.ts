@@ -153,6 +153,18 @@ describe('crearLibroSeguro', () => {
   });
 });
 
+describe('sin expresiones regulares lentas (Sonar S8786, ReDoS)', () => {
+  it('100 000 guiones, puntos o apóstrofos se procesan al instante', () => {
+    const inicio = Date.now();
+
+    expect(nombreArchivoSeguro('-.'.repeat(50_000))).toBe('exportacion.xlsx');
+    expect(nombreArchivoSeguro(`${'-'.repeat(100_000)}a`)).toBe('a.xlsx');
+    expect(nombreHojaSeguro("'".repeat(100_000))).toBe('Hoja1');
+    expect(nombreHojaSeguro(`${"'".repeat(100_000)}x`)).toBe('x');
+    expect(Date.now() - inicio).toBeLessThan(500);
+  });
+});
+
 describe('nombreArchivoSeguro', () => {
   it.each([
     ['notas-Matemática-8vo A-T1', 'notas-Matematica-8vo-A-T1.xlsx'],

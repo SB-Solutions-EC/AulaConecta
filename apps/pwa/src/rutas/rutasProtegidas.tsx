@@ -159,6 +159,15 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     sprintObjetivo: 'Sprint 5 (RF-19, RF-20)',
   },
   {
+    id: 'hoja-estandares',
+    ruta: '/estandares',
+    etiqueta: 'Hoja de estándares',
+    descripcion:
+      'Distribución automática de estándares DA, AA, PA y NA por asignatura, curso y trimestre.',
+    rolesPermitidos: ['ADMIN', 'DOCENTE'],
+    sprintObjetivo: 'Sprint 6 (RF-23)',
+  },
+  {
     id: 'seguimiento-estudiantil',
     ruta: '/seguimiento',
     etiqueta: 'Rendimiento y asistencia',

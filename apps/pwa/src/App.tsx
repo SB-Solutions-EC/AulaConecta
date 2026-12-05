@@ -30,6 +30,7 @@ import { PantallaLibretaCalificaciones } from './componentes/PantallaLibretaCali
 import { PantallaAsistencia } from './componentes/PantallaAsistencia';
 import { PantallaComportamiento } from './componentes/PantallaComportamiento';
 import { PantallaParametros } from './componentes/PantallaParametros';
+import { PantallaEstandares } from './componentes/PantallaEstandares';
 import { PantallaTareas } from './componentes/PantallaTareas';
 import {
   CATALOGO_MODULOS,
@@ -293,6 +294,8 @@ export default function App({
           <PantallaComportamiento />
         ) : moduloActual.ruta === '/parametros' ? (
           <PantallaParametros />
+        ) : moduloActual.ruta === '/estandares' ? (
+          <PantallaEstandares />
         ) : moduloActual.ruta === '/tareas' ? (
           <PantallaTareas rolActivo={rolActivo} nombreUsuario={nombreUsuario} />
         ) : (

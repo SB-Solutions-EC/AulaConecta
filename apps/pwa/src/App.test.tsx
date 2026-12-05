@@ -29,6 +29,7 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
             url.includes('/asistencias') ||
             url.includes('/comportamientos') ||
             url.includes('/parametros') ||
+            url.includes('/reportes') ||
             url.includes('/tareas') ||
             url.includes('/entregas') ||
             url.includes('/contactos'));
@@ -197,6 +198,12 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
     fireEvent.click(screen.getByTestId('nav-item-comportamiento-estudiantil'));
     await waitFor(() => {
       expect(screen.getByTestId('pantalla-comportamiento')).toBeInTheDocument();
+    });
+
+    // Verifica que el menú lateral de Docente incluye Hoja de estándares
+    fireEvent.click(screen.getByTestId('nav-item-hoja-estandares'));
+    await waitFor(() => {
+      expect(screen.getByTestId('pantalla-estandares')).toBeInTheDocument();
     });
 
     // Verifica que el menú lateral de Docente incluye Tareas, pruebas y proyectos

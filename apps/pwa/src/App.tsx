@@ -26,6 +26,7 @@ import { PantallaConfiguracionAcademica } from './componentes/PantallaConfigurac
 import { PantallaDocentes } from './componentes/PantallaDocentes';
 import { PantallaMatricula } from './componentes/PantallaMatricula';
 import { PantallaImportacion } from './componentes/PantallaImportacion';
+import { PantallaImportadorCalificaciones } from './componentes/PantallaImportadorCalificaciones';
 import { PantallaLibretaCalificaciones } from './componentes/PantallaLibretaCalificaciones';
 import { PantallaAsistencia } from './componentes/PantallaAsistencia';
 import { PantallaComportamiento } from './componentes/PantallaComportamiento';
@@ -292,6 +293,8 @@ export default function App({
           <PantallaImportacion />
         ) : moduloActual.ruta === '/calificaciones' ? (
           <PantallaLibretaCalificaciones />
+        ) : moduloActual.ruta === '/importar-calificaciones' ? (
+          <PantallaImportadorCalificaciones />
         ) : moduloActual.ruta === '/asistencia' ? (
           <PantallaAsistencia />
         ) : moduloActual.ruta === '/comportamiento' ? (

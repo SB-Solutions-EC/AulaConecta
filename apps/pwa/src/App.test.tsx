@@ -196,6 +196,14 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
       ).toBeInTheDocument();
     });
 
+    // Verifica que el menú lateral de Docente incluye Importar calificaciones
+    fireEvent.click(screen.getByTestId('nav-item-importador-calificaciones'));
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('pantalla-importador-calificaciones'),
+      ).toBeInTheDocument();
+    });
+
     // Verifica que el menú lateral de Docente incluye Asistencia por materia
     fireEvent.click(screen.getByTestId('nav-item-asistencia-materia'));
     await waitFor(() => {
@@ -236,6 +244,8 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
     ]);
     expect(tienePermisoRuta('ADMIN', '/tablero-administrador')).toBe(true);
     expect(tienePermisoRuta('DOCENTE', '/tablero-administrador')).toBe(false);
+    expect(tienePermisoRuta('DOCENTE', '/importar-calificaciones')).toBe(true);
+    expect(tienePermisoRuta('ESTUDIANTE', '/importar-calificaciones')).toBe(false);
     expect(tienePermisoRuta('SECRETARIA', '/matriculas')).toBe(true);
     expect(tienePermisoRuta('ESTUDIANTE', '/auditoria')).toBe(false);
     expect(tienePermisoRuta('ADMIN', '/ruta-inexistente')).toBe(false);

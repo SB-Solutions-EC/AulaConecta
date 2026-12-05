@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   FileSpreadsheet,
   FileText,
+  FileUp,
   GraduationCap,
   HeartHandshake,
   LayoutDashboard,
@@ -59,6 +60,8 @@ function IconoModulo({ idModulo }: Readonly<{ idModulo: string }>) {
       return <UserCheck className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'importacion-nominas':
       return <FileSpreadsheet className="w-4 h-4 shrink-0" aria-hidden="true" />;
+    case 'importador-calificaciones':
+      return <FileUp className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'planificaciones-erca':
       return <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'calificaciones-asistencia':

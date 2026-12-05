@@ -31,6 +31,7 @@ import { PantallaAsistencia } from './componentes/PantallaAsistencia';
 import { PantallaComportamiento } from './componentes/PantallaComportamiento';
 import { PantallaParametros } from './componentes/PantallaParametros';
 import { PantallaEstandares } from './componentes/PantallaEstandares';
+import { PantallaValoracionLogros } from './componentes/PantallaValoracionLogros';
 import { PantallaTareas } from './componentes/PantallaTareas';
 import {
   CATALOGO_MODULOS,
@@ -296,6 +297,8 @@ export default function App({
           <PantallaParametros />
         ) : moduloActual.ruta === '/estandares' ? (
           <PantallaEstandares />
+        ) : moduloActual.ruta === '/valoracion-logros' ? (
+          <PantallaValoracionLogros />
         ) : moduloActual.ruta === '/tareas' ? (
           <PantallaTareas rolActivo={rolActivo} nombreUsuario={nombreUsuario} />
         ) : (

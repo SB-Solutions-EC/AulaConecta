@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
+  Award,
   BarChart3,
   Bell,
   BookOpen,
@@ -68,6 +69,8 @@ function IconoModulo({ idModulo }: Readonly<{ idModulo: string }>) {
       return <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'hoja-estandares':
       return <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />;
+    case 'valoracion-logros':
+      return <Award className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'avisos-notificaciones':
       return <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'parametros-colegio':

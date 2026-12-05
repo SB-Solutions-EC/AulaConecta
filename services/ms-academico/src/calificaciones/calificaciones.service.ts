@@ -5,6 +5,7 @@ import { ExcepcionApi, ExcepcionConflictoVersion } from '../comun/excepcion-api'
 import { UsuarioToken } from '../autenticacion/verificador-jwt';
 import { calcularCalificacionInmediata, truncarADosDecimales } from '../generado/calculo-notas';
 import { Prisma } from '../generado/prisma/client';
+import { circuloDe } from '../personas/circulo';
 import { FiltroCalificaciones, SolicitudCalificacion } from './solicitudes.dto';
 
 // Calificaciones (RF-17, RF-18, T1118-M). La nota final la calcula SIEMPRE el servidor con
@@ -172,8 +173,10 @@ export class ServicioCalificaciones {
       if (usuario.roles.includes('DOCENTE')) {
         permitidas.push({ asignacion: { docente: { usuarioId: usuario.id } } });
       }
-      if (usuario.roles.includes('ESTUDIANTE')) {
-        permitidas.push({ matricula: { estudiante: { usuarioId: usuario.id } } });
+      // El estudiante ve sus notas y el representante, las de sus representados (T1111-M, RNF-04)
+      if (usuario.roles.includes('ESTUDIANTE') || usuario.roles.includes('REPRESENTANTE')) {
+        const circulo = await circuloDe(this.prisma, usuario);
+        permitidas.push({ matricula: { estudianteId: { in: circulo?.estudiantes ?? [] } } });
       }
       if (permitidas.length === 0) {
         return [];
@@ -198,17 +201,20 @@ export class ServicioCalificaciones {
     return cantidad > 0;
   }
 
-  /** El estudiante, su propia matrícula; el docente, las matrículas de un curso donde dicta clases. */
+  /** El estudiante o su representante (su círculo), para la matrícula; el docente, las de un curso donde dicta clases. */
   private async puedeVerMatricula(matriculaId: string, usuario: UsuarioToken): Promise<boolean> {
     const matricula = await this.prisma.matricula.findUnique({
       where: { id: matriculaId },
-      select: { cursoId: true, estudiante: { select: { usuarioId: true } } },
+      select: { cursoId: true, estudianteId: true },
     });
     if (!matricula) {
       return false;
     }
-    if (usuario.roles.includes('ESTUDIANTE') && matricula.estudiante.usuarioId === usuario.id) {
-      return true;
+    if (usuario.roles.includes('ESTUDIANTE') || usuario.roles.includes('REPRESENTANTE')) {
+      const circulo = await circuloDe(this.prisma, usuario);
+      if (circulo?.estudiantes.includes(matricula.estudianteId)) {
+        return true;
+      }
     }
     if (usuario.roles.includes('DOCENTE')) {
       const cantidad = await this.prisma.asignacion.count({ where: { cursoId: matricula.cursoId, docente: { usuarioId: usuario.id } } });

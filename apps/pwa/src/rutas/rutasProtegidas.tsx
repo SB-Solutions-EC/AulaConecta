@@ -141,6 +141,15 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     sprintObjetivo: 'Sprint 5 (RF-17 a RF-27)',
   },
   {
+    id: 'importador-calificaciones',
+    ruta: '/importar-calificaciones',
+    etiqueta: 'Importar calificaciones',
+    descripcion:
+      'Carga masiva de calificaciones desde Excel (.xlsx) con vista previa, validación por fila y exportación segura.',
+    rolesPermitidos: ['ADMIN', 'DOCENTE'],
+    sprintObjetivo: 'Sprint 6 (RF-26, RF-27)',
+  },
+  {
     id: 'asistencia-materia',
     ruta: '/asistencia',
     etiqueta: 'Asistencia por materia',

@@ -139,6 +139,14 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
       expect(screen.getByTestId('pantalla-docentes')).toBeInTheDocument();
     });
 
+    // Como ADMIN ve Tablero del Administrador y puede navegar a él
+    fireEvent.click(screen.getByTestId('nav-item-tablero-administrador'));
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('pantalla-tablero-administrador'),
+      ).toBeInTheDocument();
+    });
+
     // Como ADMIN ve Matrícula y representantes y puede navegar a ella
     fireEvent.click(screen.getByTestId('nav-item-matriculas'));
     await waitFor(() => {
@@ -226,6 +234,8 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
       '/tareas',
       '/seguimiento',
     ]);
+    expect(tienePermisoRuta('ADMIN', '/tablero-administrador')).toBe(true);
+    expect(tienePermisoRuta('DOCENTE', '/tablero-administrador')).toBe(false);
     expect(tienePermisoRuta('SECRETARIA', '/matriculas')).toBe(true);
     expect(tienePermisoRuta('ESTUDIANTE', '/auditoria')).toBe(false);
     expect(tienePermisoRuta('ADMIN', '/ruta-inexistente')).toBe(false);

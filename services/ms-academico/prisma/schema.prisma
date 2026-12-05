@@ -75,10 +75,6 @@ model Persona {
   cursosTutor  Curso[]      @relation("TutorCurso")
   matriculas   Matricula[]
   asignaciones Asignacion[]
-  /// Como estudiante: quiénes lo representan (T1111-M)
-  representantesDe Representacion[] @relation("RepresentacionEstudiante")
-  /// Como representante: a quiénes representa (T1111-M)
-  representados    Representacion[] @relation("RepresentacionRepresentante")
 
   @@index([tipo])
   @@map("persona")
@@ -88,24 +84,6 @@ enum TipoPersona {
   DOCENTE
   ESTUDIANTE
   REPRESENTANTE
-}
-
-/// Vínculo entre un representante y un estudiante (RF-29, RNF-04). Lo registra la secretaría (T1111-M).
-model Representacion {
-  id              String    @id @db.Uuid
-  estudianteId    String    @map("id_estudiante") @db.Uuid
-  representanteId String    @map("id_representante") @db.Uuid
-  parentesco      String    @db.VarChar(40)
-  version         Int       @default(1)
-  creadoEn        DateTime  @default(now()) @map("creado_en")
-  actualizadoEn   DateTime? @updatedAt @map("actualizado_en")
-
-  estudiante    Persona @relation("RepresentacionEstudiante", fields: [estudianteId], references: [id], onDelete: Restrict)
-  representante Persona @relation("RepresentacionRepresentante", fields: [representanteId], references: [id], onDelete: Restrict)
-
-  @@unique([estudianteId, representanteId])
-  @@index([representanteId])
-  @@map("representacion")
 }
 
 /// Curso y paralelo de un año lectivo (RF-06).

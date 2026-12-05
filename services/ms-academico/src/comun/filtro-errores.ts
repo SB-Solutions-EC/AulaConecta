@@ -43,7 +43,8 @@ export class FiltroErrores implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
     const respuesta = host.switchToHttp().getResponse<Response>();
     if (error instanceof ExcepcionConflictoVersion) {
-      respuesta.status(409).json(error.conflicto);
+      // Cuerpo ConflictoSincronizacion del contrato, con la forma ErrorApi (codigo, mensaje, timestamp) de todos los rechazos
+      respuesta.status(409).json({ ...error.conflicto, codigo: 'CONFLICTO_VERSION', mensaje: error.message, timestamp: new Date().toISOString() });
       return;
     }
     const { estado, cuerpo } = this.traducir(error);

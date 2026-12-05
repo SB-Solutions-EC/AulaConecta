@@ -34,6 +34,7 @@ import { PantallaParametros } from './componentes/PantallaParametros';
 import { PantallaEstandares } from './componentes/PantallaEstandares';
 import { PantallaValoracionLogros } from './componentes/PantallaValoracionLogros';
 import { PantallaTableroAdministrador } from './componentes/PantallaTableroAdministrador';
+import { PantallaTableroEstudiante } from './componentes/PantallaTableroEstudiante';
 import { PantallaTareas } from './componentes/PantallaTareas';
 import {
   CATALOGO_MODULOS,
@@ -307,6 +308,8 @@ export default function App({
           <PantallaValoracionLogros />
         ) : moduloActual.ruta === '/tareas' ? (
           <PantallaTareas rolActivo={rolActivo} nombreUsuario={nombreUsuario} />
+        ) : moduloActual.ruta === '/seguimiento' ? (
+          <PantallaTableroEstudiante rolActivo={rolActivo} />
         ) : (
           <section
             aria-label={`Contenido del módulo ${moduloActual.etiqueta}`}

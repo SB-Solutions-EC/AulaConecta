@@ -236,6 +236,15 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
       expect(screen.getByTestId('pantalla-tareas')).toBeInTheDocument();
     });
 
+    // Cambia a Estudiante y abre Tablero y horario
+    fireEvent.click(screen.getByRole('button', { name: 'Estudiante' }));
+    fireEvent.click(screen.getByTestId('nav-item-seguimiento-estudiantil'));
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('pantalla-tablero-estudiante'),
+      ).toBeInTheDocument();
+    });
+
     // Verifica funciones utilitarias de permisos por ruta
     expect(obtenerModulosPorRol('ESTUDIANTE').map((m) => m.ruta)).toEqual([
       '/panel',

@@ -197,11 +197,11 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
   {
     id: 'seguimiento-estudiantil',
     ruta: '/seguimiento',
-    etiqueta: 'Rendimiento y asistencia',
+    etiqueta: 'Tablero y horario',
     descripcion:
-      'Consulta de notas parciales y trimestrales, alertas tempranas (< 7,00) y registro de asistencia.',
+      'Promedio general, asistencia, alertas tempranas (< 7,00), horario semanal y calendario de actividades.',
     rolesPermitidos: ['ESTUDIANTE', 'REPRESENTANTE'],
-    sprintObjetivo: 'Sprint 6 (RF-28, RF-38)',
+    sprintObjetivo: 'Sprint 6 (RF-28, RF-37, RF-38)',
   },
   {
     id: 'avisos-notificaciones',

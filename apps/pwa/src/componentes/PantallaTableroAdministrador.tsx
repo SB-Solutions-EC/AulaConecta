@@ -526,8 +526,7 @@ function GraficoBarrasRiesgo({ cursos }: Readonly<PropiedadesGraficoRiesgo>) {
                 fontWeight={700}
                 fill={curso.enRiesgo > 0 ? '#be123c' : '#047857'}
               >
-                {curso.enRiesgo}{' '}
-                {curso.enRiesgo === 1 ? 'est.' : 'est.'}
+                {curso.enRiesgo} est.
               </text>
             </g>
           );

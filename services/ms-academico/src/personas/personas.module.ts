@@ -7,5 +7,6 @@ import { ServicioPersonas } from './personas.service';
   imports: [IdentidadModule],
   controllers: [PersonasController],
   providers: [ServicioPersonas],
+  exports: [ServicioPersonas],
 })
 export class PersonasModule {}

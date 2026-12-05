@@ -168,6 +168,15 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     sprintObjetivo: 'Sprint 6 (RF-23)',
   },
   {
+    id: 'valoracion-logros',
+    ruta: '/valoracion-logros',
+    etiqueta: 'Valoración de logros',
+    descripcion:
+      'Consolidado trimestral por nivel de logro (Dominan, Alcanzan, Iniciado, No iniciado y sin nota), refuerzo y promedio.',
+    rolesPermitidos: ['ADMIN', 'DOCENTE'],
+    sprintObjetivo: 'Sprint 6 (RF-24)',
+  },
+  {
     id: 'seguimiento-estudiantil',
     ruta: '/seguimiento',
     etiqueta: 'Rendimiento y asistencia',

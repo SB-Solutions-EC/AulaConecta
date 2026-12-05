@@ -206,6 +206,14 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
       expect(screen.getByTestId('pantalla-estandares')).toBeInTheDocument();
     });
 
+    // Verifica que el menú lateral de Docente incluye Valoración de logros
+    fireEvent.click(screen.getByTestId('nav-item-valoracion-logros'));
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('pantalla-valoracion-logros'),
+      ).toBeInTheDocument();
+    });
+
     // Verifica que el menú lateral de Docente incluye Tareas, pruebas y proyectos
     fireEvent.click(screen.getByTestId('nav-item-tareas-evaluaciones'));
     await waitFor(() => {

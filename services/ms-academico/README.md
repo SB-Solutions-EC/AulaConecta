@@ -74,7 +74,8 @@ src/
   configuracion-academica/  Año lectivo, trimestres, cursos y materias (RF-06, RF-07)
   identidad/           Cliente de ms-identidad con token de servicio (T1110-A)
   importacion/         Controles de carga de la nómina en Excel (T1112-A)
-  personas/            Docentes, estudiantes y representantes, con su cuenta en ms-identidad (RF-02, RF-05)
+  matriculas/          Matrícula individual y representaciones representante–estudiante (RF-04, RF-29)
+  personas/            Docentes, estudiantes y representantes, con su cuenta en ms-identidad (RF-02, RF-05); círculo de visibilidad (`circulo.ts`)
   salud/               GET /health
 test/                  Pruebas e2e
   seguridad/           Suites de validación e inyección (T1109-A), privacidad (T1111-A) y carga de archivos (T1112-A)
@@ -167,6 +168,23 @@ Las llaves públicas se descargan de `AULACONECTA_JWKS_URL` y se guardan 10 minu
 
 `GET /asignaciones?docenteId=&cursoId=`: el personal ve todas; el docente, solo las suyas.
 
+## Matrícula y representaciones (T1111-M)
+
+`POST /representaciones` (administrador y secretaría) vincula a un representante con un estudiante (`parentesco`). Se rechaza con:
+
+| Caso | Respuesta |
+|---|---|
+| El estudiante no es `ESTUDIANTE` o el representante no es `REPRESENTANTE` | `400 DATOS_INVALIDOS` |
+| La misma pareja ya está vinculada | `409 CONFLICTO` |
+
+`POST /matriculas` (administrador y secretaría) matricula a un estudiante en un curso. El servidor genera el código visible `AC-<año>-0001` (consecutivo dentro del año lectivo). Un estudiante que ya está en ese curso responde `409`; una persona que no es estudiante o un curso inexistente, `400`.
+
+`GET /matriculas?cursoId=&estudianteId=` sigue el círculo del token (`src/personas/circulo.ts`, el mismo de `GET /personas` y de las calificaciones): el personal ve todas; el estudiante, las suyas; el representante, las de sus representados. Pedir la matrícula de un estudiante ajeno responde `403`, exista o no.
+
+El círculo del representante incluye a sus representados, a sí mismo y a los demás representantes de esos estudiantes. Así, `GET /personas` y las calificaciones se alinean con la suite de privacidad (`test/seguridad/privacidad.e2e.spec.ts`), que ahora corre sobre los endpoints reales.
+
+Migración `20261125000000_representaciones`: tabla `representacion` con clave única por pareja y llaves foráneas a `persona`. Se verificó que las migraciones aplicadas coinciden con `schema.prisma` (`prisma migrate diff` sin diferencias).
+
 ## Calificaciones (T1118-M)
 
 `PUT /calificaciones` registra o actualiza el resumen trimestral de un estudiante en una materia. El servidor **siempre** recalcula la nota final y el cualitativo con [packages/calculo-notas](../../packages/calculo-notas), el mismo cálculo de la PWA, verificado contra la hoja oficial anonimizada (T1117-A). El cliente nunca los envía: si lo intenta, recibe 400.
@@ -179,7 +197,7 @@ Las llaves públicas se descargan de `AULACONECTA_JWKS_URL` y se guardan 10 minu
 | Trimestre cerrado (RN-18) | `409 TRIMESTRE_CERRADO` |
 | `version` es la que el docente estaba editando (0 si es nueva). Si otro la cambió antes | `409` con `ConflictoSincronizacion`: datos del servidor, quién y cuándo, y los campos en conflicto |
 
-`GET /calificaciones?asignacionId=&matriculaId=&trimestre=` filtra por rol: el docente ve sus materias, el estudiante lo suyo y el administrador todo. La secretaría recibe `403`. El representante recibe una lista vacía hasta que exista la representación (T1111-M).
+`GET /calificaciones?asignacionId=&matriculaId=&trimestre=` filtra por rol: el docente ve sus materias, el estudiante lo suyo y el administrador todo. La secretaría recibe `403`. El representante ve las de sus representados (T1111-M).
 
 El cálculo llega por `postinstall`, que copia los `.ts` de `packages/calculo-notas/src/` a `src/generado/` (`index.ts` queda como `calculo-notas.ts`). Incluye `calcularComportamiento` (RF-22, T1124-A): el endpoint de comportamiento lo usa desde `../generado/calculo-notas`. La imagen se construye con `--build-context calculo-notas=packages/calculo-notas`.
 

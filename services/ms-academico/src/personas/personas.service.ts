@@ -5,6 +5,7 @@ import { PrismaService } from '../base-datos/prisma.service';
 import { ExcepcionApi } from '../comun/excepcion-api';
 import { Prisma } from '../generado/prisma/client';
 import { ClienteIdentidad, RolCuenta } from '../identidad/cliente-identidad';
+import { circuloDe } from './circulo';
 import { FiltroPersonas, SolicitudPersona, TipoPersona } from './solicitudes.dto';
 
 // Docentes, estudiantes y representantes (RF-02, RF-04, RF-05, T1110-M). La cuenta vive en ms-identidad
@@ -26,7 +27,6 @@ export interface PersonaCreada extends Persona {
   credenciales: { nombreUsuario: string; claveTemporal?: string; claveTemporalVence?: string };
 }
 
-const PERSONAL = ['ADMIN', 'SECRETARIA'];
 const LIMITE_LISTADO = 500;
 
 const seleccion = { id: true, usuarioId: true, tipo: true, nombres: true, apellidos: true, area: true, version: true } as const;
@@ -74,13 +74,15 @@ export class ServicioPersonas {
   }
 
   /**
-   * El personal del colegio ve a todos. El estudiante y el representante solo ven sus propios datos:
-   * la identidad sale únicamente del token. (La representación de T1111-M ampliará lo que ve el representante.)
+   * El personal del colegio ve a todos. El estudiante ve su círculo: él mismo, sus representantes;
+   * el representante ve a sus representados, a sí mismo y a los demás representantes de esos estudiantes
+   * (T1111-M). La identidad sale únicamente del token.
    */
   async listar(filtro: FiltroPersonas, usuario: UsuarioToken): Promise<Persona[]> {
     const condiciones: Prisma.PersonaWhereInput[] = [{ activo: true }];
-    if (!usuario.roles.some((rol) => PERSONAL.includes(rol))) {
-      condiciones.push({ usuarioId: usuario.id });
+    const circulo = await circuloDe(this.prisma, usuario);
+    if (circulo) {
+      condiciones.push({ id: { in: circulo.personas } });
     }
     if (filtro.tipo) {
       condiciones.push({ tipo: filtro.tipo });

@@ -107,6 +107,14 @@ jobs:
       - name: El panel de Grafana coincide con su generador
         run: python3 infra/monitoreo/generar_panel.py --verificar
 
+      # Las pruebas de carga corren contra un ambiente levantado; aquí solo se valida que k6 acepte los scripts
+      - name: Los scripts de k6 son válidos
+        run: |
+          for script in tests/carga/*.js; do
+            docker run --rm -v "$PWD:/repo:ro" -w /repo/tests/carga grafana/k6:2.4.0 inspect "$(basename "$script")" > /dev/null
+            echo "ok: $script"
+          done
+
   identidad:
     name: identidad
     uses: ./.github/workflows/ci-identidad.yml

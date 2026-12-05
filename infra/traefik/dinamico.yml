@@ -65,7 +65,9 @@ http:
 
   middlewares:
     # Por IP de origen. Todo el colegio puede salir por una misma IP (60 docentes y 400 estudiantes,
-    # RNF-06), así que el límite es alto; se ajusta con las pruebas de carga con k6.
+    # RNF-06), así que el límite es alto; se ajusta con las pruebas de carga con k6. Cada ruta lleva su propio
+    # contador: con 500 estudiantes abriendo el tablero cada 5 a 10 s no se llegó al límite, pero queda justo
+    # (ver el hallazgo en tests/carga/README.md, T1204-A).
     limite-peticiones:
       rateLimit:
         average: 100

@@ -187,7 +187,7 @@
     {
       "id": 5,
       "title": "Latencia p95",
-      "description": "El 95 % de las peticiones tarda menos que esto (RNF-06 pide menos de 2 s con 460 usuarios).",
+      "description": "El 95 % de las peticiones tarda menos que esto: RNF-06 pide ≤ 0,5 s (60 docentes y 400 estudiantes).",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",

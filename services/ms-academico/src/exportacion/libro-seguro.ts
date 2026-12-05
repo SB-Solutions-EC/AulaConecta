@@ -65,10 +65,24 @@ function zip(partes: Parte[]): Buffer {
   return Buffer.concat([...locales, directorio, fin]);
 }
 
+/** Quita del inicio y del final los caracteres de `quitar`, sin expresiones regulares (sin retroceso, Sonar S8786). */
+function recortar(texto: string, quitar: string): string {
+  let inicio = 0;
+  let fin = texto.length;
+  while (inicio < fin && quitar.includes(texto[inicio])) {
+    inicio += 1;
+  }
+  while (fin > inicio && quitar.includes(texto[fin - 1])) {
+    fin -= 1;
+  }
+  return texto.slice(inicio, fin);
+}
+
 /** Nombre de hoja válido para Excel: sin \ / ? * [ ] :, sin apóstrofo al inicio o al final y de 1 a 31 caracteres. */
 export function nombreHojaSeguro(nombre: string): string {
-  const limpio = quitarCaracteresInvalidos(nombre).replace(/[\\/?*[\]:]/g, ' ').replace(/^'+|'+$/g, '').trim().slice(0, 31);
-  return limpio || 'Hoja1';
+  const limpio = quitarCaracteresInvalidos(nombre).replace(/[\\/?*[\]:]/g, ' ').trim();
+  const sinApostrofos = recortar(limpio, "'").trim().slice(0, 31);
+  return sinApostrofos || 'Hoja1';
 }
 
 function escaparAtributo(texto: string): string {
@@ -134,7 +148,8 @@ export function crearLibroSeguro(nombreHoja: string, filas: ReadonlyArray<Readon
  * ni saltos de línea que permitan inyectar cabeceras), terminado en .xlsx.
  */
 export function nombreArchivoSeguro(base: string): string {
-  const ascii = base.normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const limpio = ascii.replace(/[^A-Za-z0-9.-]+/g, '-').replace(/\.{2,}/g, '.').replace(/^[-.]+|[-.]+$/g, '').slice(0, 80);
-  return `${limpio || 'exportacion'}.xlsx`;
+  const ascii = base.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const limpio = ascii.replace(/[^A-Za-z0-9.-]+/g, '-').replace(/\.{2,}/g, '.');
+  const sinBordes = recortar(limpio, '-.').slice(0, 80);
+  return `${sinBordes || 'exportacion'}.xlsx`;
 }

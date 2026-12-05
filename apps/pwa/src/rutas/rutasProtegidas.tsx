@@ -78,6 +78,15 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     sprintObjetivo: 'Sprint 3–6',
   },
   {
+    id: 'tablero-administrador',
+    ruta: '/tablero-administrador',
+    etiqueta: 'Tablero del Administrador',
+    descripcion:
+      'Indicadores institucionales, rendimiento promedio por curso, estudiantes en riesgo y planificaciones pendientes.',
+    rolesPermitidos: ['ADMIN'],
+    sprintObjetivo: 'Sprint 6 (RF-25)',
+  },
+  {
     id: 'configuracion-academica',
     ruta: '/configuracion-academica',
     etiqueta: 'Configuración académica',

@@ -16,6 +16,7 @@ import {
   Menu,
   ShieldCheck,
   SlidersHorizontal,
+  TrendingUp,
   UserCheck,
   Users,
   Wifi,
@@ -48,6 +49,8 @@ function IconoModulo({ idModulo }: Readonly<{ idModulo: string }>) {
   switch (idModulo) {
     case 'panel-general':
       return <LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />;
+    case 'tablero-administrador':
+      return <TrendingUp className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'configuracion-academica':
       return <CalendarCog className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'personal-docente':

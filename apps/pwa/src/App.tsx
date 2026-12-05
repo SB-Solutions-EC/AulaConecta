@@ -32,6 +32,7 @@ import { PantallaComportamiento } from './componentes/PantallaComportamiento';
 import { PantallaParametros } from './componentes/PantallaParametros';
 import { PantallaEstandares } from './componentes/PantallaEstandares';
 import { PantallaValoracionLogros } from './componentes/PantallaValoracionLogros';
+import { PantallaTableroAdministrador } from './componentes/PantallaTableroAdministrador';
 import { PantallaTareas } from './componentes/PantallaTareas';
 import {
   CATALOGO_MODULOS,
@@ -279,6 +280,8 @@ export default function App({
               verificarServicios().catch(() => undefined);
             }}
           />
+        ) : moduloActual.ruta === '/tablero-administrador' ? (
+          <PantallaTableroAdministrador />
         ) : moduloActual.ruta === '/configuracion-academica' ? (
           <PantallaConfiguracionAcademica />
         ) : moduloActual.ruta === '/docentes' ? (

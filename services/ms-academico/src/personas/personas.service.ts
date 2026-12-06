@@ -27,7 +27,14 @@ export interface PersonaCreada extends Persona {
   credenciales: { nombreUsuario: string; claveTemporal?: string; claveTemporalVence?: string };
 }
 
+/** Resultado de un alta en lote: la persona creada, o el error de esa fila. */
+export type ResultadoAlta = { persona: PersonaCreada } | { error: unknown };
+
 const LIMITE_LISTADO = 500;
+/** Cuentas que se piden a la vez a ms-identidad */
+const LOTE_CUENTAS = 10;
+/** Personas que se escriben en la base con un solo INSERT */
+const LOTE_ESCRITURA = 100;
 
 const seleccion = { id: true, usuarioId: true, tipo: true, nombres: true, apellidos: true, area: true, version: true } as const;
 
@@ -71,6 +78,92 @@ export class ServicioPersonas {
       ...persona,
       credenciales: { nombreUsuario: cuenta.nombreUsuario, claveTemporal: cuenta.claveTemporal, claveTemporalVence: cuenta.claveTemporalVence },
     };
+  }
+
+  /**
+   * Alta de varias personas (importación de la nómina, RF-04). Una sola consulta revisa las cédulas ya registradas
+   * y cada grupo se escribe con un solo INSERT. Las cuentas siguen una por una en ms-identidad (con pocas a la vez).
+   * Devuelve un resultado por posición: la persona creada o el error de esa fila.
+   */
+  async crearLote(solicitudes: SolicitudPersona[]): Promise<ResultadoAlta[]> {
+    const resultados: ResultadoAlta[] = [];
+    const registradas = await this.prisma.persona.findMany({
+      where: { cedula: { in: solicitudes.map((s) => s.cedula) } },
+      select: { cedula: true },
+    });
+    const cedulasRegistradas = new Set(registradas.map((p) => p.cedula));
+    const pendientes: number[] = [];
+    solicitudes.forEach((solicitud, indice) => {
+      if (cedulasRegistradas.has(solicitud.cedula)) {
+        resultados[indice] = { error: yaRegistrada() };
+      } else {
+        pendientes.push(indice);
+      }
+    });
+
+    for (let i = 0; i < pendientes.length; i += LOTE_CUENTAS) {
+      // Cada cuenta lleva el mismo UUID que su persona (como en crear)
+      const cuentas = await Promise.all(
+        pendientes.slice(i, i + LOTE_CUENTAS).map(async (indice) => {
+          const id = randomUUID();
+          const solicitud = solicitudes[indice];
+          try {
+            const cuenta = await this.identidad.crearCuenta({ id, nombres: solicitud.nombres, apellidos: solicitud.apellidos, roles: [solicitud.tipo as RolCuenta] });
+            return { indice, id, cuenta, error: undefined };
+          } catch (error) {
+            return { indice, id, cuenta: undefined, error };
+          }
+        }),
+      );
+
+      const listas: typeof cuentas = [];
+      for (const cuenta of cuentas) {
+        if (cuenta.cuenta) {
+          listas.push(cuenta);
+        } else {
+          resultados[cuenta.indice] = { error: cuenta.error };
+        }
+      }
+      for (let j = 0; j < listas.length; j += LOTE_ESCRITURA) {
+        const grupo = listas.slice(j, j + LOTE_ESCRITURA);
+        const datos = grupo.map(({ indice, id, cuenta }) => {
+          const solicitud = solicitudes[indice];
+          return {
+            id,
+            usuarioId: cuenta!.id,
+            tipo: solicitud.tipo,
+            cedula: solicitud.cedula,
+            nombres: solicitud.nombres,
+            apellidos: solicitud.apellidos,
+            area: solicitud.tipo === 'DOCENTE' ? (solicitud.area ?? null) : null,
+          };
+        });
+        try {
+          await this.prisma.persona.createMany({ data: datos });
+          grupo.forEach(({ indice, id, cuenta }, k) => {
+            const datosPersona = datos[k];
+            resultados[indice] = {
+              persona: {
+                id,
+                usuarioId: datosPersona.usuarioId,
+                tipo: datosPersona.tipo,
+                nombres: datosPersona.nombres,
+                apellidos: datosPersona.apellidos,
+                area: datosPersona.area,
+                version: 1,
+                credenciales: { nombreUsuario: cuenta!.nombreUsuario, claveTemporal: cuenta!.claveTemporal, claveTemporalVence: cuenta!.claveTemporalVence },
+              },
+            };
+          });
+        } catch (error) {
+          // Las cuentas de este grupo ya existen en ms-identidad sin persona: el error se devuelve por fila
+          for (const { indice } of grupo) {
+            resultados[indice] = { error };
+          }
+        }
+      }
+    }
+    return resultados;
   }
 
   /**

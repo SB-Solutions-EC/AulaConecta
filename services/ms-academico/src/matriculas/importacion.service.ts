@@ -4,7 +4,7 @@ import { ExcepcionApi } from '../comun/excepcion-api';
 import { esCedulaValida, PATRON_TEXTO_SEGURO } from '../comun/validadores';
 import { LibroValidado } from '../importacion/libro-excel';
 import { FilaNomina, leerFilasNomina } from '../importacion/nomina-xlsx';
-import { ServicioPersonas } from '../personas/personas.service';
+import { PersonaCreada, ServicioPersonas } from '../personas/personas.service';
 import { ServicioMatriculas } from './matriculas.service';
 
 // Importador de la nómina en Excel (RF-04, T1112-M). Cada fila es un estudiante: se crea su cuenta en
@@ -32,8 +32,8 @@ export interface ResultadoImportacion {
 
 const MAXIMO_TEXTO = 80;
 const MINIMO_TEXTO = 2;
-/** Cuentas que se crean a la vez en ms-identidad (una nómina de 400 estudiantes tarda segundos, no minutos). */
-const LOTE_IMPORTACION = 10;
+/** Filas que se crean juntas: una consulta para las cédulas y un INSERT por grupo, tanto para personas como para matrículas. */
+const LOTE_FILAS = 100;
 
 function textoValido(texto: string): boolean {
   return texto.length >= MINIMO_TEXTO && texto.length <= MAXIMO_TEXTO && PATRON_TEXTO_SEGURO.test(texto);
@@ -81,7 +81,7 @@ export class ServicioImportacionNomina {
       throw new ExcepcionApi(400, 'ARCHIVO_SIN_DATOS', 'El archivo no tiene estudiantes debajo del encabezado.');
     }
 
-    // Primero se revisan todas las filas (sin tocar la base); luego se crean las válidas en lotes en paralelo
+    // Primero se revisan todas las filas (sin tocar la base); luego las válidas se crean por grupos
     const vistas = new Set<string>();
     const errores: ErrorFila[] = [];
     const validas: FilaNomina[] = [];
@@ -95,47 +95,45 @@ export class ServicioImportacionNomina {
     }
 
     const credenciales: CredencialFila[] = [];
-    for (let i = 0; i < validas.length; i += LOTE_IMPORTACION) {
-      const resultados = await Promise.all(validas.slice(i, i + LOTE_IMPORTACION).map((fila) => this.registrarFila(fila, cursoId)));
-      for (const resultado of resultados) {
-        if ('error' in resultado) {
-          errores.push(resultado.error);
+    for (let i = 0; i < validas.length; i += LOTE_FILAS) {
+      const grupo = validas.slice(i, i + LOTE_FILAS);
+      const altas = await this.personas.crearLote(
+        grupo.map((fila) => ({ tipo: 'ESTUDIANTE', cedula: fila.celdas[0], nombres: fila.celdas[1], apellidos: fila.celdas[2] })),
+      );
+
+      const creadas: { fila: number; estudianteId: string; credencial: PersonaCreada['credenciales'] }[] = [];
+      altas.forEach((alta, indice) => {
+        if ('persona' in alta) {
+          creadas.push({ fila: grupo[indice].fila, estudianteId: alta.persona.id, credencial: alta.persona.credenciales });
         } else {
-          credenciales.push(resultado.credencial);
+          errores.push({ fila: grupo[indice].fila, mensaje: mensajeDe(alta.error) });
         }
+      });
+      if (creadas.length === 0) {
+        continue;
+      }
+
+      try {
+        await this.matriculas.matricularLote(cursoId, creadas.map((c) => c.estudianteId));
+      } catch (error) {
+        // Las cuentas ya existen: se avisa para que la secretaría las matricule a mano en vez de dejarlas sin curso en silencio
+        for (const c of creadas) {
+          errores.push({ fila: c.fila, mensaje: `La cuenta se creó pero no se pudo matricular: ${mensajeDe(error)} Matricúlalo a mano.` });
+        }
+        continue;
+      }
+      for (const c of creadas) {
+        credenciales.push({
+          fila: c.fila,
+          nombreUsuario: c.credencial.nombreUsuario,
+          claveTemporal: c.credencial.claveTemporal ?? '',
+          claveTemporalVence: c.credencial.claveTemporalVence ?? '',
+        });
       }
     }
     errores.sort((a, b) => a.fila - b.fila);
     credenciales.sort((a, b) => a.fila - b.fila);
 
     return { totalFilas: filas.length, importados: credenciales.length, errores, credenciales };
-  }
-
-  /** Crea la cuenta, la persona y la matrícula de una fila válida. Nunca lanza: el error queda en la fila. */
-  private async registrarFila(
-    fila: FilaNomina,
-    cursoId: string,
-  ): Promise<{ credencial: CredencialFila } | { error: ErrorFila }> {
-    const [cedula, nombres, apellidos] = fila.celdas;
-    try {
-      const persona = await this.personas.crear({ tipo: 'ESTUDIANTE', nombres, apellidos, cedula });
-      try {
-        await this.matriculas.crear({ estudianteId: persona.id, cursoId });
-      } catch (error) {
-        // La cuenta ya existe: se avisa para que la secretaría la matricule a mano en vez de dejarla sin curso en silencio
-        return { error: { fila: fila.fila, mensaje: `La cuenta se creó pero no se pudo matricular: ${mensajeDe(error)} Matricúlalo a mano.` } };
-      }
-      const credencial = persona.credenciales;
-      return {
-        credencial: {
-          fila: fila.fila,
-          nombreUsuario: credencial.nombreUsuario,
-          claveTemporal: credencial.claveTemporal ?? '',
-          claveTemporalVence: credencial.claveTemporalVence ?? '',
-        },
-      };
-    } catch (error) {
-      return { error: { fila: fila.fila, mensaje: mensajeDe(error) } };
-    }
   }
 }

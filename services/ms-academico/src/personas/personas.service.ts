@@ -6,7 +6,7 @@ import { ExcepcionApi } from '../comun/excepcion-api';
 import { Prisma } from '../generado/prisma/client';
 import { ClienteIdentidad, RolCuenta } from '../identidad/cliente-identidad';
 import { circuloDe } from './circulo';
-import { FiltroPersonas, SolicitudPersona, TipoPersona } from './solicitudes.dto';
+import { FiltroPersonas, LIMITE_LISTADO, SolicitudActualizarPersona, SolicitudPersona, TipoPersona } from './solicitudes.dto';
 
 // Docentes, estudiantes y representantes (RF-02, RF-04, RF-05, T1110-M). La cuenta vive en ms-identidad
 // y se enlaza 1 a 1 por persona.usuario_id. La cédula nunca sale de esta base: ni hacia ms-identidad
@@ -30,7 +30,6 @@ export interface PersonaCreada extends Persona {
 /** Resultado de un alta en lote: la persona creada, o el error de esa fila. */
 export type ResultadoAlta = { persona: PersonaCreada } | { error: unknown };
 
-const LIMITE_LISTADO = 500;
 /** Cuentas que se piden a la vez a ms-identidad */
 const LOTE_CUENTAS = 10;
 /** Personas que se escriben en la base con un solo INSERT */
@@ -39,6 +38,8 @@ const LOTE_ESCRITURA = 100;
 const seleccion = { id: true, usuarioId: true, tipo: true, nombres: true, apellidos: true, area: true, version: true } as const;
 
 const yaRegistrada = (): ExcepcionApi => new ExcepcionApi(409, 'CONFLICTO', 'La persona ya está registrada.');
+// La misma respuesta si no existe, si está dada de baja o si no se puede ver: no se puede averiguar quién está registrado
+const noEncontrada = (): ExcepcionApi => new ExcepcionApi(404, 'NO_ENCONTRADO', 'La persona no existe.');
 
 @Injectable()
 export class ServicioPersonas {
@@ -185,11 +186,60 @@ export class ServicioPersonas {
         OR: [{ nombres: { contains: filtro.q, mode: 'insensitive' } }, { apellidos: { contains: filtro.q, mode: 'insensitive' } }],
       });
     }
+    // El id al final hace que el orden sea total: las páginas no se repiten ni se saltan personas
     return this.prisma.persona.findMany({
       where: { AND: condiciones },
       select: seleccion,
-      orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
-      take: LIMITE_LISTADO,
+      orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }, { id: 'asc' }],
+      skip: filtro.desde ?? 0,
+      take: filtro.limite ?? LIMITE_LISTADO,
     });
+  }
+
+  /** Una persona por id, con la misma regla de visibilidad que el listado. */
+  async obtener(id: string, usuario: UsuarioToken): Promise<Persona> {
+    const circulo = await circuloDe(this.prisma, usuario);
+    if (circulo && !circulo.personas.includes(id)) {
+      throw noEncontrada();
+    }
+    const persona = await this.prisma.persona.findFirst({ where: { id, activo: true }, select: seleccion });
+    if (!persona) {
+      throw noEncontrada();
+    }
+    return persona;
+  }
+
+  /** Corrige nombres, apellidos o área con bloqueo optimista por versión. */
+  async actualizar(id: string, solicitud: SolicitudActualizarPersona): Promise<Persona> {
+    const { version, ...cambios } = solicitud;
+    if (Object.values(cambios).every((valor) => valor === undefined)) {
+      throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'Envía al menos nombres, apellidos o area.');
+    }
+    const actual = await this.prisma.persona.findFirst({ where: { id, activo: true }, select: { tipo: true } });
+    if (!actual) {
+      throw noEncontrada();
+    }
+    if (cambios.area !== undefined && actual.tipo !== 'DOCENTE') {
+      throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'Solo los docentes tienen área.');
+    }
+    const { count } = await this.prisma.persona.updateMany({
+      where: { id, activo: true, version },
+      data: { ...cambios, version: { increment: 1 } },
+    });
+    if (count === 0) {
+      throw new ExcepcionApi(409, 'CONFLICTO', 'La persona cambió mientras la editabas: vuelve a cargarla.');
+    }
+    return this.prisma.persona.findUniqueOrThrow({ where: { id }, select: seleccion });
+  }
+
+  /**
+   * Baja lógica: la persona deja de aparecer, pero se conserva con sus matrículas, asignaciones y notas
+   * (historial académico). Su cuenta en ms-identidad se desactiva aparte.
+   */
+  async desactivar(id: string): Promise<void> {
+    const { count } = await this.prisma.persona.updateMany({ where: { id, activo: true }, data: { activo: false, version: { increment: 1 } } });
+    if (count === 0) {
+      throw noEncontrada();
+    }
   }
 }

@@ -261,6 +261,9 @@ paths:
     get:
       tags: [Personas, Docentes y Asignaciones]
       summary: Listar personas por tipo (DOCENTE, ESTUDIANTE, REPRESENTANTE)
+      description: |
+        Devuelve una página ordenada por apellidos, nombres e id. Por defecto son hasta 500 personas; para verlas
+        todas, se pide la página siguiente con `desde` (la posición donde empieza).
       operationId: listarPersonas
       parameters:
         - name: tipo
@@ -271,9 +274,24 @@ paths:
           in: query
           schema:
             type: string
+        - name: desde
+          in: query
+          description: Posición desde la que empieza la página (0 por defecto).
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limite
+          in: query
+          description: Personas por página, de 1 a 500 (500 por defecto).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 500
       responses:
         "200":
-          description: Lista de personas
+          description: Página de personas (arreglo, como antes)
           content:
             application/json:
               schema:
@@ -303,6 +321,62 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PersonaCreada"
+
+  /personas/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdRecurso"
+    get:
+      tags: [Personas, Docentes y Asignaciones]
+      summary: Obtener una persona (misma visibilidad que el listado)
+      description: El personal ve a cualquiera; el estudiante y el representante, solo a su círculo. Una persona ajena, inexistente o dada de baja responde el mismo 404. Nunca incluye la cédula.
+      operationId: obtenerPersona
+      responses:
+        "200":
+          description: Persona
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Persona"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+    patch:
+      tags: [Personas, Docentes y Asignaciones]
+      summary: Corregir nombres, apellidos o área (ADMIN, SECRETARIA)
+      description: La cédula y el tipo no se cambian. `version` es la que se estaba editando; si otro la cambió antes, 409.
+      operationId: actualizarPersona
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudActualizarPersona"
+      responses:
+        "200":
+          description: Persona actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Persona"
+        "400":
+          $ref: "#/components/responses/SolicitudInvalida"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+        "409":
+          description: La persona cambió mientras se editaba
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorApi"
+    delete:
+      tags: [Personas, Docentes y Asignaciones]
+      summary: Dar de baja una persona (ADMIN)
+      description: Baja lógica. La persona deja de listarse, pero se conservan sus matrículas, asignaciones y notas.
+      operationId: desactivarPersona
+      responses:
+        "204":
+          description: Persona dada de baja
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
 
   /representaciones:
     post:
@@ -1606,6 +1680,21 @@ components:
           type: [string, "null"]
         version:
           type: integer
+
+    SolicitudActualizarPersona:
+      type: object
+      required: [version]
+      properties:
+        nombres:
+          type: string
+        apellidos:
+          type: string
+        area:
+          type: string
+          description: Solo para docentes
+        version:
+          type: integer
+          minimum: 0
 
     SolicitudPersona:
       type: object

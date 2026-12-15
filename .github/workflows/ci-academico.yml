@@ -62,6 +62,9 @@ jobs:
       - name: Verificar tipos (TypeScript)
         run: npm run typecheck
 
+      - name: Análisis estático (ESLint)
+        run: npm run lint
+
       - name: Pruebas y cobertura (Vitest)
         run: |
           npm run test:cov

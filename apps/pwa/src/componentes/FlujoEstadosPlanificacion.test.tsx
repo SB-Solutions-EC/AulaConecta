@@ -65,6 +65,35 @@ describe('FlujoEstadosPlanificacion (T1211-C, RF-10, RF-11)', () => {
     ).toBeNull();
   });
 
+  it('no ofrece transiciones inválidas para el rol y estado activos', () => {
+    const alSolicitarCambioEstado = vi.fn().mockResolvedValue(undefined);
+    const escenariosInvalidos = [
+      { estado: 'EN_REVISION', rol: 'DOCENTE' },
+      { estado: 'BORRADOR', rol: 'ADMIN' },
+      { estado: 'CON_OBSERVACIONES', rol: 'ADMIN' },
+      { estado: 'APROBADA', rol: 'DOCENTE' },
+      { estado: 'APROBADA', rol: 'ADMIN' },
+      { estado: 'BORRADOR', rol: 'ESTUDIANTE' },
+    ] as const;
+
+    for (const { estado, rol } of escenariosInvalidos) {
+      const { container, unmount } = render(
+        <FlujoEstadosPlanificacion
+          planificacion={{ ...PLAN_BASE, estado }}
+          rolActivo={rol}
+          alSolicitarCambioEstado={alSolicitarCambioEstado}
+        />,
+      );
+
+      expect(
+        container.querySelectorAll('[data-testid^="btn-transicion-"]'),
+      ).toHaveLength(0);
+      unmount();
+    }
+
+    expect(alSolicitarCambioEstado).not.toHaveBeenCalled();
+  });
+
   it('muestra botones según rol y solicita confirmación antes de cambiar de estado', async () => {
     const alSolicitar = vi.fn().mockResolvedValue(undefined);
 

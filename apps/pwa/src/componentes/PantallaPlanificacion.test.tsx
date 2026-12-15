@@ -347,6 +347,48 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       });
       expect(screen.getByTestId('aviso-plan-solo-lectura')).toBeInTheDocument();
     });
+
+    expect(screen.getByTestId('btn-guardar-planificacion')).toBeDisabled();
+    expect(screen.getByTestId('textarea-plan-objetivo')).toBeDisabled();
+    expect(
+      screen.queryByTestId('btn-transicion-EN_REVISION'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('no envía a revisión una planificación incompleta', async () => {
+    const cambiarEstadoMock = vi.fn().mockResolvedValue(PLAN_BORRADOR);
+
+    render(
+      <PantallaPlanificacion
+        rolActivo="DOCENTE"
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi.fn().mockResolvedValue([PLAN_BORRADOR]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: vi.fn(),
+          cambiarEstadoPlanificacion: cambiarEstadoMock,
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('btn-transicion-EN_REVISION'),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('btn-transicion-EN_REVISION'));
+    fireEvent.click(screen.getByTestId('btn-confirmar-cambio-estado'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('error-planificacion')).toHaveTextContent(
+        /Agrega al menos una semana ERCA/i,
+      );
+    });
+    expect(cambiarEstadoMock).not.toHaveBeenCalled();
   });
 
   it('permite al Administrador registrar observación sobre un campo y resaltarlo', async () => {

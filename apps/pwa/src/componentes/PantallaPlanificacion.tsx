@@ -27,10 +27,15 @@ import {
   servicioPlanificacionesApi,
   type DatosInformativosPlanificacion,
   type EstadoPlanificacion,
+  type ObservacionPlanificacion,
   type Planificacion,
   type SemanaPlanificacion,
   type ServicioPlanificacionesApi,
 } from '../api/planificacionesApi';
+import {
+  BandejaRevisionPlanificaciones,
+  extraerCamposConObservacionesPendientes,
+} from './BandejaRevisionPlanificaciones';
 import {
   FlujoEstadosPlanificacion,
   validarListaParaRevision,
@@ -72,7 +77,12 @@ export interface PropiedadesPantallaPlanificacion {
     ServicioPlanificacionesApi,
     'listarPlanificaciones' | 'crearPlanificacion' | 'actualizarPlanificacion'
   > &
-    Partial<Pick<ServicioPlanificacionesApi, 'cambiarEstadoPlanificacion'>>;
+    Partial<
+      Pick<
+        ServicioPlanificacionesApi,
+        'cambiarEstadoPlanificacion' | 'crearObservacionPlanificacion'
+      >
+    >;
   servicioAcademico?: Pick<
     ServicioAcademicoConfigApi,
     'listarCursos' | 'listarMaterias'
@@ -174,6 +184,27 @@ const PLANIFICACIONES_DEMO: ReadonlyArray<Planificacion> = [
       estandarAprendizaje: 'E.LL.4.5. Comprende textos no literarios.',
       adaptacionesDua: 'Lectura compartida y organizadores gráficos previos.',
     },
+    version: 2,
+  },
+  {
+    id: 'plan-demo-3',
+    asignacionId: 'demo-curso-2-demo-mat-1',
+    unidad: 3,
+    titulo: 'Sistemas de ecuaciones e inecuaciones',
+    estado: 'EN_REVISION',
+    datosInformativos: {
+      cursoNombre: '9no EGB B',
+      materiaNombre: 'Matemática',
+      docenteNombre: 'Hugo Arias',
+      trimestre: 2,
+      fechaInicio: '2026-12-01',
+      fechaFin: '2026-12-18',
+      objetivoAprendizaje: 'Resolver sistemas 2x2 por igualación y sustitución.',
+      ejesTransversales: 'Pensamiento lógico',
+      estandarAprendizaje: 'E.M.4.2. Analiza relaciones algebraicas.',
+      adaptacionesDua: 'Guía visual paso a paso.',
+    },
+    enviadaEn: '2026-12-13T14:30:00Z',
     version: 2,
   },
 ];
@@ -374,6 +405,7 @@ export function PantallaPlanificacion({
   const [estadoAutoguardado, setEstadoAutoguardado] =
     useState<EstadoAutoguardado>('INACTIVO');
   const [horaAutoguardado, setHoraAutoguardado] = useState<string | null>(null);
+  const [campoEnfocado, setCampoEnfocado] = useState<string | null>(null);
   const montadoRef = useRef<boolean>(true);
 
   const [guardando, setGuardando] = useState<boolean>(false);
@@ -472,6 +504,7 @@ export function PantallaPlanificacion({
   const seleccionarPlan = (plan: Planificacion) => {
     setMensajeExito(null);
     setMensajeError(null);
+    setCampoEnfocado(null);
     setPlanSeleccionadoId(plan.id);
     setFormulario(
       planificacionAFormulario(
@@ -488,6 +521,7 @@ export function PantallaPlanificacion({
   const iniciarNuevaPlanificacion = () => {
     setMensajeExito(null);
     setMensajeError(null);
+    setCampoEnfocado(null);
     setPlanSeleccionadoId(null);
     setFormulario(
       crearFormularioVacio(
@@ -804,6 +838,85 @@ export function PantallaPlanificacion({
     }
   };
 
+  const manejarCrearObservacion = async (campo: string, texto: string) => {
+    if (!planSeleccionado) {
+      return;
+    }
+    setMensajeExito(null);
+    setMensajeError(null);
+    setGuardando(true);
+    try {
+      const nuevaObs: ObservacionPlanificacion =
+        modoDemo || !servicioPlanificaciones.crearObservacionPlanificacion
+          ? {
+              id: `obs-demo-${Date.now()}`,
+              planificacionId: planSeleccionado.id,
+              autorUsuarioId: 'admin-demo',
+              campo,
+              texto,
+              resuelta: false,
+              version: 1,
+            }
+          : await servicioPlanificaciones.crearObservacionPlanificacion(
+              planSeleccionado.id,
+              { campo, texto },
+            );
+
+      setPlanificaciones((prev) =>
+        prev.map((p) =>
+          p.id === planSeleccionado.id
+            ? {
+                ...p,
+                observaciones: [...(p.observaciones ?? []), nuevaObs],
+              }
+            : p,
+        ),
+      );
+      setMensajeExito('Observación por campo registrada correctamente.');
+    } catch (error) {
+      setMensajeError(
+        extraerMensajeError(
+          error,
+          'No se pudo registrar la observación por campo.',
+        ),
+      );
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const camposObservados = useMemo(
+    () =>
+      extraerCamposConObservacionesPendientes(
+        planSeleccionado?.observaciones ?? [],
+      ),
+    [planSeleccionado?.observaciones],
+  );
+
+  const claseCampoInformativo = (campo: string) => {
+    if (campoEnfocado === campo) {
+      return 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/40';
+    }
+    if (camposObservados.has(campo)) {
+      return 'border-amber-400 bg-amber-50/40';
+    }
+    return 'border-slate-200 bg-surface';
+  };
+
+  const badgeObservadoInformativo = (campo: string) => {
+    if (!camposObservados.has(campo) && campoEnfocado !== campo) {
+      return null;
+    }
+    return (
+      <span
+        data-testid={`badge-observado-${campo}`}
+        className="ml-2 inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold"
+      >
+        Observado
+      </span>
+    );
+  };
+
   return (
     <div
       data-testid="pantalla-planificacion"
@@ -851,6 +964,18 @@ export function PantallaPlanificacion({
           </span>
         </div>
       )}
+
+      <BandejaRevisionPlanificaciones
+        rolActivo={rolActivo}
+        planificaciones={planificaciones}
+        planSeleccionado={planSeleccionado}
+        semanasActivas={semanas}
+        campoEnfocado={campoEnfocado}
+        procesando={guardando}
+        alSeleccionarPlan={seleccionarPlan}
+        alEnfocarCampo={setCampoEnfocado}
+        alCrearObservacion={manejarCrearObservacion}
+      />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* Listado lateral de planificaciones */}
@@ -1098,14 +1223,17 @@ export function PantallaPlanificacion({
               </label>
 
               <label className="sm:col-span-3 flex flex-col gap-1 text-xs font-semibold text-slate-700">
-                Título de la unidad didáctica
+                <span>
+                  Título de la unidad didáctica
+                  {badgeObservadoInformativo('titulo')}
+                </span>
                 <input
                   type="text"
                   data-testid="input-plan-titulo"
                   placeholder="Ej. Ecuaciones cuadráticas y aplicaciones"
                   value={formulario.titulo}
                   onChange={(e) => actualizarCampo('titulo', e.target.value)}
-                  className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm font-medium text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                  className={`px-3 py-2 rounded-xl border text-sm font-medium text-primary focus:outline-none focus:ring-2 focus:ring-accent ${claseCampoInformativo('titulo')}`}
                 />
               </label>
             </div>
@@ -1144,7 +1272,10 @@ export function PantallaPlanificacion({
             </legend>
 
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-              Objetivo de aprendizaje
+              <span>
+                Objetivo de aprendizaje
+                {badgeObservadoInformativo('objetivoAprendizaje')}
+              </span>
               <textarea
                 rows={3}
                 data-testid="textarea-plan-objetivo"
@@ -1153,12 +1284,15 @@ export function PantallaPlanificacion({
                 onChange={(e) =>
                   actualizarCampo('objetivoAprendizaje', e.target.value)
                 }
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                className={`px-3 py-2 rounded-xl border text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${claseCampoInformativo('objetivoAprendizaje')}`}
               />
             </label>
 
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-              Ejes transversales
+              <span>
+                Ejes transversales
+                {badgeObservadoInformativo('ejesTransversales')}
+              </span>
               <input
                 type="text"
                 data-testid="input-plan-ejes"
@@ -1167,12 +1301,15 @@ export function PantallaPlanificacion({
                 onChange={(e) =>
                   actualizarCampo('ejesTransversales', e.target.value)
                 }
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                className={`px-3 py-2 rounded-xl border text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${claseCampoInformativo('ejesTransversales')}`}
               />
             </label>
 
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-              Estándar de aprendizaje / Criterio de evaluación
+              <span>
+                Estándar de aprendizaje / Criterio de evaluación
+                {badgeObservadoInformativo('estandarAprendizaje')}
+              </span>
               <textarea
                 rows={2}
                 data-testid="textarea-plan-estandar"
@@ -1181,12 +1318,15 @@ export function PantallaPlanificacion({
                 onChange={(e) =>
                   actualizarCampo('estandarAprendizaje', e.target.value)
                 }
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                className={`px-3 py-2 rounded-xl border text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${claseCampoInformativo('estandarAprendizaje')}`}
               />
             </label>
 
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-              Adaptaciones curriculares / Diseño Universal de Aprendizaje (DUA)
+              <span>
+                Adaptaciones curriculares / Diseño Universal de Aprendizaje (DUA)
+                {badgeObservadoInformativo('adaptacionesDua')}
+              </span>
               <textarea
                 rows={2}
                 data-testid="textarea-plan-dua"
@@ -1195,7 +1335,7 @@ export function PantallaPlanificacion({
                 onChange={(e) =>
                   actualizarCampo('adaptacionesDua', e.target.value)
                 }
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                className={`px-3 py-2 rounded-xl border text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${claseCampoInformativo('adaptacionesDua')}`}
               />
             </label>
           </fieldset>
@@ -1204,6 +1344,8 @@ export function PantallaPlanificacion({
             semanas={semanas}
             planificacionId={planSeleccionado?.id ?? 'nueva'}
             soloLectura={soloLectura}
+            camposObservados={camposObservados}
+            campoEnfocado={campoEnfocado}
             alCambiarSemanas={manejarCambioSemanas}
           />
 

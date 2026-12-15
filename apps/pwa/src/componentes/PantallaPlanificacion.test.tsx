@@ -348,4 +348,61 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       expect(screen.getByTestId('aviso-plan-solo-lectura')).toBeInTheDocument();
     });
   });
+
+  it('permite al Administrador registrar observación sobre un campo y resaltarlo', async () => {
+    const planRevision: Planificacion = {
+      ...PLAN_BORRADOR,
+      estado: 'EN_REVISION',
+      observaciones: [],
+    };
+    const crearObsMock = vi.fn().mockResolvedValue({
+      id: 'obs-1',
+      planificacionId: 'plan-1',
+      autorUsuarioId: 'admin-1',
+      campo: 'objetivoAprendizaje',
+      texto: 'Precisar verbo medible en el objetivo.',
+      resuelta: false,
+      version: 1,
+    });
+
+    render(
+      <PantallaPlanificacion
+        rolActivo="ADMIN"
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi.fn().mockResolvedValue([planRevision]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: vi.fn(),
+          crearObservacionPlanificacion: crearObsMock,
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cola-revision-admin')).toHaveTextContent(
+        'Ecuaciones de primer grado',
+      );
+    });
+
+    fireEvent.change(screen.getByTestId('select-campo-observacion'), {
+      target: { value: 'objetivoAprendizaje' },
+    });
+    fireEvent.change(screen.getByTestId('textarea-texto-observacion'), {
+      target: { value: 'Precisar verbo medible en el objetivo.' },
+    });
+    fireEvent.click(screen.getByTestId('btn-registrar-observacion'));
+
+    await waitFor(() => {
+      expect(crearObsMock).toHaveBeenCalledWith('plan-1', {
+        campo: 'objetivoAprendizaje',
+        texto: 'Precisar verbo medible en el objetivo.',
+      });
+      expect(
+        screen.getByTestId('badge-observado-objetivoAprendizaje'),
+      ).toBeInTheDocument();
+    });
+  });
 });

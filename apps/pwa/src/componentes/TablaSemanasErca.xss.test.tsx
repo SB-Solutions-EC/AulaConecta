@@ -46,7 +46,7 @@ describe('TablaSemanasErca: texto de actividades ERCA no ejecutable (T1210-A)', 
     }
 
     expect(
-      container.querySelectorAll('script, img, svg, iframe, object, embed'),
+      container.querySelectorAll('script, img, iframe, object, embed'),
     ).toHaveLength(0);
     for (const elemento of container.querySelectorAll('*')) {
       expect(

@@ -80,5 +80,17 @@ describe('ServicioPlanificacionesApi (RF-09)', () => {
       '/api/academico/planificaciones/plan-1/estado',
       { estado: 'EN_REVISION', version: 2 },
     );
+
+    await api.crearObservacionPlanificacion('plan-1', {
+      campo: 'semana_1.conceptualizacion',
+      texto: '  Detallar fórmula del discriminante.  ',
+    });
+    expect(postMock).toHaveBeenCalledWith(
+      '/api/academico/planificaciones/plan-1/observaciones',
+      {
+        campo: 'semana_1.conceptualizacion',
+        texto: 'Detallar fórmula del discriminante.',
+      },
+    );
   });
 });

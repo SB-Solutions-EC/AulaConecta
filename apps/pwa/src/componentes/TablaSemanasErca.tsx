@@ -8,6 +8,8 @@ export interface PropiedadesTablaSemanasErca {
   semanas: ReadonlyArray<SemanaPlanificacion>;
   planificacionId: string;
   soloLectura?: boolean;
+  camposObservados?: ReadonlySet<string>;
+  campoEnfocado?: string | null;
   alCambiarSemanas: (nuevasSemanas: SemanaPlanificacion[]) => void;
 }
 
@@ -105,8 +107,36 @@ export function TablaSemanasErca({
   semanas,
   planificacionId,
   soloLectura = false,
+  camposObservados,
+  campoEnfocado = null,
   alCambiarSemanas,
 }: Readonly<PropiedadesTablaSemanasErca>) {
+  const claseCampoSemanal = (claveCampo: string) => {
+    const enfocado = campoEnfocado === claveCampo;
+    const observado = Boolean(camposObservados?.has(claveCampo));
+    if (enfocado) {
+      return 'border-rose-500 ring-2 ring-rose-300 bg-rose-50/40';
+    }
+    if (observado) {
+      return 'border-amber-400 bg-amber-50/40';
+    }
+    return 'border-slate-200 bg-white';
+  };
+
+  const renderBadgeObservado = (claveCampo: string) => {
+    const observado = Boolean(camposObservados?.has(claveCampo));
+    if (!observado && campoEnfocado !== claveCampo) {
+      return null;
+    }
+    return (
+      <span
+        data-testid={`badge-observado-${claveCampo}`}
+        className="ml-2 inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold"
+      >
+        Observado
+      </span>
+    );
+  };
   const agregarSemana = () => {
     const siguienteNumero =
       semanas.length > 0
@@ -268,7 +298,10 @@ export function TablaSemanasErca({
                 </div>
 
                 <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-                  Destrezas con criterio de desempeño
+                  <span>
+                    Destrezas con criterio de desempeño
+                    {renderBadgeObservado(`semana_${semana.numero}.destrezas`)}
+                  </span>
                   <textarea
                     rows={2}
                     disabled={soloLectura}
@@ -282,39 +315,48 @@ export function TablaSemanasErca({
                         e.target.value,
                       )
                     }
-                    className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                    className={`px-3 py-2 rounded-xl border text-xs sm:text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${claseCampoSemanal(`semana_${semana.numero}.destrezas`)}`}
                   />
                 </label>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {FASES_ERCA.map((fase) => (
-                    <label
-                      key={fase.clave}
-                      className="flex flex-col gap-1 text-xs font-semibold text-slate-700"
-                    >
-                      {fase.etiqueta}
-                      <textarea
-                        rows={2}
-                        disabled={soloLectura}
-                        data-testid={`textarea-semana-${semana.numero}-${fase.clave}`}
-                        placeholder={fase.placeholder}
-                        value={String(semana.contenido?.[fase.clave] ?? '')}
-                        onChange={(e) =>
-                          actualizarContenido(
-                            semana.numero,
-                            fase.clave,
-                            e.target.value,
-                          )
-                        }
-                        className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-                      />
-                    </label>
-                  ))}
+                  {FASES_ERCA.map((fase) => {
+                    const claveCampo = `semana_${semana.numero}.${fase.clave}`;
+                    return (
+                      <label
+                        key={fase.clave}
+                        className="flex flex-col gap-1 text-xs font-semibold text-slate-700"
+                      >
+                        <span>
+                          {fase.etiqueta}
+                          {renderBadgeObservado(claveCampo)}
+                        </span>
+                        <textarea
+                          rows={2}
+                          disabled={soloLectura}
+                          data-testid={`textarea-semana-${semana.numero}-${fase.clave}`}
+                          placeholder={fase.placeholder}
+                          value={String(semana.contenido?.[fase.clave] ?? '')}
+                          onChange={(e) =>
+                            actualizarContenido(
+                              semana.numero,
+                              fase.clave,
+                              e.target.value,
+                            )
+                          }
+                          className={`px-3 py-2 rounded-xl border text-xs sm:text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${claseCampoSemanal(claveCampo)}`}
+                        />
+                      </label>
+                    );
+                  })}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-                    Recursos didácticos
+                    <span>
+                      Recursos didácticos
+                      {renderBadgeObservado(`semana_${semana.numero}.recursos`)}
+                    </span>
                     <input
                       type="text"
                       disabled={soloLectura}
@@ -328,12 +370,17 @@ export function TablaSemanasErca({
                           e.target.value,
                         )
                       }
-                      className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                      className={`px-3 py-2 rounded-xl border text-xs sm:text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${claseCampoSemanal(`semana_${semana.numero}.recursos`)}`}
                     />
                   </label>
 
                   <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-                    Indicadores de evaluación
+                    <span>
+                      Indicadores de evaluación
+                      {renderBadgeObservado(
+                        `semana_${semana.numero}.indicadoresEvaluacion`,
+                      )}
+                    </span>
                     <input
                       type="text"
                       disabled={soloLectura}
@@ -347,7 +394,7 @@ export function TablaSemanasErca({
                           e.target.value,
                         )
                       }
-                      className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                      className={`px-3 py-2 rounded-xl border text-xs sm:text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${claseCampoSemanal(`semana_${semana.numero}.indicadoresEvaluacion`)}`}
                     />
                   </label>
                 </div>

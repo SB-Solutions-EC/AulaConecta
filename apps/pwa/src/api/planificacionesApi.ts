@@ -86,6 +86,12 @@ export interface SolicitudEstadoPlanificacion {
   version: number;
 }
 
+export interface SolicitudObservacionPlanificacion {
+  id?: string;
+  campo: string;
+  texto: string;
+}
+
 export interface FiltroPlanificaciones {
   asignacionId?: string;
   estado?: EstadoPlanificacion;
@@ -154,6 +160,19 @@ export class ServicioPlanificacionesApi {
     return this.cliente.post<Planificacion>(
       `${RUTA_PLANIFICACIONES}/${encodeURIComponent(id)}/estado`,
       solicitud,
+    );
+  }
+
+  public crearObservacionPlanificacion(
+    id: string,
+    solicitud: SolicitudObservacionPlanificacion,
+  ): Promise<ObservacionPlanificacion> {
+    return this.cliente.post<ObservacionPlanificacion>(
+      `${RUTA_PLANIFICACIONES}/${encodeURIComponent(id)}/observaciones`,
+      {
+        ...solicitud,
+        texto: solicitud.texto.trim(),
+      },
     );
   }
 }

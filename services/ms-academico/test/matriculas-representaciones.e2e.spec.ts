@@ -15,7 +15,6 @@ const fecha = (texto: string): Date => new Date(`${texto}T00:00:00Z`);
 let real: AplicacionReal;
 let prisma: PrismaService;
 const como = (roles: string[], sub?: string): string => `Bearer ${tokenValido(roles, sub ? { sub } : {})}`;
-const ADMIN = como(['ADMIN']);
 const SECRETARIA = como(['SECRETARIA']);
 const DOCENTE = como(['DOCENTE']);
 

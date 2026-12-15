@@ -86,7 +86,7 @@ export function leerFilasNomina(contenido: Buffer): FilaNomina[] {
       }
       const tipo = /\bt="([^"]+)"/.exec(atributos)?.[1];
       const cuerpo = celda[2] ?? '';
-      let valor = '';
+      let valor: string;
       if (tipo === 'inlineStr') {
         valor = textoDeTags(cuerpo);
       } else if (tipo === 's') {

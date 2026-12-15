@@ -17,7 +17,6 @@ const fecha = (texto: string): Date => new Date(`${texto}T00:00:00Z`);
 let real: AplicacionReal;
 let prisma: PrismaService;
 let cursoId: string;
-const ADMIN = `Bearer ${tokenValido(['ADMIN'])}`;
 const SECRETARIA = `Bearer ${tokenValido(['SECRETARIA'])}`;
 const DOCENTE = `Bearer ${tokenValido(['DOCENTE'])}`;
 

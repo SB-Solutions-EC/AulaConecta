@@ -14,9 +14,12 @@ export default defineConfig({
     outputFile: { junit: 'reportes/junit.xml', json: 'reportes/resultados.json' },
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'lcov'],
+      reporter: ['text', 'text-summary', 'lcov'],
       include: ['src/**/*.ts'],
-      exclude: ['src/main.ts', 'src/**/*.spec.ts'],
+      // Generado (cliente de Prisma y cálculo copiado de packages/calculo-notas, que tiene su propia cobertura)
+      exclude: ['src/main.ts', 'src/**/*.spec.ts', 'src/generado/**'],
+      // Mínimo de cobertura: npm run test:cov falla si baja de aquí
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 70 },
     },
   },
   plugins: [swc.vite({ module: { type: 'es6' } })],

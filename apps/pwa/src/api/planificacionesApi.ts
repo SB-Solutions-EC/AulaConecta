@@ -20,13 +20,25 @@ export interface DatosInformativosPlanificacion {
   [clave: string]: unknown;
 }
 
+export interface ContenidoSemanaErca {
+  destrezas: string;
+  experiencia: string;
+  reflexion: string;
+  conceptualizacion: string;
+  aplicacion: string;
+  recursos: string;
+  indicadoresEvaluacion: string;
+  estrategiasDua?: string;
+  [clave: string]: unknown;
+}
+
 export interface SemanaPlanificacion {
   id: string;
   planificacionId: string;
   numero: number;
   inicio: string;
   fin: string;
-  contenido: Record<string, unknown>;
+  contenido: ContenidoSemanaErca;
   version: number;
 }
 

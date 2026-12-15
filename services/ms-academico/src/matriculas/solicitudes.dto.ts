@@ -8,6 +8,11 @@ export class SolicitudMatricula {
   @Identificador() cursoId!: string;
 }
 
+/** Campos del multipart de POST /matriculas/importar; el archivo llega aparte, ya validado (T1112-A). */
+export class SolicitudImportacion {
+  @Identificador() cursoId!: string;
+}
+
 /** ?cursoId=&estudianteId= (opcionales). */
 export class FiltroMatriculas {
   @Opcional() @Identificador() cursoId?: string;

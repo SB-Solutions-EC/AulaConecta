@@ -89,4 +89,32 @@ export class ServicioMatriculas {
       throw error;
     }
   }
+
+  /**
+   * Matricula en un curso a estudiantes recién creados (importación, RF-04). Un conteo y un solo INSERT para
+   * todo el grupo; los códigos salen consecutivos. Si falla, falla el grupo entero (no hay matrículas a medias).
+   */
+  async matricularLote(cursoId: string, estudianteIds: string[]): Promise<void> {
+    const curso = await this.prisma.curso.findUnique({ where: { id: cursoId }, select: { anioLectivo: { select: { nombre: true } } } });
+    if (!curso) {
+      throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El curso no existe.');
+    }
+    const prefijo = `AC-${curso.anioLectivo.nombre.slice(0, 4)}-`;
+    try {
+      const existentes = await this.prisma.matricula.count({ where: { codigoMatricula: { startsWith: prefijo } } });
+      await this.prisma.matricula.createMany({
+        data: estudianteIds.map((estudianteId, indice) => ({
+          id: randomUUID(),
+          estudianteId,
+          cursoId,
+          codigoMatricula: `${prefijo}${String(existentes + indice + 1).padStart(4, '0')}`,
+        })),
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw conflicto('La matrícula ya existe.');
+      }
+      throw error;
+    }
+  }
 }

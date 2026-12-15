@@ -1,0 +1,11 @@
+# Los paneles se cargan desde archivos versionados: no se editan a mano en Grafana (T1202-A)
+apiVersion: 1
+
+providers:
+  - name: AulaConecta
+    folder: AulaConecta
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards

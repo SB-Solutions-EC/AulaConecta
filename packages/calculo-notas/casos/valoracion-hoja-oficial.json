@@ -1,0 +1,1691 @@
+{
+ "descripcion": "Valoración de logros esperada: niveles con cantidad y porcentaje, total, refuerzo y promedio (RF-24)",
+ "origen": "Reporte trimestral del colegio validado en el prototipo (PRT-07); notas generadas, nunca transcritas (docs/seguridad/datos_sensibles.md, sección 3)",
+ "generadoPor": "packages/calculo-notas/casos/generar_casos_valoracion.py",
+ "totalCasos": 21,
+ "casos": [
+  {
+   "id": "8vo EGB A",
+   "grupo": "Hoja oficial anonimizada",
+   "descripcion": "8vo EGB A: 30 estudiantes",
+   "casos": [
+    "C1-E01",
+    "C1-E02",
+    "C1-E03",
+    "C1-E04",
+    "C1-E05",
+    "C1-E06",
+    "C1-E07",
+    "C1-E08",
+    "C1-E09",
+    "C1-E10",
+    "C1-E11",
+    "C1-E12",
+    "C1-E13",
+    "C1-E14",
+    "C1-E15",
+    "C1-E16",
+    "C1-E17",
+    "C1-E18",
+    "C1-E19",
+    "C1-E20",
+    "C1-E21",
+    "C1-E22",
+    "C1-E23",
+    "C1-E24",
+    "C1-E25",
+    "C1-E26",
+    "C1-E27",
+    "C1-E28",
+    "C1-E29",
+    "C1-E30"
+   ],
+   "estudiantes": [
+    {
+     "notaFinal": 8.49,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.45,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.2,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.69,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 4.7,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 5.6,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.96,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.23,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 5.75,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 5.74,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.38,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.36,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.32,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.62,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.84,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.81,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 5.52,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.02,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.3,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.33,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.16,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 6.83,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.79,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.7,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.96,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.55,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.36,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.55,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.85,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 1,
+      "porcentaje": 3
+     },
+     "ALCANZAN": {
+      "cantidad": 16,
+      "porcentaje": 53
+     },
+     "INICIADO": {
+      "cantidad": 12,
+      "porcentaje": 40
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 1,
+      "porcentaje": 3
+     }
+    },
+    "total": 30,
+    "refuerzo": 16,
+    "promedio": 7.1,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "9no EGB A",
+   "grupo": "Hoja oficial anonimizada",
+   "descripcion": "9no EGB A: 30 estudiantes",
+   "casos": [
+    "C2-E01",
+    "C2-E02",
+    "C2-E03",
+    "C2-E04",
+    "C2-E05",
+    "C2-E06",
+    "C2-E07",
+    "C2-E08",
+    "C2-E09",
+    "C2-E10",
+    "C2-E11",
+    "C2-E12",
+    "C2-E13",
+    "C2-E14",
+    "C2-E15",
+    "C2-E16",
+    "C2-E17",
+    "C2-E18",
+    "C2-E19",
+    "C2-E20",
+    "C2-E21",
+    "C2-E22",
+    "C2-E23",
+    "C2-E24",
+    "C2-E25",
+    "C2-E26",
+    "C2-E27",
+    "C2-E28",
+    "C2-E29",
+    "C2-E30"
+   ],
+   "estudiantes": [
+    {
+     "notaFinal": 3.94,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.03,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.4,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 6.87,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.42,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 6.99,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.11,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 4.86,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.07,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 4.65,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 4.87,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.79,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 4.88,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 5.98,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.07,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.37,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.14,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.15,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.9,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 6.0,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.89,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.72,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.22,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.89,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 3.58,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 5.72,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.9,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.39,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.48,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "ALCANZAN": {
+      "cantidad": 13,
+      "porcentaje": 43
+     },
+     "INICIADO": {
+      "cantidad": 15,
+      "porcentaje": 50
+     },
+     "NO_INICIADO": {
+      "cantidad": 2,
+      "porcentaje": 7
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 30,
+    "refuerzo": 16,
+    "promedio": 6.67,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "9no EGB B",
+   "grupo": "Hoja oficial anonimizada",
+   "descripcion": "9no EGB B: 30 estudiantes",
+   "casos": [
+    "C3-E01",
+    "C3-E02",
+    "C3-E03",
+    "C3-E04",
+    "C3-E05",
+    "C3-E06",
+    "C3-E07",
+    "C3-E08",
+    "C3-E09",
+    "C3-E10",
+    "C3-E11",
+    "C3-E12",
+    "C3-E13",
+    "C3-E14",
+    "C3-E15",
+    "C3-E16",
+    "C3-E17",
+    "C3-E18",
+    "C3-E19",
+    "C3-E20",
+    "C3-E21",
+    "C3-E22",
+    "C3-E23",
+    "C3-E24",
+    "C3-E25",
+    "C3-E26",
+    "C3-E27",
+    "C3-E28",
+    "C3-E29",
+    "C3-E30"
+   ],
+   "estudiantes": [
+    {
+     "notaFinal": 4.22,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.86,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.95,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.1,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.98,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.17,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 9.03,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.21,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 5.87,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.13,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.03,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 4.54,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 9.55,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 6.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.01,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 5.47,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.92,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.62,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.48,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.94,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.28,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.14,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 8.47,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.31,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.91,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 4.57,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.68,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.12,
+     "requiereRefuerzo": true
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 4,
+      "porcentaje": 13
+     },
+     "ALCANZAN": {
+      "cantidad": 11,
+      "porcentaje": 37
+     },
+     "INICIADO": {
+      "cantidad": 13,
+      "porcentaje": 43
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 2,
+      "porcentaje": 7
+     }
+    },
+    "total": 30,
+    "refuerzo": 17,
+    "promedio": 7.05,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "10mo EGB A",
+   "grupo": "Hoja oficial anonimizada",
+   "descripcion": "10mo EGB A: 30 estudiantes",
+   "casos": [
+    "C4-E01",
+    "C4-E02",
+    "C4-E03",
+    "C4-E04",
+    "C4-E05",
+    "C4-E06",
+    "C4-E07",
+    "C4-E08",
+    "C4-E09",
+    "C4-E10",
+    "C4-E11",
+    "C4-E12",
+    "C4-E13",
+    "C4-E14",
+    "C4-E15",
+    "C4-E16",
+    "C4-E17",
+    "C4-E18",
+    "C4-E19",
+    "C4-E20",
+    "C4-E21",
+    "C4-E22",
+    "C4-E23",
+    "C4-E24",
+    "C4-E25",
+    "C4-E26",
+    "C4-E27",
+    "C4-E28",
+    "C4-E29",
+    "C4-E30"
+   ],
+   "estudiantes": [
+    {
+     "notaFinal": 4.74,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 9.55,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.05,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.58,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.44,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.62,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 3.03,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.73,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 6.87,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.02,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.3,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.51,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 6.59,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.49,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.11,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 9.15,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.57,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.46,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 5.19,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.97,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 7.26,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.69,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.75,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.27,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.9,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 9.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.38,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.22,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 6,
+      "porcentaje": 20
+     },
+     "ALCANZAN": {
+      "cantidad": 12,
+      "porcentaje": 40
+     },
+     "INICIADO": {
+      "cantidad": 9,
+      "porcentaje": 30
+     },
+     "NO_INICIADO": {
+      "cantidad": 1,
+      "porcentaje": 3
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 2,
+      "porcentaje": 7
+     }
+    },
+    "total": 30,
+    "refuerzo": 12,
+    "promedio": 7.33,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "PRT-07 1ro BGU «A»",
+   "grupo": "Reporte validado en el prototipo (PRT-07)",
+   "descripcion": "1ro BGU «A»: 3 dominan, 4 alcanzan, 1 iniciado; promedio 8.59",
+   "estudiantes": [
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.74,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 4.01,
+     "requiereRefuerzo": true
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 3,
+      "porcentaje": 38
+     },
+     "ALCANZAN": {
+      "cantidad": 4,
+      "porcentaje": 50
+     },
+     "INICIADO": {
+      "cantidad": 1,
+      "porcentaje": 13
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 8,
+    "refuerzo": 1,
+    "promedio": 8.59,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "PRT-07 1ro BGU «B»",
+   "grupo": "Reporte validado en el prototipo (PRT-07)",
+   "descripcion": "1ro BGU «B»: 3 dominan, 3 alcanzan, 2 iniciado; promedio 8.33",
+   "estudiantes": [
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.66,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 4.01,
+     "requiereRefuerzo": true
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 3,
+      "porcentaje": 38
+     },
+     "ALCANZAN": {
+      "cantidad": 3,
+      "porcentaje": 38
+     },
+     "INICIADO": {
+      "cantidad": 2,
+      "porcentaje": 25
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 8,
+    "refuerzo": 2,
+    "promedio": 8.33,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "PRT-07 1ro BGU «C»",
+   "grupo": "Reporte validado en el prototipo (PRT-07)",
+   "descripcion": "1ro BGU «C»: 2 dominan, 5 alcanzan, 1 iniciado; promedio 8.04",
+   "estudiantes": [
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.33,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 4.01,
+     "requiereRefuerzo": true
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 2,
+      "porcentaje": 25
+     },
+     "ALCANZAN": {
+      "cantidad": 5,
+      "porcentaje": 63
+     },
+     "INICIADO": {
+      "cantidad": 1,
+      "porcentaje": 13
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 8,
+    "refuerzo": 1,
+    "promedio": 8.04,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "PRT-07 2do BGU «A»",
+   "grupo": "Reporte validado en el prototipo (PRT-07)",
+   "descripcion": "2do BGU «A»: 4 dominan, 4 alcanzan, 0 iniciado; promedio 8.87",
+   "estudiantes": [
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.97,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.0,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 4,
+      "porcentaje": 50
+     },
+     "ALCANZAN": {
+      "cantidad": 4,
+      "porcentaje": 50
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 8,
+    "refuerzo": 0,
+    "promedio": 8.87,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "PRT-07 2do BGU «B»",
+   "grupo": "Reporte validado en el prototipo (PRT-07)",
+   "descripcion": "2do BGU «B»: 5 dominan, 3 alcanzan, 0 iniciado; promedio 9.05",
+   "estudiantes": [
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.4,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.0,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 5,
+      "porcentaje": 63
+     },
+     "ALCANZAN": {
+      "cantidad": 3,
+      "porcentaje": 38
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 8,
+    "refuerzo": 0,
+    "promedio": 9.05,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L01",
+   "grupo": "Casos límite",
+   "descripcion": "Cada borde de nivel: 10, 9,00, 8,99, 7,00, 6,99, 4,01, 4,00 y 0",
+   "estudiantes": [
+    {
+     "notaFinal": 10.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 6.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 4.01,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 4.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 0.0,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 2,
+      "porcentaje": 25
+     },
+     "ALCANZAN": {
+      "cantidad": 2,
+      "porcentaje": 25
+     },
+     "INICIADO": {
+      "cantidad": 2,
+      "porcentaje": 25
+     },
+     "NO_INICIADO": {
+      "cantidad": 2,
+      "porcentaje": 25
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 8,
+    "refuerzo": 0,
+    "promedio": 6.24,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L02",
+   "grupo": "Casos límite",
+   "descripcion": "Nota 4,50: INICIADO por el rango oficial (la letra D+ la llevaría a «no alcanza»)",
+   "estudiantes": [
+    {
+     "notaFinal": 4.5,
+     "requiereRefuerzo": true
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "ALCANZAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "INICIADO": {
+      "cantidad": 1,
+      "porcentaje": 100
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 1,
+    "refuerzo": 1,
+    "promedio": 4.5,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L03",
+   "grupo": "Casos límite",
+   "descripcion": "Tercios: 1 de 3 es 33 % y 2 de 3 es 67 %",
+   "estudiantes": [
+    {
+     "notaFinal": 9.5,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.5,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 1,
+      "porcentaje": 33
+     },
+     "ALCANZAN": {
+      "cantidad": 2,
+      "porcentaje": 67
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 3,
+    "refuerzo": 0,
+    "promedio": 8.66,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L04",
+   "grupo": "Casos límite",
+   "descripcion": "Sextos: 1 de 6 es 16,67 %, se muestra 17 %",
+   "estudiantes": [
+    {
+     "notaFinal": 9.5,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 1,
+      "porcentaje": 17
+     },
+     "ALCANZAN": {
+      "cantidad": 5,
+      "porcentaje": 83
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 6,
+    "refuerzo": 0,
+    "promedio": 8.25,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L05",
+   "grupo": "Casos límite",
+   "descripcion": "Octavos: 1 de 8 es 12,5 %, se muestra 13 %",
+   "estudiantes": [
+    {
+     "notaFinal": 9.5,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 1,
+      "porcentaje": 13
+     },
+     "ALCANZAN": {
+      "cantidad": 7,
+      "porcentaje": 88
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 8,
+    "refuerzo": 0,
+    "promedio": 8.18,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L06",
+   "grupo": "Casos límite",
+   "descripcion": "Promedio periódico 8,333…: se trunca a 8,33",
+   "estudiantes": [
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.0,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 1,
+      "porcentaje": 33
+     },
+     "ALCANZAN": {
+      "cantidad": 2,
+      "porcentaje": 67
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 3,
+    "refuerzo": 0,
+    "promedio": 8.33,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L07",
+   "grupo": "Casos límite",
+   "descripcion": "Promedio 9,9866…: se trunca a 9,98, no se redondea a 9,99",
+   "estudiantes": [
+    {
+     "notaFinal": 9.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.99,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 9.98,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 3,
+      "porcentaje": 100
+     },
+     "ALCANZAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 3,
+    "refuerzo": 0,
+    "promedio": 9.98,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L08",
+   "grupo": "Casos límite",
+   "descripcion": "Un estudiante sin nota cuenta en «retirados o sin nota» y no entra en el promedio",
+   "estudiantes": [
+    {
+     "notaFinal": 9.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 7.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 1,
+      "porcentaje": 33
+     },
+     "ALCANZAN": {
+      "cantidad": 1,
+      "porcentaje": 33
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 1,
+      "porcentaje": 33
+     }
+    },
+    "total": 3,
+    "refuerzo": 0,
+    "promedio": 8.0,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L09",
+   "grupo": "Casos límite",
+   "descripcion": "Un retirado con nota cuenta como retirado: no entra en el promedio ni en el refuerzo",
+   "estudiantes": [
+    {
+     "notaFinal": 9.0,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": 5.0,
+     "requiereRefuerzo": true,
+     "retirado": true
+    },
+    {
+     "notaFinal": 8.0,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 1,
+      "porcentaje": 33
+     },
+     "ALCANZAN": {
+      "cantidad": 1,
+      "porcentaje": 33
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 1,
+      "porcentaje": 33
+     }
+    },
+    "total": 3,
+    "refuerzo": 0,
+    "promedio": 8.5,
+    "sinDatos": false
+   }
+  },
+  {
+   "id": "L10",
+   "grupo": "Casos límite",
+   "descripcion": "Curso sin notas: reporte vacío con aviso (RF-24)",
+   "estudiantes": [
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": false
+    },
+    {
+     "notaFinal": null,
+     "requiereRefuerzo": false
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "ALCANZAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 5,
+      "porcentaje": 100
+     }
+    },
+    "total": 5,
+    "refuerzo": 0,
+    "promedio": null,
+    "sinDatos": true
+   }
+  },
+  {
+   "id": "L11",
+   "grupo": "Casos límite",
+   "descripcion": "Curso sin estudiantes",
+   "estudiantes": [],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "ALCANZAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 0,
+    "refuerzo": 0,
+    "promedio": null,
+    "sinDatos": true
+   }
+  },
+  {
+   "id": "L12",
+   "grupo": "Casos límite",
+   "descripcion": "Todos en refuerzo",
+   "estudiantes": [
+    {
+     "notaFinal": 5.0,
+     "requiereRefuerzo": true
+    },
+    {
+     "notaFinal": 6.5,
+     "requiereRefuerzo": true
+    }
+   ],
+   "esperado": {
+    "niveles": {
+     "DOMINAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "ALCANZAN": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "INICIADO": {
+      "cantidad": 2,
+      "porcentaje": 100
+     },
+     "NO_INICIADO": {
+      "cantidad": 0,
+      "porcentaje": 0
+     },
+     "RETIRADOS_O_SIN_NOTA": {
+      "cantidad": 0,
+      "porcentaje": 0
+     }
+    },
+    "total": 2,
+    "refuerzo": 2,
+    "promedio": 5.75,
+    "sinDatos": false
+   }
+  }
+ ]
+}

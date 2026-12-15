@@ -1,0 +1,156 @@
+name: CI cálculo de notas
+
+# Lo llama ci.yml para el paquete compartido packages/calculo-notas (T1117-A, T1124-A, T1125-A y T1201-A): comprueba que
+# las hojas oficiales anonimizadas (notas, comportamiento, ponderaciones y valoración de logros) estén al día, corre las pruebas con cobertura del 100 % y publica
+# el indicador I-05 (porcentaje de casos de cada hoja oficial que coinciden con el cálculo).
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: calculo-notas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/calculo-notas
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Instalar Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: packages/calculo-notas/package-lock.json
+
+      - name: Instalar dependencias exactas (package-lock.json)
+        run: npm ci --no-audit --no-fund
+
+      # Los valores esperados los calcula el script con aritmética exacta: nadie puede editarlos a mano
+      - name: La hoja oficial anonimizada coincide con su generador
+        run: python3 casos/generar_casos.py --verificar
+
+      - name: La hoja de comportamiento anonimizada coincide con su generador
+        run: python3 casos/generar_casos_comportamiento.py --verificar
+
+      - name: Las notas con otras ponderaciones coinciden con su generador
+        run: python3 casos/generar_casos_ponderaciones.py --verificar
+
+      - name: La valoración de logros coincide con su generador
+        run: python3 casos/generar_casos_valoracion.py --verificar
+
+      - name: Verificar tipos (TypeScript)
+        run: npm run typecheck
+
+      - name: Pruebas parametrizadas y cobertura (Vitest, mínimo 100 %)
+        run: |
+          npm run test:cov
+          # Rutas relativas a la raíz del repositorio, como las espera SonarQube
+          sed -i 's|^SF:src/|SF:packages/calculo-notas/src/|' coverage/lcov.info
+
+      - name: Indicador I-05 en el resumen
+        if: ${{ !cancelled() && hashFiles('packages/calculo-notas/reportes/resultados.json') != '' }}
+        run: |
+          node >> "$GITHUB_STEP_SUMMARY" <<'JS'
+          const r = require('./reportes/resultados.json');
+          const hoja = r.testResults.find((t) => t.name.endsWith('hoja-oficial.test.ts'));
+          const casos = hoja.assertionResults.filter((a) => a.ancestorTitles.length > 1 && !a.title.startsWith('hoja de estándares'));
+          const ok = casos.filter((a) => a.status === 'passed').length;
+          const porcentaje = casos.length ? ((ok / casos.length) * 100).toFixed(1) : '0.0';
+          console.log('## Cálculo de notas: coincidencia con la hoja oficial (I-05)\n');
+          console.log('| Casos de la hoja oficial anonimizada | Coinciden | Indicador I-05 | Pruebas del paquete |');
+          console.log('|---|---|---|---|');
+          console.log(`| ${casos.length} | ${ok} | **${porcentaje} %** | ${r.numPassedTests} de ${r.numTotalTests} |`);
+          const fallidos = casos.filter((a) => a.status !== 'passed');
+          if (fallidos.length) {
+            console.log('\n### Casos que no coinciden\n');
+            fallidos.forEach((a) => console.log(`- ${a.title}`));
+          }
+          JS
+
+      - name: Indicador I-05 de comportamiento en el resumen
+        if: ${{ !cancelled() && hashFiles('packages/calculo-notas/reportes/resultados.json') != '' }}
+        run: |
+          node >> "$GITHUB_STEP_SUMMARY" <<'JS'
+          const r = require('./reportes/resultados.json');
+          const archivo = r.testResults.find((t) => t.name.endsWith('comportamiento.test.ts'));
+          // Una fila de la hoja = una prueba dentro de un grupo (curso o casos límite)
+          const casos = archivo.assertionResults.filter((a) => a.ancestorTitles.length > 1);
+          const ok = casos.filter((a) => a.status === 'passed').length;
+          const porcentaje = casos.length ? ((ok / casos.length) * 100).toFixed(1) : '0.0';
+          const exhaustiva = archivo.assertionResults.find((a) => a.title.startsWith('coincide con la aritmética exacta'));
+          console.log('## Comportamiento: coincidencia con la hoja oficial (RF-22, I-05)\n');
+          console.log('| Filas de la hoja de comportamiento | Coinciden | Indicador I-05 | Combinaciones de escalas comprobadas | Pruebas del archivo |');
+          console.log('|---|---|---|---|---|');
+          console.log(`| ${casos.length} | ${ok} | **${porcentaje} %** | ${exhaustiva?.status === 'passed' ? '715 de 715' : 'con fallos'} | ${archivo.assertionResults.filter((a) => a.status === 'passed').length} de ${archivo.assertionResults.length} |`);
+          console.log('\nNota = promedio de los puntajes (Siempre 10, Frecuentemente 8, Ocasionalmente 6, Nunca 2) truncado a 2 decimales. Cualitativo: A desde 9, B desde 7,5, C desde 6, D desde 4 y E por debajo.');
+          const fallidos = casos.filter((a) => a.status !== 'passed');
+          if (fallidos.length) {
+            console.log('\n### Filas que no coinciden\n');
+            fallidos.forEach((a) => console.log(`- ${a.title}`));
+          }
+          JS
+
+      - name: Ponderaciones (RNF-10) en el resumen
+        if: ${{ !cancelled() && hashFiles('packages/calculo-notas/reportes/resultados.json') != '' }}
+        run: |
+          node >> "$GITHUB_STEP_SUMMARY" <<'JS'
+          const r = require('./reportes/resultados.json');
+          const archivo = r.testResults.find((t) => t.name.endsWith('ponderaciones.test.ts'));
+          // Una fila de un escenario = una prueba con el id de la hoja (C1-E01, L05…) dentro del escenario
+          const filas = archivo.assertionResults.filter((a) => a.ancestorTitles.length > 1 && /^(C\d-E\d\d|L\d\d)$/.test(a.title));
+          const escenarios = [...new Set(filas.map((a) => a.ancestorTitles[1]))];
+          console.log('## Ponderaciones: al cambiarlas, las notas se recalculan (RNF-10)\n');
+          console.log('| Ponderaciones (aportes / proyecto / examen) | Filas recalculadas | Coinciden con el oráculo |');
+          console.log('|---|---|---|');
+          for (const escenario of escenarios) {
+            const propias = filas.filter((a) => a.ancestorTitles[1] === escenario);
+            console.log(`| ${escenario} | ${propias.length} | ${propias.filter((a) => a.status === 'passed').length} |`);
+          }
+          const fallidas = filas.filter((a) => a.status !== 'passed');
+          if (fallidas.length) {
+            console.log('\n### Filas que no coinciden\n');
+            fallidas.forEach((a) => console.log(`- ${a.ancestorTitles[1]}: ${a.title}`));
+          }
+          JS
+
+      - name: Valoración de logros (RF-24) en el resumen
+        if: ${{ !cancelled() && hashFiles('packages/calculo-notas/reportes/resultados.json') != '' }}
+        run: |
+          node >> "$GITHUB_STEP_SUMMARY" <<'JS'
+          const r = require('./reportes/resultados.json');
+          const archivo = r.testResults.find((t) => t.name.endsWith('valoracion.test.ts'));
+          // Un curso del reporte = una prueba dentro de un grupo (hoja oficial, prototipo validado o casos límite)
+          const cursos = archivo.assertionResults.filter((a) => a.ancestorTitles.length > 1);
+          const ok = cursos.filter((a) => a.status === 'passed').length;
+          const porcentaje = cursos.length ? ((ok / cursos.length) * 100).toFixed(1) : '0.0';
+          console.log('## Valoración de logros: coincidencia con el reporte oficial (RF-24, I-05)\n');
+          console.log('| Grupo | Cursos | Coinciden |');
+          console.log('|---|---|---|');
+          for (const grupo of [...new Set(cursos.map((a) => a.ancestorTitles[1]))]) {
+            const propios = cursos.filter((a) => a.ancestorTitles[1] === grupo);
+            console.log(`| ${grupo} | ${propios.length} | ${propios.filter((a) => a.status === 'passed').length} |`);
+          }
+          console.log(`\nIndicador I-05 de la valoración: **${porcentaje} %** (${ok} de ${cursos.length}). Niveles: Dominan 9,00 a 10,00, Alcanzan 7,00 a 8,99, Iniciado 4,01 a 6,99, No iniciado 0 a 4,00 y Retirados o sin nota; porcentaje entero redondeado desde ,5.`);
+          const fallidos = cursos.filter((a) => a.status !== 'passed');
+          if (fallidos.length) {
+            console.log('\n### Cursos que no coinciden\n');
+            fallidos.forEach((a) => console.log(`- ${a.title}`));
+          }
+          JS
+
+      - name: Guardar la cobertura y los reportes (JUnit y JSON)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: calculo-resultados
+          retention-days: 7
+          path: |
+            packages/calculo-notas/coverage/lcov.info
+            packages/calculo-notas/reportes/

@@ -1,0 +1,31 @@
+# Prometheus de AulaConecta (T1202-A, RNF-06). Lee las métricas de los 3 microservicios por la red interna,
+# en su puerto de métricas (9464): ese puerto no lo publica el gateway, así que nadie de afuera las ve.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: ms-identidad
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ms-identidad:9464"]
+        labels:
+          servicio: ms-identidad
+
+  - job_name: ms-academico
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ms-academico:9464"]
+        labels:
+          servicio: ms-academico
+
+  - job_name: ms-notificaciones
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ms-notificaciones:9464"]
+        labels:
+          servicio: ms-notificaciones
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

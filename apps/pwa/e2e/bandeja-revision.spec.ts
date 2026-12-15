@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Bandeja de revisión y observaciones por campo (RF-12, RF-13)', () => {
+test.describe('Bandeja de revisión y observaciones por campo (RF-12, RF-13) @sprint7', () => {
   test('administrador observa un campo, ve su resaltado y devuelve la planificación con observaciones', async ({
     page,
   }) => {
     let estadoActual: 'EN_REVISION' | 'CON_OBSERVACIONES' = 'EN_REVISION';
     const observaciones: Array<Record<string, unknown>> = [];
+    const solicitudesObservacion: Array<{ campo: string; texto: string }> = [];
+    const solicitudesEstado: Array<{ estado: string; version: number }> = [];
 
     await page.route('**/api/*/health', async (route) => {
       await route.fulfill({
@@ -77,6 +79,7 @@ test.describe('Bandeja de revisión y observaciones por campo (RF-12, RF-13)', (
           campo: string;
           texto: string;
         };
+        solicitudesObservacion.push(cuerpo);
         const nueva = {
           id: `obs-${observaciones.length + 1}`,
           planificacionId: 'plan-rev-1',
@@ -98,7 +101,9 @@ test.describe('Bandeja de revisión y observaciones por campo (RF-12, RF-13)', (
     await page.route('**/api/academico/planificaciones/*/estado', async (route) => {
       const cuerpo = route.request().postDataJSON() as {
         estado: 'EN_REVISION' | 'CON_OBSERVACIONES';
+        version: number;
       };
+      solicitudesEstado.push(cuerpo);
       estadoActual = cuerpo.estado;
       await route.fulfill({
         status: 200,
@@ -128,6 +133,13 @@ test.describe('Bandeja de revisión y observaciones por campo (RF-12, RF-13)', (
     await page
       .getByTestId('select-campo-observacion')
       .selectOption('objetivoAprendizaje');
+    await page.getByTestId('textarea-texto-observacion').fill(' No ');
+    await page.getByTestId('btn-registrar-observacion').click();
+    await expect(page.getByRole('alert')).toContainText(
+      /al menos 5 caracteres/i,
+    );
+    expect(solicitudesObservacion).toHaveLength(0);
+
     await page
       .getByTestId('textarea-texto-observacion')
       .fill('Especificar criterio de evaluación en el objetivo.');
@@ -136,6 +148,15 @@ test.describe('Bandeja de revisión y observaciones por campo (RF-12, RF-13)', (
     await expect(
       page.getByTestId('badge-observado-objetivoAprendizaje'),
     ).toBeVisible();
+    await expect(page.getByTestId('lista-observaciones-campo')).toContainText(
+      'Especificar criterio de evaluación en el objetivo.',
+    );
+    expect(solicitudesObservacion).toEqual([
+      {
+        campo: 'objetivoAprendizaje',
+        texto: 'Especificar criterio de evaluación en el objetivo.',
+      },
+    ]);
 
     await page.getByTestId('btn-transicion-CON_OBSERVACIONES').click();
     await page.getByTestId('btn-confirmar-cambio-estado').click();
@@ -143,5 +164,9 @@ test.describe('Bandeja de revisión y observaciones por campo (RF-12, RF-13)', (
     await expect(page.getByTestId('exito-planificacion')).toContainText(
       /Con observaciones/i,
     );
+    expect(estadoActual).toBe('CON_OBSERVACIONES');
+    expect(solicitudesEstado).toEqual([
+      { estado: 'CON_OBSERVACIONES', version: 2 },
+    ]);
   });
 });

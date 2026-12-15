@@ -22,7 +22,7 @@ import {
   type Materia,
   type ServicioAcademicoConfigApi,
 } from '../api/academicoConfigApi';
-import { ErrorHttpApi } from '../api/clienteHttp';
+import { ErrorHttpApi, type CodigoRol } from '../api/clienteHttp';
 import {
   servicioPlanificacionesApi,
   type DatosInformativosPlanificacion,
@@ -31,6 +31,10 @@ import {
   type SemanaPlanificacion,
   type ServicioPlanificacionesApi,
 } from '../api/planificacionesApi';
+import {
+  FlujoEstadosPlanificacion,
+  validarListaParaRevision,
+} from './FlujoEstadosPlanificacion';
 import {
   TablaSemanasErca,
   crearSemanaErcaVacia,
@@ -59,6 +63,7 @@ export interface ValoresFormularioPlanificacionParte1 {
 }
 
 export interface PropiedadesPantallaPlanificacion {
+  rolActivo?: CodigoRol;
   nombreDocente?: string;
   planificacionesIniciales?: ReadonlyArray<Planificacion>;
   omitirCargaRemota?: boolean;
@@ -66,7 +71,8 @@ export interface PropiedadesPantallaPlanificacion {
   servicioPlanificaciones?: Pick<
     ServicioPlanificacionesApi,
     'listarPlanificaciones' | 'crearPlanificacion' | 'actualizarPlanificacion'
-  >;
+  > &
+    Partial<Pick<ServicioPlanificacionesApi, 'cambiarEstadoPlanificacion'>>;
   servicioAcademico?: Pick<
     ServicioAcademicoConfigApi,
     'listarCursos' | 'listarMaterias'
@@ -329,6 +335,7 @@ function textoEstadoAutoguardado(
 }
 
 export function PantallaPlanificacion({
+  rolActivo = 'DOCENTE',
   nombreDocente = 'Docente titular',
   planificacionesIniciales = PLANIFICACIONES_DEMO,
   omitirCargaRemota = false,
@@ -735,6 +742,68 @@ export function PantallaPlanificacion({
     }
   };
 
+  const manejarCambioEstado = async (destino: EstadoPlanificacion) => {
+    if (!planSeleccionado) {
+      return;
+    }
+    setMensajeExito(null);
+    setMensajeError(null);
+
+    if (destino === 'EN_REVISION') {
+      const errorRequisitos = validarListaParaRevision(
+        formulario.titulo,
+        construirDatosInformativos(),
+        semanas,
+      );
+      if (errorRequisitos) {
+        setMensajeError(errorRequisitos);
+        return;
+      }
+    }
+
+    setGuardando(true);
+    try {
+      const ahora = new Date().toISOString();
+      const actualizado: Planificacion =
+        modoDemo || !servicioPlanificaciones.cambiarEstadoPlanificacion
+          ? {
+              ...planSeleccionado,
+              estado: destino,
+              enviadaEn:
+                destino === 'EN_REVISION' ? ahora : planSeleccionado.enviadaEn,
+              revisadaEn:
+                destino === 'APROBADA' || destino === 'CON_OBSERVACIONES'
+                  ? ahora
+                  : planSeleccionado.revisadaEn,
+              version: planSeleccionado.version + 1,
+            }
+          : await servicioPlanificaciones.cambiarEstadoPlanificacion(
+              planSeleccionado.id,
+              {
+                estado: destino,
+                version: planSeleccionado.version,
+              },
+            );
+
+      setPlanificaciones((prev) =>
+        prev.map((p) => (p.id === actualizado.id ? actualizado : p)),
+      );
+      setCambiosPendientes(false);
+      setMensajeExito(
+        `Estado actualizado a "${METADATOS_ESTADO[actualizado.estado].etiqueta}".`,
+      );
+    } catch (error) {
+      setMensajeError(
+        extraerMensajeError(
+          error,
+          'No se pudo cambiar el estado de la planificación.',
+        ),
+      );
+    } finally {
+      setGuardando(false);
+    }
+  };
+
   return (
     <div
       data-testid="pantalla-planificacion"
@@ -902,6 +971,15 @@ export function PantallaPlanificacion({
               )}
             </div>
           </div>
+
+          {planSeleccionado && (
+            <FlujoEstadosPlanificacion
+              planificacion={planSeleccionado}
+              rolActivo={rolActivo}
+              procesando={guardando}
+              alSolicitarCambioEstado={manejarCambioEstado}
+            />
+          )}
 
           {soloLectura && (
             <div

@@ -71,5 +71,14 @@ describe('ServicioPlanificacionesApi (RF-09)', () => {
         version: 1,
       }),
     );
+
+    await api.cambiarEstadoPlanificacion('plan-1', {
+      estado: 'EN_REVISION',
+      version: 2,
+    });
+    expect(postMock).toHaveBeenCalledWith(
+      '/api/academico/planificaciones/plan-1/estado',
+      { estado: 'EN_REVISION', version: 2 },
+    );
   });
 });

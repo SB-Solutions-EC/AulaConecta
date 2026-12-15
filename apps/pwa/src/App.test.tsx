@@ -188,6 +188,12 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
     );
     expect(screen.getByTestId('tarjeta-ms-identidad')).toBeInTheDocument();
 
+    // Verifica que el menú lateral de Docente incluye Planificación ERCA
+    fireEvent.click(screen.getByTestId('nav-item-planificaciones-erca'));
+    await waitFor(() => {
+      expect(screen.getByTestId('pantalla-planificacion')).toBeInTheDocument();
+    });
+
     // Verifica que el menú lateral de Docente incluye Calificaciones y asistencia
     fireEvent.click(screen.getByTestId('nav-item-calificaciones-asistencia'));
     await waitFor(() => {

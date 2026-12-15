@@ -1,0 +1,902 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react';
+import {
+  BookOpen,
+  CheckCircle2,
+  FilePlus2,
+  Info,
+  Lock,
+  Save,
+  ShieldAlert,
+} from 'lucide-react';
+import {
+  servicioAcademicoConfigApi,
+  type Curso,
+  type Materia,
+  type ServicioAcademicoConfigApi,
+} from '../api/academicoConfigApi';
+import { ErrorHttpApi } from '../api/clienteHttp';
+import {
+  servicioPlanificacionesApi,
+  type EstadoPlanificacion,
+  type Planificacion,
+  type ServicioPlanificacionesApi,
+} from '../api/planificacionesApi';
+
+export interface ValoresFormularioPlanificacionParte1 {
+  cursoId: string;
+  materiaId: string;
+  trimestre: 1 | 2 | 3;
+  unidad: string;
+  titulo: string;
+  fechaInicio: string;
+  fechaFin: string;
+  objetivoAprendizaje: string;
+  ejesTransversales: string;
+  estandarAprendizaje: string;
+  adaptacionesDua: string;
+}
+
+export interface PropiedadesPantallaPlanificacion {
+  nombreDocente?: string;
+  planificacionesIniciales?: ReadonlyArray<Planificacion>;
+  omitirCargaRemota?: boolean;
+  servicioPlanificaciones?: Pick<
+    ServicioPlanificacionesApi,
+    'listarPlanificaciones' | 'crearPlanificacion' | 'actualizarPlanificacion'
+  >;
+  servicioAcademico?: Pick<
+    ServicioAcademicoConfigApi,
+    'listarCursos' | 'listarMaterias'
+  >;
+}
+
+const CURSOS_DEMO: ReadonlyArray<Curso> = [
+  {
+    id: 'demo-curso-1',
+    anioLectivoId: 'demo-anio-1',
+    nivel: '8vo EGB',
+    paralelo: 'A',
+    version: 1,
+  },
+  {
+    id: 'demo-curso-2',
+    anioLectivoId: 'demo-anio-1',
+    nivel: '9no EGB',
+    paralelo: 'B',
+    version: 1,
+  },
+];
+
+const MATERIAS_DEMO: ReadonlyArray<Materia> = [
+  {
+    id: 'demo-mat-1',
+    codigo: 'MAT',
+    nombre: 'Matemática',
+    area: 'Ciencias Exactas',
+    version: 1,
+  },
+  {
+    id: 'demo-mat-2',
+    codigo: 'LEN',
+    nombre: 'Lengua y Literatura',
+    area: 'Comunicación',
+    version: 1,
+  },
+];
+
+const PLANIFICACIONES_DEMO: ReadonlyArray<Planificacion> = [
+  {
+    id: 'plan-demo-1',
+    asignacionId: 'demo-curso-1-demo-mat-1',
+    unidad: 1,
+    titulo: 'Números enteros y ecuaciones de primer grado',
+    estado: 'BORRADOR',
+    datosInformativos: {
+      cursoNombre: '8vo EGB A',
+      materiaNombre: 'Matemática',
+      docenteNombre: 'Docente titular',
+      trimestre: 1,
+      fechaInicio: '2026-09-07',
+      fechaFin: '2026-10-16',
+      objetivoAprendizaje:
+        'Resolver problemas cotidianos mediante operaciones con números enteros y ecuaciones lineales simples.',
+      ejesTransversales: 'Razonamiento lógico y cultura de paz',
+      estandarAprendizaje: 'E.M.4.1. Emplea relaciones de orden y propiedades.',
+      adaptacionesDua:
+        'Material concreto de apoyo visual y consignas segmentadas.',
+    },
+    version: 1,
+  },
+  {
+    id: 'plan-demo-2',
+    asignacionId: 'demo-curso-1-demo-mat-2',
+    unidad: 2,
+    titulo: 'Comprensión crítica de textos expositivos',
+    estado: 'APROBADA',
+    datosInformativos: {
+      cursoNombre: '8vo EGB A',
+      materiaNombre: 'Lengua y Literatura',
+      docenteNombre: 'Docente titular',
+      trimestre: 1,
+      fechaInicio: '2026-10-19',
+      fechaFin: '2026-11-27',
+      objetivoAprendizaje:
+        'Analizar la estructura argumentativa y las ideas principales en textos divulgativos.',
+      ejesTransversales: 'Comunicación asertiva e interculturalidad',
+      estandarAprendizaje: 'E.LL.4.5. Comprende textos no literarios.',
+      adaptacionesDua: 'Lectura compartida y organizadores gráficos previos.',
+    },
+    version: 2,
+  },
+];
+
+const METADATOS_ESTADO: Record<
+  EstadoPlanificacion,
+  { etiqueta: string; claseBadge: string }
+> = {
+  BORRADOR: {
+    etiqueta: 'Borrador',
+    claseBadge: 'bg-slate-100 text-slate-700 border-slate-200',
+  },
+  EN_REVISION: {
+    etiqueta: 'En revisión',
+    claseBadge: 'bg-sky-100 text-sky-800 border-sky-200',
+  },
+  APROBADA: {
+    etiqueta: 'Aprobada',
+    claseBadge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  },
+  CON_OBSERVACIONES: {
+    etiqueta: 'Con observaciones',
+    claseBadge: 'bg-amber-100 text-amber-800 border-amber-200',
+  },
+};
+
+/**
+ * Indica si la planificación admite cambios según la máquina de estados oficial (RF-10).
+ */
+export function esPlanificacionEditable(estado: EstadoPlanificacion): boolean {
+  return estado === 'BORRADOR' || estado === 'CON_OBSERVACIONES';
+}
+
+/**
+ * Valida los campos obligatorios y fechas de la Parte 1 de la plantilla microcurricular (RF-09).
+ */
+export function validarFormularioPlanificacionParte1(
+  valores: ValoresFormularioPlanificacionParte1,
+): string | null {
+  if (valores.titulo.trim().length < 5) {
+    return 'El título de la unidad debe tener al menos 5 caracteres.';
+  }
+  const unidadNum = Number(valores.unidad);
+  if (
+    !Number.isInteger(unidadNum) ||
+    unidadNum < 1 ||
+    unidadNum > 12
+  ) {
+    return 'La unidad didáctica debe ser un número entero entre 1 y 12.';
+  }
+  if (!valores.fechaInicio || !valores.fechaFin) {
+    return 'Indica las fechas de inicio y finalización de la unidad.';
+  }
+  if (valores.fechaFin < valores.fechaInicio) {
+    return 'La fecha de finalización no puede ser anterior a la de inicio.';
+  }
+  if (!valores.objetivoAprendizaje.trim()) {
+    return 'El objetivo de aprendizaje es obligatorio.';
+  }
+  if (!valores.ejesTransversales.trim()) {
+    return 'Los ejes transversales son obligatorios.';
+  }
+  if (!valores.estandarAprendizaje.trim()) {
+    return 'El estándar de aprendizaje ministerial es obligatorio.';
+  }
+  return null;
+}
+
+function crearFormularioVacio(
+  cursoId: string,
+  materiaId: string,
+): ValoresFormularioPlanificacionParte1 {
+  return {
+    cursoId,
+    materiaId,
+    trimestre: 1,
+    unidad: '1',
+    titulo: '',
+    fechaInicio: '2026-09-07',
+    fechaFin: '2026-10-16',
+    objetivoAprendizaje: '',
+    ejesTransversales: '',
+    estandarAprendizaje: '',
+    adaptacionesDua: '',
+  };
+}
+
+function planificacionAFormulario(
+  plan: Planificacion,
+  cursoDefecto: string,
+  materiaDefecto: string,
+): ValoresFormularioPlanificacionParte1 {
+  const [cursoExtraido, materiaExtraida] = plan.asignacionId.includes('-')
+    ? [cursoDefecto, materiaDefecto]
+    : [cursoDefecto, materiaDefecto];
+  const info = plan.datosInformativos;
+  return {
+    cursoId:
+      typeof info.cursoId === 'string' ? info.cursoId : cursoExtraido,
+    materiaId:
+      typeof info.materiaId === 'string' ? info.materiaId : materiaExtraida,
+    trimestre: info.trimestre ?? 1,
+    unidad: String(plan.unidad),
+    titulo: plan.titulo,
+    fechaInicio: info.fechaInicio ?? '',
+    fechaFin: info.fechaFin ?? '',
+    objetivoAprendizaje: info.objetivoAprendizaje ?? '',
+    ejesTransversales: info.ejesTransversales ?? '',
+    estandarAprendizaje: info.estandarAprendizaje ?? '',
+    adaptacionesDua: info.adaptacionesDua ?? '',
+  };
+}
+
+function extraerMensajeError(error: unknown, respaldo: string): string {
+  if (error instanceof ErrorHttpApi) {
+    if (error.estado === 409) {
+      return 'La planificación fue modificada por otro usuario (409). Actualiza antes de guardar.';
+    }
+    return error.message || `${respaldo} (${error.codigo})`;
+  }
+  return respaldo;
+}
+
+/**
+ * Formulario de planificación microcurricular (Parte 1: modelo y plantilla oficial de datos informativos, RF-09).
+ */
+export function PantallaPlanificacion({
+  nombreDocente = 'Docente titular',
+  planificacionesIniciales = PLANIFICACIONES_DEMO,
+  omitirCargaRemota = false,
+  servicioPlanificaciones = servicioPlanificacionesApi,
+  servicioAcademico = servicioAcademicoConfigApi,
+}: Readonly<PropiedadesPantallaPlanificacion> = {}) {
+  const [cursos, setCursos] = useState<ReadonlyArray<Curso>>(CURSOS_DEMO);
+  const [materias, setMaterias] =
+    useState<ReadonlyArray<Materia>>(MATERIAS_DEMO);
+  const [planificaciones, setPlanificaciones] = useState<
+    ReadonlyArray<Planificacion>
+  >(planificacionesIniciales);
+  const [filtroEstado, setFiltroEstado] = useState<
+    'TODAS' | EstadoPlanificacion
+  >('TODAS');
+  const [planSeleccionadoId, setPlanSeleccionadoId] = useState<string | null>(
+    planificacionesIniciales[0]?.id ?? null,
+  );
+  const [formulario, setFormulario] =
+    useState<ValoresFormularioPlanificacionParte1>(() =>
+      planificacionesIniciales[0]
+        ? planificacionAFormulario(
+            planificacionesIniciales[0],
+            CURSOS_DEMO[0].id,
+            MATERIAS_DEMO[0].id,
+          )
+        : crearFormularioVacio(CURSOS_DEMO[0].id, MATERIAS_DEMO[0].id),
+    );
+
+  const [guardando, setGuardando] = useState<boolean>(false);
+  const [modoDemo, setModoDemo] = useState<boolean>(omitirCargaRemota);
+  const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+  const [mensajeError, setMensajeError] = useState<string | null>(null);
+
+  const cargarDatos = useCallback(async () => {
+    if (omitirCargaRemota) {
+      return;
+    }
+
+    try {
+      const [cursosRemotos, materiasRemotas] = await Promise.all([
+        servicioAcademico.listarCursos().catch(() => [] as Curso[]),
+        servicioAcademico.listarMaterias().catch(() => [] as Materia[]),
+      ]);
+      const listaCursos = cursosRemotos.length > 0 ? cursosRemotos : CURSOS_DEMO;
+      const listaMaterias =
+        materiasRemotas.length > 0 ? materiasRemotas : MATERIAS_DEMO;
+      setCursos(listaCursos);
+      setMaterias(listaMaterias);
+
+      const remotas = await servicioPlanificaciones.listarPlanificaciones();
+      if (Array.isArray(remotas)) {
+        setPlanificaciones(remotas);
+        setModoDemo(false);
+        if (remotas.length > 0) {
+          setPlanSeleccionadoId(remotas[0].id);
+          setFormulario(
+            planificacionAFormulario(
+              remotas[0],
+              listaCursos[0].id,
+              listaMaterias[0].id,
+            ),
+          );
+        } else {
+          setPlanSeleccionadoId(null);
+          setFormulario(
+            crearFormularioVacio(listaCursos[0].id, listaMaterias[0].id),
+          );
+        }
+      } else {
+        setPlanificaciones(planificacionesIniciales);
+        setModoDemo(true);
+      }
+    } catch (error) {
+      if (
+        error instanceof ErrorHttpApi &&
+        (error.estado === 401 || error.estado === 403)
+      ) {
+        setMensajeError(error.message);
+      } else {
+        setPlanificaciones(planificacionesIniciales);
+        setModoDemo(true);
+      }
+    }
+  }, [
+    omitirCargaRemota,
+    planificacionesIniciales,
+    servicioAcademico,
+    servicioPlanificaciones,
+  ]);
+
+  useEffect(() => {
+    cargarDatos().catch(() => undefined);
+  }, [cargarDatos]);
+
+  const planSeleccionado = useMemo(
+    () => planificaciones.find((p) => p.id === planSeleccionadoId) ?? null,
+    [planificaciones, planSeleccionadoId],
+  );
+
+  const soloLectura = planSeleccionado
+    ? !esPlanificacionEditable(planSeleccionado.estado)
+    : false;
+
+  const planificacionesFiltradas = useMemo(() => {
+    if (filtroEstado === 'TODAS') {
+      return planificaciones;
+    }
+    return planificaciones.filter((p) => p.estado === filtroEstado);
+  }, [planificaciones, filtroEstado]);
+
+  const seleccionarPlan = (plan: Planificacion) => {
+    setMensajeExito(null);
+    setMensajeError(null);
+    setPlanSeleccionadoId(plan.id);
+    setFormulario(
+      planificacionAFormulario(
+        plan,
+        cursos[0]?.id ?? CURSOS_DEMO[0].id,
+        materias[0]?.id ?? MATERIAS_DEMO[0].id,
+      ),
+    );
+  };
+
+  const iniciarNuevaPlanificacion = () => {
+    setMensajeExito(null);
+    setMensajeError(null);
+    setPlanSeleccionadoId(null);
+    setFormulario(
+      crearFormularioVacio(
+        cursos[0]?.id ?? CURSOS_DEMO[0].id,
+        materias[0]?.id ?? MATERIAS_DEMO[0].id,
+      ),
+    );
+  };
+
+  const actualizarCampo = <K extends keyof ValoresFormularioPlanificacionParte1>(
+    clave: K,
+    valor: ValoresFormularioPlanificacionParte1[K],
+  ) => {
+    setFormulario((previo) => ({ ...previo, [clave]: valor }));
+  };
+
+  const manejarGuardar = async (evento: FormEvent) => {
+    evento.preventDefault();
+    setMensajeExito(null);
+    setMensajeError(null);
+
+    if (soloLectura) {
+      setMensajeError(
+        'Una planificación en revisión o aprobada no se puede editar directamente.',
+      );
+      return;
+    }
+
+    const errorValidacion = validarFormularioPlanificacionParte1(formulario);
+    if (errorValidacion) {
+      setMensajeError(errorValidacion);
+      return;
+    }
+
+    const cursoObj = cursos.find((c) => c.id === formulario.cursoId);
+    const materiaObj = materias.find((m) => m.id === formulario.materiaId);
+    const asignacionId = `${formulario.cursoId}-${formulario.materiaId}`;
+    const datosInformativos = {
+      cursoId: formulario.cursoId,
+      materiaId: formulario.materiaId,
+      cursoNombre: cursoObj
+        ? `${cursoObj.nivel} ${cursoObj.paralelo}`
+        : formulario.cursoId,
+      materiaNombre: materiaObj ? materiaObj.nombre : formulario.materiaId,
+      docenteNombre: nombreDocente,
+      trimestre: formulario.trimestre,
+      fechaInicio: formulario.fechaInicio,
+      fechaFin: formulario.fechaFin,
+      objetivoAprendizaje: formulario.objetivoAprendizaje.trim(),
+      ejesTransversales: formulario.ejesTransversales.trim(),
+      estandarAprendizaje: formulario.estandarAprendizaje.trim(),
+      adaptacionesDua: formulario.adaptacionesDua.trim(),
+    };
+
+    setGuardando(true);
+    try {
+      if (modoDemo) {
+        const nuevaOActualizada: Planificacion = planSeleccionado
+          ? {
+              ...planSeleccionado,
+              unidad: Number(formulario.unidad),
+              titulo: formulario.titulo.trim(),
+              datosInformativos,
+              version: planSeleccionado.version + 1,
+            }
+          : {
+              id: `plan-demo-${Date.now()}`,
+              asignacionId,
+              unidad: Number(formulario.unidad),
+              titulo: formulario.titulo.trim(),
+              estado: 'BORRADOR',
+              datosInformativos,
+              version: 1,
+            };
+
+        setPlanificaciones((prev) =>
+          planSeleccionado
+            ? prev.map((p) =>
+                p.id === planSeleccionado.id ? nuevaOActualizada : p,
+              )
+            : [nuevaOActualizada, ...prev],
+        );
+        setPlanSeleccionadoId(nuevaOActualizada.id);
+        setMensajeExito(
+          planSeleccionado
+            ? 'Borrador de planificación actualizado en vista local.'
+            : 'Nueva planificación creada en estado Borrador (vista local).',
+        );
+        return;
+      }
+
+      const resultado = planSeleccionado
+        ? await servicioPlanificaciones.actualizarPlanificacion(
+            planSeleccionado.id,
+            {
+              titulo: formulario.titulo.trim(),
+              datosInformativos,
+              semanas: planSeleccionado.semanas,
+              version: planSeleccionado.version,
+            },
+          )
+        : await servicioPlanificaciones.crearPlanificacion({
+            asignacionId,
+            unidad: Number(formulario.unidad),
+            titulo: formulario.titulo.trim(),
+            datosInformativos,
+          });
+
+      setPlanificaciones((prev) =>
+        planSeleccionado
+          ? prev.map((p) => (p.id === planSeleccionado.id ? resultado : p))
+          : [resultado, ...prev],
+      );
+      setPlanSeleccionadoId(resultado.id);
+      setMensajeExito(
+        planSeleccionado
+          ? `Planificación "${resultado.titulo}" actualizada correctamente.`
+          : `Planificación "${resultado.titulo}" guardada en Borrador.`,
+      );
+    } catch (error) {
+      setMensajeError(
+        extraerMensajeError(
+          error,
+          'No se pudo guardar el borrador de la planificación.',
+        ),
+      );
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <div
+      data-testid="pantalla-planificacion"
+      className="space-y-6 motion-reduce:transition-none"
+    >
+      {/* Cabecera */}
+      <section className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent-light text-accent-dark">
+            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+            RF-09 · Plantilla microcurricular oficial (Parte 1)
+          </span>
+          <h2 className="font-display text-2xl font-bold text-primary">
+            Planificación curricular — Datos informativos
+          </h2>
+          <p className="text-sm text-slate-600">
+            Registra la unidad didáctica, fechas, objetivos de aprendizaje, ejes
+            transversales, estándar ministerial y adaptaciones DUA en estado
+            Borrador.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          data-testid="btn-nueva-planificacion"
+          onClick={iniciarNuevaPlanificacion}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors motion-reduce:transition-none cursor-pointer shrink-0"
+        >
+          <FilePlus2 className="w-4 h-4" aria-hidden="true" />
+          Nueva planificación
+        </button>
+      </section>
+
+      {modoDemo && (
+        <div
+          role="status"
+          data-testid="aviso-modo-demo-plan"
+          className="bg-accent-light/70 border border-amber-200 rounded-2xl px-4 py-3 flex items-center gap-3 text-xs sm:text-sm text-primary"
+        >
+          <Info className="w-4 h-4 text-accent-dark shrink-0" aria-hidden="true" />
+          <span>
+            Modo demostración activo mientras{' '}
+            <code className="font-mono">ms-academico</code> no responde para{' '}
+            <code className="font-mono">/planificaciones</code>.
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        {/* Listado lateral de planificaciones */}
+        <aside className="xl:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display text-base font-bold text-primary">
+              Mis planificaciones
+            </h3>
+            <select
+              aria-label="Filtrar planificaciones por estado"
+              data-testid="select-filtro-estado-plan"
+              value={filtroEstado}
+              onChange={(evento) =>
+                setFiltroEstado(
+                  evento.target.value as 'TODAS' | EstadoPlanificacion,
+                )
+              }
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-surface text-xs font-semibold text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+            >
+              <option value="TODAS">Todas</option>
+              <option value="BORRADOR">Borrador</option>
+              <option value="EN_REVISION">En revisión</option>
+              <option value="CON_OBSERVACIONES">Con observaciones</option>
+              <option value="APROBADA">Aprobada</option>
+            </select>
+          </div>
+
+          <ul
+            data-testid="lista-planificaciones"
+            className="space-y-2.5 max-h-[520px] overflow-y-auto"
+          >
+            {planificacionesFiltradas.length === 0 ? (
+              <li className="text-xs text-slate-500 py-4 text-center">
+                No hay planificaciones registradas con este filtro.
+              </li>
+            ) : (
+              planificacionesFiltradas.map((plan) => {
+                const seleccionada = plan.id === planSeleccionadoId;
+                const meta = METADATOS_ESTADO[plan.estado];
+                return (
+                  <li key={plan.id}>
+                    <button
+                      type="button"
+                      onClick={() => seleccionarPlan(plan)}
+                      className={`w-full text-left rounded-xl p-3.5 border transition-colors motion-reduce:transition-none cursor-pointer space-y-1.5 ${
+                        seleccionada
+                          ? 'bg-accent-light/60 border-accent'
+                          : 'bg-surface border-slate-200/70 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-500">
+                          Unidad {plan.unidad}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${meta.claseBadge}`}
+                        >
+                          {meta.etiqueta}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-primary line-clamp-2">
+                        {plan.titulo}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {plan.datosInformativos.cursoNombre || 'Curso'} ·{' '}
+                        {plan.datosInformativos.materiaNombre || 'Materia'}
+                      </p>
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </aside>
+
+        {/* Formulario Parte 1 */}
+        <form
+          onSubmit={manejarGuardar}
+          className="xl:col-span-8 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h3 className="font-display text-lg font-bold text-primary">
+                {planSeleccionado
+                  ? `Editando Unidad ${planSeleccionado.unidad}`
+                  : 'Nueva planificación curricular'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                Docente responsable: <strong>{nombreDocente}</strong>
+              </p>
+            </div>
+            {planSeleccionado && (
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-semibold border ${METADATOS_ESTADO[planSeleccionado.estado].claseBadge}`}
+              >
+                Estado: {METADATOS_ESTADO[planSeleccionado.estado].etiqueta} · v
+                {planSeleccionado.version}
+              </span>
+            )}
+          </div>
+
+          {soloLectura && (
+            <div
+              role="status"
+              data-testid="aviso-plan-solo-lectura"
+              className="bg-sky-50 border border-sky-200 rounded-xl p-3.5 flex items-center gap-2.5 text-xs sm:text-sm text-sky-900"
+            >
+              <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>
+                Esta planificación está en modo solo lectura porque su estado es{' '}
+                <strong>
+                  {planSeleccionado &&
+                    METADATOS_ESTADO[planSeleccionado.estado].etiqueta}
+                </strong>
+                .
+              </span>
+            </div>
+          )}
+
+          {mensajeExito && (
+            <div
+              role="status"
+              data-testid="exito-planificacion"
+              className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-center gap-2.5 text-xs sm:text-sm text-emerald-800"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{mensajeExito}</span>
+            </div>
+          )}
+
+          {mensajeError && (
+            <div
+              role="alert"
+              data-testid="error-planificacion"
+              className="bg-rose-50 border border-rose-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs sm:text-sm text-rose-800"
+            >
+              <ShieldAlert
+                className="w-4 h-4 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span>{mensajeError}</span>
+            </div>
+          )}
+
+          {/* Bloque 1: Datos informativos */}
+          <fieldset disabled={soloLectura} className="space-y-4">
+            <legend className="text-xs font-bold uppercase tracking-wider text-accent-dark mb-2">
+              1. Datos informativos e identificación
+            </legend>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                Curso
+                <select
+                  data-testid="select-plan-curso"
+                  value={formulario.cursoId}
+                  onChange={(e) => actualizarCampo('cursoId', e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm font-medium text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                >
+                  {cursos.map((curso) => (
+                    <option key={curso.id} value={curso.id}>
+                      {curso.nivel} {curso.paralelo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                Materia
+                <select
+                  data-testid="select-plan-materia"
+                  value={formulario.materiaId}
+                  onChange={(e) => actualizarCampo('materiaId', e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm font-medium text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                >
+                  {materias.map((mat) => (
+                    <option key={mat.id} value={mat.id}>
+                      {mat.nombre} ({mat.codigo})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                Trimestre
+                <select
+                  data-testid="select-plan-trimestre"
+                  value={formulario.trimestre}
+                  onChange={(e) =>
+                    actualizarCampo(
+                      'trimestre',
+                      Number(e.target.value) as 1 | 2 | 3,
+                    )
+                  }
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm font-medium text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                >
+                  <option value={1}>Trimestre 1</option>
+                  <option value={2}>Trimestre 2</option>
+                  <option value={3}>Trimestre 3</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                Unidad N.º
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  data-testid="input-plan-unidad"
+                  value={formulario.unidad}
+                  onChange={(e) => actualizarCampo('unidad', e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm font-medium text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+              </label>
+
+              <label className="sm:col-span-3 flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                Título de la unidad didáctica
+                <input
+                  type="text"
+                  data-testid="input-plan-titulo"
+                  placeholder="Ej. Ecuaciones cuadráticas y aplicaciones"
+                  value={formulario.titulo}
+                  onChange={(e) => actualizarCampo('titulo', e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm font-medium text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                Fecha de inicio
+                <input
+                  type="date"
+                  data-testid="input-plan-fecha-inicio"
+                  value={formulario.fechaInicio}
+                  onChange={(e) =>
+                    actualizarCampo('fechaInicio', e.target.value)
+                  }
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm font-medium text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                Fecha de finalización
+                <input
+                  type="date"
+                  data-testid="input-plan-fecha-fin"
+                  value={formulario.fechaFin}
+                  onChange={(e) => actualizarCampo('fechaFin', e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm font-medium text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          {/* Bloque 2: Elementos curriculares */}
+          <fieldset disabled={soloLectura} className="space-y-4 pt-2">
+            <legend className="text-xs font-bold uppercase tracking-wider text-accent-dark mb-2">
+              2. Elementos curriculares y DUA
+            </legend>
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              Objetivo de aprendizaje
+              <textarea
+                rows={3}
+                data-testid="textarea-plan-objetivo"
+                placeholder="Describe el objetivo específico de la unidad…"
+                value={formulario.objetivoAprendizaje}
+                onChange={(e) =>
+                  actualizarCampo('objetivoAprendizaje', e.target.value)
+                }
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              Ejes transversales
+              <input
+                type="text"
+                data-testid="input-plan-ejes"
+                placeholder="Ej. Interculturalidad, ciudadanía democrática, cuidado ambiental"
+                value={formulario.ejesTransversales}
+                onChange={(e) =>
+                  actualizarCampo('ejesTransversales', e.target.value)
+                }
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              Estándar de aprendizaje / Criterio de evaluación
+              <textarea
+                rows={2}
+                data-testid="textarea-plan-estandar"
+                placeholder="Código y descripción del estándar oficial…"
+                value={formulario.estandarAprendizaje}
+                onChange={(e) =>
+                  actualizarCampo('estandarAprendizaje', e.target.value)
+                }
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              Adaptaciones curriculares / Diseño Universal de Aprendizaje (DUA)
+              <textarea
+                rows={2}
+                data-testid="textarea-plan-dua"
+                placeholder="Estrategias de accesibilidad, representación y expresión…"
+                value={formulario.adaptacionesDua}
+                onChange={(e) =>
+                  actualizarCampo('adaptacionesDua', e.target.value)
+                }
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </label>
+          </fieldset>
+
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100">
+            <button
+              type="submit"
+              data-testid="btn-guardar-planificacion"
+              disabled={soloLectura || guardando}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-dark disabled:opacity-50 text-white text-sm font-semibold transition-colors motion-reduce:transition-none cursor-pointer"
+            >
+              <Save className="w-4 h-4" aria-hidden="true" />
+              {guardando ? 'Guardando…' : 'Guardar borrador'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

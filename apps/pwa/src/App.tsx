@@ -295,7 +295,10 @@ export default function App({
         ) : moduloActual.ruta === '/importacion' ? (
           <PantallaImportacion />
         ) : moduloActual.ruta === '/planificaciones' ? (
-          <PantallaPlanificacion nombreDocente={nombreUsuario} />
+          <PantallaPlanificacion
+            rolActivo={rolActivo}
+            nombreDocente={nombreUsuario}
+          />
         ) : moduloActual.ruta === '/calificaciones' ? (
           <PantallaLibretaCalificaciones />
         ) : moduloActual.ruta === '/importar-calificaciones' ? (

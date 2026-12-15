@@ -81,6 +81,11 @@ export interface SolicitudActualizarPlanificacion {
   version: number;
 }
 
+export interface SolicitudEstadoPlanificacion {
+  estado: EstadoPlanificacion;
+  version: number;
+}
+
 export interface FiltroPlanificaciones {
   asignacionId?: string;
   estado?: EstadoPlanificacion;
@@ -139,6 +144,16 @@ export class ServicioPlanificacionesApi {
         ...solicitud,
         titulo: solicitud.titulo.trim(),
       },
+    );
+  }
+
+  public cambiarEstadoPlanificacion(
+    id: string,
+    solicitud: SolicitudEstadoPlanificacion,
+  ): Promise<Planificacion> {
+    return this.cliente.post<Planificacion>(
+      `${RUTA_PLANIFICACIONES}/${encodeURIComponent(id)}/estado`,
+      solicitud,
     );
   }
 }

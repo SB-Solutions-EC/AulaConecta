@@ -283,4 +283,69 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       ).toHaveTextContent(/Borrador guardado automáticamente/i);
     });
   });
+
+  it('envía una planificación a revisión como DOCENTE y la bloquea en modo lectura', async () => {
+    const planConSemana: Planificacion = {
+      ...PLAN_BORRADOR,
+      semanas: [
+        {
+          id: 'sem-1',
+          planificacionId: 'plan-1',
+          numero: 1,
+          inicio: '2026-09-07',
+          fin: '2026-09-11',
+          contenido: {
+            destrezas: 'M.4.1.10',
+            experiencia: 'Balanza',
+            reflexion: 'Preguntas',
+            conceptualizacion: 'Despeje',
+            aplicacion: 'Problemas',
+            recursos: 'Guía',
+            indicadoresEvaluacion: 'Resuelve',
+          },
+          version: 1,
+        },
+      ],
+    };
+
+    const cambiarEstadoMock = vi.fn().mockResolvedValue({
+      ...planConSemana,
+      estado: 'EN_REVISION',
+      enviadaEn: '2026-12-14T12:00:00Z',
+      version: 2,
+    });
+
+    render(
+      <PantallaPlanificacion
+        rolActivo="DOCENTE"
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi.fn().mockResolvedValue([planConSemana]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: vi.fn(),
+          cambiarEstadoPlanificacion: cambiarEstadoMock,
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('btn-transicion-EN_REVISION'),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('btn-transicion-EN_REVISION'));
+    fireEvent.click(screen.getByTestId('btn-confirmar-cambio-estado'));
+
+    await waitFor(() => {
+      expect(cambiarEstadoMock).toHaveBeenCalledWith('plan-1', {
+        estado: 'EN_REVISION',
+        version: 1,
+      });
+      expect(screen.getByTestId('aviso-plan-solo-lectura')).toBeInTheDocument();
+    });
+  });
 });

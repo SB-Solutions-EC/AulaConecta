@@ -245,6 +245,15 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
       ).toBeInTheDocument();
     });
 
+    // Cambia a Representante y abre Vista del representante
+    fireEvent.click(screen.getByRole('button', { name: 'Representante' }));
+    fireEvent.click(screen.getByTestId('nav-item-vista-representante'));
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('pantalla-vista-representante'),
+      ).toBeInTheDocument();
+    });
+
     // Verifica funciones utilitarias de permisos por ruta
     expect(obtenerModulosPorRol('ESTUDIANTE').map((m) => m.ruta)).toEqual([
       '/panel',
@@ -255,6 +264,8 @@ describe('Layout por rol, rutas protegidas y estado de la PWA de AulaConecta', (
     expect(tienePermisoRuta('DOCENTE', '/tablero-administrador')).toBe(false);
     expect(tienePermisoRuta('DOCENTE', '/importar-calificaciones')).toBe(true);
     expect(tienePermisoRuta('ESTUDIANTE', '/importar-calificaciones')).toBe(false);
+    expect(tienePermisoRuta('REPRESENTANTE', '/representante')).toBe(true);
+    expect(tienePermisoRuta('ESTUDIANTE', '/representante')).toBe(false);
     expect(tienePermisoRuta('SECRETARIA', '/matriculas')).toBe(true);
     expect(tienePermisoRuta('ESTUDIANTE', '/auditoria')).toBe(false);
     expect(tienePermisoRuta('ADMIN', '/ruta-inexistente')).toBe(false);

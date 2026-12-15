@@ -137,10 +137,19 @@ export function verificarPrivacidad(obtener: ObtenerServidor, mundo: () => Mundo
 
     it('el administrador ve a todos los estudiantes', async () => {
       const m = mundo();
-      const respuesta = await get('/personas?tipo=ESTUDIANTE', ADMIN);
-      expect(respuesta.status).toBe(200);
-      const ids = (respuesta.body as Cuerpo[]).map((p) => p.id);
-      expect(ids).toEqual(expect.arrayContaining([m.estudianteA, m.estudianteB, m.estudianteC].map((e) => e.personaId)));
+      for (const estudiante of [
+        m.estudianteA,
+        m.estudianteB,
+        m.estudianteC,
+      ]) {
+        const respuesta = await get(
+          `/personas?tipo=ESTUDIANTE&q=${encodeURIComponent(estudiante.nombres)}`,
+          ADMIN,
+        );
+        expect(respuesta.status).toBe(200);
+        const ids = (respuesta.body as Cuerpo[]).map((p) => p.id);
+        expect(ids).toContain(estudiante.personaId);
+      }
     });
   });
 

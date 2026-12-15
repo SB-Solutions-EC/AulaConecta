@@ -98,6 +98,67 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
     ).toBeNull();
   });
 
+  it('rechaza unidades inválidas, fechas incompletas y campos obligatorios en blanco', () => {
+    const valoresValidos = {
+      cursoId: 'c1',
+      materiaId: 'm1',
+      trimestre: 1 as const,
+      unidad: '1',
+      titulo: 'Unidad válida',
+      fechaInicio: '2026-09-07',
+      fechaFin: '2026-10-16',
+      objetivoAprendizaje: 'Comprender polígonos.',
+      ejesTransversales: 'Creatividad',
+      estandarAprendizaje: 'E.M.4.2',
+      adaptacionesDua: '',
+    };
+
+    expect(
+      validarFormularioPlanificacionParte1({ ...valoresValidos, unidad: '0' }),
+    ).toMatch(/número entero entre 1 y 12/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        unidad: '1.5',
+      }),
+    ).toMatch(/número entero entre 1 y 12/i);
+    expect(
+      validarFormularioPlanificacionParte1({ ...valoresValidos, unidad: '13' }),
+    ).toMatch(/número entero entre 1 y 12/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        fechaInicio: '',
+      }),
+    ).toMatch(/fechas de inicio y finalización/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        objetivoAprendizaje: '  ',
+      }),
+    ).toMatch(/objetivo de aprendizaje es obligatorio/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        ejesTransversales: '\t ',
+      }),
+    ).toMatch(/ejes transversales son obligatorios/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        estandarAprendizaje: ' ',
+      }),
+    ).toMatch(/estándar de aprendizaje ministerial es obligatorio/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        unidad: '12',
+        fechaInicio: '2026-10-16',
+        fechaFin: '2026-10-16',
+      }),
+    ).toBeNull();
+  });
+
   it('crea una nueva planificación en borrador, bloquea edición si está APROBADA y maneja conflicto 409', async () => {
     const listarMock = vi
       .fn()

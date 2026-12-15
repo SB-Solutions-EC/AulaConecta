@@ -204,6 +204,15 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     sprintObjetivo: 'Sprint 6 (RF-28, RF-37, RF-38)',
   },
   {
+    id: 'vista-representante',
+    ruta: '/representante',
+    etiqueta: 'Vista del representante',
+    descripcion:
+      'Consulta consolidada de notas, asistencia, alertas tempranas (< 7,00) y calendario de sus representados.',
+    rolesPermitidos: ['REPRESENTANTE'],
+    sprintObjetivo: 'Sprint 6 (RF-38)',
+  },
+  {
     id: 'avisos-notificaciones',
     ruta: '/avisos',
     etiqueta: 'Avisos y notificaciones',

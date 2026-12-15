@@ -36,6 +36,7 @@ import { PantallaValoracionLogros } from './componentes/PantallaValoracionLogros
 import { PantallaTableroAdministrador } from './componentes/PantallaTableroAdministrador';
 import { PantallaTableroEstudiante } from './componentes/PantallaTableroEstudiante';
 import { PantallaTareas } from './componentes/PantallaTareas';
+import { PantallaVistaRepresentante } from './componentes/PantallaVistaRepresentante';
 import {
   CATALOGO_MODULOS,
   METADATOS_ROLES,
@@ -310,6 +311,8 @@ export default function App({
           <PantallaTareas rolActivo={rolActivo} nombreUsuario={nombreUsuario} />
         ) : moduloActual.ruta === '/seguimiento' ? (
           <PantallaTableroEstudiante rolActivo={rolActivo} />
+        ) : moduloActual.ruta === '/representante' ? (
+          <PantallaVistaRepresentante />
         ) : (
           <section
             aria-label={`Contenido del módulo ${moduloActual.etiqueta}`}

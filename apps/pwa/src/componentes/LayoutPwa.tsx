@@ -57,6 +57,7 @@ function IconoModulo({ idModulo }: Readonly<{ idModulo: string }>) {
     case 'personal-docente':
       return <Users className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'matriculas':
+    case 'vista-representante':
       return <UserCheck className="w-4 h-4 shrink-0" aria-hidden="true" />;
     case 'importacion-nominas':
       return <FileSpreadsheet className="w-4 h-4 shrink-0" aria-hidden="true" />;

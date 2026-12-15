@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { crearSemanaErcaVacia, TablaSemanasErca } from './TablaSemanasErca';
 
 describe('TablaSemanasErca: texto de actividades ERCA no ejecutable (T1210-A)', () => {

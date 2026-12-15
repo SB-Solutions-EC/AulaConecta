@@ -7,6 +7,7 @@ Archivos para levantar y desplegar AulaConecta.
 | `docker-compose.yml` | Levanta en local el gateway, los microservicios, la PWA, RabbitMQ y PostgreSQL (sprint 3) |
 | `traefik/` | Configuración del gateway: TLS, rutas y límite de peticiones (sprint 3) |
 | `postgres/init.sql` | Crea las tres bases y un usuario por servicio |
+| `gotenberg` en `docker-compose.yml` | Convierte documentos Word a PDF para RF-15; solo accesible por la red interna |
 | `monitoreo/` | Prometheus, Grafana y el panel de los 3 servicios (T1202-A) |
 | `rabbitmq/` | Configuración e inicialización de RabbitMQ (`aulaconecta.eventos`, `notificaciones.avisos` y DLQ) |
 | [`despliegue/`](despliegue/README.md) | Ambiente de pruebas con despliegue continuo desde `test`: VM por SSH, imágenes de GHCR, datos de prueba y e2e (T1116-A) |
@@ -53,6 +54,20 @@ El panel (`monitoreo/grafana/dashboards/aulaconecta.json`) muestra servicios arr
 Para ver el panel: levanta el stack, abre `http://127.0.0.1:3001`, entra con el usuario de Grafana y ve a *Dashboards → AulaConecta*. Los paneles de errores 5xx y de la caché se quedan vacíos mientras no haya errores ni consultas al tablero (el endpoint es de T1202-M).
 
 En el ambiente de pruebas, `REDIS_PASSWORD` y `GRAFANA_ADMIN_PASSWORD` llegan desde el environment `pruebas`; `configurar_ambiente.sh claves` ya las genera.
+
+## Conversión a PDF (T1216-A, RF-15)
+
+`gotenberg` convierte documentos Word usando LibreOffice. Los servicios conectados a `interna` lo llaman en `http://gotenberg:3000/forms/libreoffice/convert`, enviando el documento como el campo multipart `files`. El contenedor no publica puertos, corre como usuario no root con el sistema de archivos de solo lectura y no puede descargar URLs (`API_DISABLE_DOWNLOAD_FROM=true`).
+
+Para comprobar la conversión desde un contenedor conectado a `interna`:
+
+```bash
+curl --request POST http://gotenberg:3000/forms/libreoffice/convert \
+  --form files=@planificacion.docx \
+  --output planificacion.pdf
+```
+
+La evidencia generada con un documento sintético está en `docs/evidencias/T1216-A/ejemplo-planificacion.pdf`.
 
 ## PostgreSQL
 

@@ -283,6 +283,22 @@ services:
     networks:
       - interna
 
+  # Conversión de documentos Word a PDF para RF-15 (T1216-A); sin puertos publicados ni descarga de URLs.
+  gotenberg:
+    image: gotenberg/gotenberg:9.0.0
+    user: "1001:1001"
+    read_only: true
+    tmpfs:
+      - /tmp:uid=1001,gid=1001
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      API_DISABLE_DOWNLOAD_FROM: "true"
+    networks:
+      - interna
+
   ms-academico:
     build:
       context: ../services/ms-academico

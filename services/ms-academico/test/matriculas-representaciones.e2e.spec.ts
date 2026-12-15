@@ -169,13 +169,23 @@ describe('GET /matriculas según el círculo del token', () => {
     expect(ajena.status).toBe(403);
   });
 
-  it('el representante ve la matrícula de su representado y no la de otro estudiante', async () => {
+  it('el representante solo consulta matrículas de sus representados, no de otros ni de otro representante', async () => {
     const hijo = await crearPersona('ESTUDIANTE');
     const ajeno = await crearPersona('ESTUDIANTE');
+    const representadoAjeno = await crearPersona('ESTUDIANTE');
     const representante = await crearPersona('REPRESENTANTE');
-    await post('/representaciones', { estudianteId: hijo.id, representanteId: representante.id, parentesco: 'Padre' });
+    const otroRepresentante = await crearPersona('REPRESENTANTE');
+    await post(
+      '/representaciones',
+      { estudianteId: hijo.id, representanteId: representante.id, parentesco: 'Padre' },
+    );
+    await post(
+      '/representaciones',
+      { estudianteId: representadoAjeno.id, representanteId: otroRepresentante.id, parentesco: 'Madre' },
+    );
     await post('/matriculas', { estudianteId: hijo.id, cursoId: cursoA });
     await post('/matriculas', { estudianteId: ajeno.id, cursoId: cursoA });
+    await post('/matriculas', { estudianteId: representadoAjeno.id, cursoId: cursoA });
     const token = como(['REPRESENTANTE'], representante.usuarioId);
 
     const respuesta = await get('/matriculas', token);
@@ -183,8 +193,13 @@ describe('GET /matriculas según el círculo del token', () => {
     const ids = (respuesta.body as { estudianteId: string }[]).map((m) => m.estudianteId);
     expect(ids).toContain(hijo.id);
     expect(ids).not.toContain(ajeno.id);
+    expect(ids).not.toContain(representadoAjeno.id);
 
+    expect((await get(`/matriculas?estudianteId=${hijo.id}`, token)).status).toBe(200);
     expect((await get(`/matriculas?estudianteId=${ajeno.id}`, token)).status).toBe(403);
+    expect(
+      (await get(`/matriculas?estudianteId=${representadoAjeno.id}`, token)).status,
+    ).toBe(403);
   });
 });
 

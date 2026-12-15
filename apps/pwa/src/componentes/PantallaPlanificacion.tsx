@@ -297,15 +297,12 @@ function planificacionAFormulario(
   cursoDefecto: string,
   materiaDefecto: string,
 ): ValoresFormularioPlanificacionParte1 {
-  const [cursoExtraido, materiaExtraida] = plan.asignacionId.includes('-')
-    ? [cursoDefecto, materiaDefecto]
-    : [cursoDefecto, materiaDefecto];
   const info = plan.datosInformativos;
   return {
     cursoId:
-      typeof info.cursoId === 'string' ? info.cursoId : cursoExtraido,
+      typeof info.cursoId === 'string' ? info.cursoId : cursoDefecto,
     materiaId:
-      typeof info.materiaId === 'string' ? info.materiaId : materiaExtraida,
+      typeof info.materiaId === 'string' ? info.materiaId : materiaDefecto,
     trimestre: info.trimestre ?? 1,
     unidad: String(plan.unidad),
     titulo: plan.titulo,

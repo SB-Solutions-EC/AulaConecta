@@ -225,3 +225,21 @@ model Calificacion {
   @@index([asignacionId, periodoId])
   @@map("calificacion")
 }
+
+/// Registro inmutable de cambios académicos (RNF-09), incluidos la aprobación y los cambios
+/// posteriores de una planificación. No usa FK para desacoplarlo de la tabla de planificación,
+/// que aún no está disponible en este servicio.
+model Auditoria {
+  id            String   @id @db.Uuid
+  usuarioId     String?  @map("id_usuario") @db.Uuid
+  entidad       String   @db.VarChar(40)
+  registroId    String?  @map("id_registro") @db.Uuid
+  accion        String   @db.VarChar(15)
+  valorAnterior Json?    @map("valor_anterior") @db.JsonB
+  valorNuevo    Json?    @map("valor_nuevo") @db.JsonB
+  ocurridoEn    DateTime @default(now()) @map("ocurrido_en") @db.Timestamptz(3)
+
+  @@index([entidad, registroId, ocurridoEn])
+  @@index([usuarioId, ocurridoEn])
+  @@map("auditoria")
+}

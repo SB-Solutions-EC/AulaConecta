@@ -385,7 +385,7 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('error-planificacion')).toHaveTextContent(
-        /Agrega al menos una semana ERCA/i,
+        /Registra al menos una actividad en las fases ERCA/i,
       );
     });
     expect(cambiarEstadoMock).not.toHaveBeenCalled();

@@ -31,6 +31,7 @@ import { PantallaLibretaCalificaciones } from './componentes/PantallaLibretaCali
 import { PantallaAsistencia } from './componentes/PantallaAsistencia';
 import { PantallaComportamiento } from './componentes/PantallaComportamiento';
 import { PantallaParametros } from './componentes/PantallaParametros';
+import { PantallaPlanificacion } from './componentes/PantallaPlanificacion';
 import { PantallaEstandares } from './componentes/PantallaEstandares';
 import { PantallaValoracionLogros } from './componentes/PantallaValoracionLogros';
 import { PantallaTableroAdministrador } from './componentes/PantallaTableroAdministrador';
@@ -293,6 +294,8 @@ export default function App({
           <PantallaMatricula />
         ) : moduloActual.ruta === '/importacion' ? (
           <PantallaImportacion />
+        ) : moduloActual.ruta === '/planificaciones' ? (
+          <PantallaPlanificacion nombreDocente={nombreUsuario} />
         ) : moduloActual.ruta === '/calificaciones' ? (
           <PantallaLibretaCalificaciones />
         ) : moduloActual.ruta === '/importar-calificaciones' ? (

@@ -129,7 +129,7 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     descripcion:
       'Elaboración docente, envío a revisión digital y aprobación u observación por el Vicerrectorado.',
     rolesPermitidos: ['ADMIN', 'DOCENTE'],
-    sprintObjetivo: 'Sprint 5 (RF-11 a RF-16)',
+    sprintObjetivo: 'Sprint 7 (RF-09 a RF-16)',
   },
   {
     id: 'calificaciones-asistencia',

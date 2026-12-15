@@ -2,12 +2,14 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from 'react';
 import {
   BookOpen,
   CheckCircle2,
+  Clock,
   FilePlus2,
   Info,
   Lock,
@@ -23,10 +25,24 @@ import {
 import { ErrorHttpApi } from '../api/clienteHttp';
 import {
   servicioPlanificacionesApi,
+  type DatosInformativosPlanificacion,
   type EstadoPlanificacion,
   type Planificacion,
+  type SemanaPlanificacion,
   type ServicioPlanificacionesApi,
 } from '../api/planificacionesApi';
+import {
+  TablaSemanasErca,
+  crearSemanaErcaVacia,
+  validarSemanasErca,
+} from './TablaSemanasErca';
+
+export type EstadoAutoguardado =
+  | 'INACTIVO'
+  | 'PENDIENTE'
+  | 'GUARDANDO'
+  | 'GUARDADO'
+  | 'ERROR';
 
 export interface ValoresFormularioPlanificacionParte1 {
   cursoId: string;
@@ -46,6 +62,7 @@ export interface PropiedadesPantallaPlanificacion {
   nombreDocente?: string;
   planificacionesIniciales?: ReadonlyArray<Planificacion>;
   omitirCargaRemota?: boolean;
+  intervaloAutoguardadoMs?: number;
   servicioPlanificaciones?: Pick<
     ServicioPlanificacionesApi,
     'listarPlanificaciones' | 'crearPlanificacion' | 'actualizarPlanificacion'
@@ -111,6 +128,25 @@ const PLANIFICACIONES_DEMO: ReadonlyArray<Planificacion> = [
       adaptacionesDua:
         'Material concreto de apoyo visual y consignas segmentadas.',
     },
+    semanas: [
+      {
+        id: 'sem-demo-1',
+        planificacionId: 'plan-demo-1',
+        numero: 1,
+        inicio: '2026-09-07',
+        fin: '2026-09-11',
+        contenido: {
+          destrezas: 'M.4.1.10. Resolver ecuaciones de primer grado con una incógnita.',
+          experiencia: 'Balanza interactiva con pesos equivalentes en aula.',
+          reflexion: '¿Cómo mantener el equilibrio al operar en ambos lados?',
+          conceptualizacion: 'Propiedades de igualdad y despeje algebraico.',
+          aplicacion: 'Resolución guiada de 6 problemas cotidianos en parejas.',
+          recursos: 'Balanza manipulativa y guía impresa',
+          indicadoresEvaluacion: 'Despeja ecuaciones lineales verificando la solución.',
+        },
+        version: 1,
+      },
+    ],
     version: 1,
   },
   {
@@ -258,10 +294,45 @@ function extraerMensajeError(error: unknown, respaldo: string): string {
 /**
  * Formulario de planificación microcurricular (Parte 1: modelo y plantilla oficial de datos informativos, RF-09).
  */
+function obtenerSemanasIniciales(plan: Planificacion): SemanaPlanificacion[] {
+  if (plan.semanas && plan.semanas.length > 0) {
+    return plan.semanas;
+  }
+  return [
+    crearSemanaErcaVacia(
+      1,
+      plan.id,
+      plan.datosInformativos.fechaInicio || '2026-09-07',
+      plan.datosInformativos.fechaFin || '2026-09-11',
+    ),
+  ];
+}
+
+function textoEstadoAutoguardado(
+  estado: EstadoAutoguardado,
+  hora: string | null,
+): string {
+  switch (estado) {
+    case 'PENDIENTE':
+      return 'Cambios sin guardar…';
+    case 'GUARDANDO':
+      return 'Guardando borrador automáticamente…';
+    case 'GUARDADO':
+      return hora
+        ? `Borrador guardado automáticamente · ${hora}`
+        : 'Borrador guardado automáticamente';
+    case 'ERROR':
+      return 'No se pudo autoguardar el borrador';
+    default:
+      return '';
+  }
+}
+
 export function PantallaPlanificacion({
   nombreDocente = 'Docente titular',
   planificacionesIniciales = PLANIFICACIONES_DEMO,
   omitirCargaRemota = false,
+  intervaloAutoguardadoMs = 1500,
   servicioPlanificaciones = servicioPlanificacionesApi,
   servicioAcademico = servicioAcademicoConfigApi,
 }: Readonly<PropiedadesPantallaPlanificacion> = {}) {
@@ -287,11 +358,28 @@ export function PantallaPlanificacion({
           )
         : crearFormularioVacio(CURSOS_DEMO[0].id, MATERIAS_DEMO[0].id),
     );
+  const [semanas, setSemanas] = useState<SemanaPlanificacion[]>(() =>
+    planificacionesIniciales[0]
+      ? obtenerSemanasIniciales(planificacionesIniciales[0])
+      : [crearSemanaErcaVacia(1, 'nueva')],
+  );
+  const [cambiosPendientes, setCambiosPendientes] = useState<boolean>(false);
+  const [estadoAutoguardado, setEstadoAutoguardado] =
+    useState<EstadoAutoguardado>('INACTIVO');
+  const [horaAutoguardado, setHoraAutoguardado] = useState<string | null>(null);
+  const montadoRef = useRef<boolean>(true);
 
   const [guardando, setGuardando] = useState<boolean>(false);
   const [modoDemo, setModoDemo] = useState<boolean>(omitirCargaRemota);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    montadoRef.current = true;
+    return () => {
+      montadoRef.current = false;
+    };
+  }, []);
 
   const cargarDatos = useCallback(async () => {
     if (omitirCargaRemota) {
@@ -322,12 +410,16 @@ export function PantallaPlanificacion({
               listaMaterias[0].id,
             ),
           );
+          setSemanas(obtenerSemanasIniciales(remotas[0]));
         } else {
           setPlanSeleccionadoId(null);
           setFormulario(
             crearFormularioVacio(listaCursos[0].id, listaMaterias[0].id),
           );
+          setSemanas([crearSemanaErcaVacia(1, 'nueva')]);
         }
+        setCambiosPendientes(false);
+        setEstadoAutoguardado('INACTIVO');
       } else {
         setPlanificaciones(planificacionesIniciales);
         setModoDemo(true);
@@ -381,6 +473,9 @@ export function PantallaPlanificacion({
         materias[0]?.id ?? MATERIAS_DEMO[0].id,
       ),
     );
+    setSemanas(obtenerSemanasIniciales(plan));
+    setCambiosPendientes(false);
+    setEstadoAutoguardado('INACTIVO');
   };
 
   const iniciarNuevaPlanificacion = () => {
@@ -393,6 +488,9 @@ export function PantallaPlanificacion({
         materias[0]?.id ?? MATERIAS_DEMO[0].id,
       ),
     );
+    setSemanas([crearSemanaErcaVacia(1, 'nueva')]);
+    setCambiosPendientes(false);
+    setEstadoAutoguardado('INACTIVO');
   };
 
   const actualizarCampo = <K extends keyof ValoresFormularioPlanificacionParte1>(
@@ -400,30 +498,24 @@ export function PantallaPlanificacion({
     valor: ValoresFormularioPlanificacionParte1[K],
   ) => {
     setFormulario((previo) => ({ ...previo, [clave]: valor }));
+    if (!soloLectura) {
+      setCambiosPendientes(true);
+      setEstadoAutoguardado('PENDIENTE');
+    }
   };
 
-  const manejarGuardar = async (evento: FormEvent) => {
-    evento.preventDefault();
-    setMensajeExito(null);
-    setMensajeError(null);
-
-    if (soloLectura) {
-      setMensajeError(
-        'Una planificación en revisión o aprobada no se puede editar directamente.',
-      );
-      return;
+  const manejarCambioSemanas = (nuevasSemanas: SemanaPlanificacion[]) => {
+    setSemanas(nuevasSemanas);
+    if (!soloLectura) {
+      setCambiosPendientes(true);
+      setEstadoAutoguardado('PENDIENTE');
     }
+  };
 
-    const errorValidacion = validarFormularioPlanificacionParte1(formulario);
-    if (errorValidacion) {
-      setMensajeError(errorValidacion);
-      return;
-    }
-
+  const construirDatosInformativos = useCallback((): DatosInformativosPlanificacion => {
     const cursoObj = cursos.find((c) => c.id === formulario.cursoId);
     const materiaObj = materias.find((m) => m.id === formulario.materiaId);
-    const asignacionId = `${formulario.cursoId}-${formulario.materiaId}`;
-    const datosInformativos = {
+    return {
       cursoId: formulario.cursoId,
       materiaId: formulario.materiaId,
       cursoNombre: cursoObj
@@ -439,6 +531,123 @@ export function PantallaPlanificacion({
       estandarAprendizaje: formulario.estandarAprendizaje.trim(),
       adaptacionesDua: formulario.adaptacionesDua.trim(),
     };
+  }, [cursos, formulario, materias, nombreDocente]);
+
+  const ejecutarAutoguardado = useCallback(async () => {
+    if (
+      soloLectura ||
+      !cambiosPendientes ||
+      guardando ||
+      !planSeleccionado ||
+      validarFormularioPlanificacionParte1(formulario) !== null ||
+      validarSemanasErca(semanas) !== null
+    ) {
+      return;
+    }
+
+    setEstadoAutoguardado('GUARDANDO');
+    const datosInformativos = construirDatosInformativos();
+
+    try {
+      if (modoDemo) {
+        const actualizada: Planificacion = {
+          ...planSeleccionado,
+          unidad: Number(formulario.unidad),
+          titulo: formulario.titulo.trim(),
+          datosInformativos,
+          semanas,
+          version: planSeleccionado.version + 1,
+        };
+        if (!montadoRef.current) {
+          return;
+        }
+        setPlanificaciones((prev) =>
+          prev.map((p) => (p.id === planSeleccionado.id ? actualizada : p)),
+        );
+      } else {
+        const respuesta = await servicioPlanificaciones.actualizarPlanificacion(
+          planSeleccionado.id,
+          {
+            titulo: formulario.titulo.trim(),
+            datosInformativos,
+            semanas,
+            version: planSeleccionado.version,
+          },
+        );
+        if (!montadoRef.current) {
+          return;
+        }
+        setPlanificaciones((prev) =>
+          prev.map((p) => (p.id === planSeleccionado.id ? respuesta : p)),
+        );
+      }
+
+      setCambiosPendientes(false);
+      setEstadoAutoguardado('GUARDADO');
+      setHoraAutoguardado(
+        new Date().toLocaleTimeString('es-EC', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+      );
+    } catch {
+      if (montadoRef.current) {
+        setEstadoAutoguardado('ERROR');
+      }
+    }
+  }, [
+    cambiosPendientes,
+    construirDatosInformativos,
+    formulario,
+    guardando,
+    modoDemo,
+    planSeleccionado,
+    semanas,
+    servicioPlanificaciones,
+    soloLectura,
+  ]);
+
+  useEffect(() => {
+    if (!cambiosPendientes || soloLectura || !planSeleccionado) {
+      return undefined;
+    }
+    const temporizador = setTimeout(() => {
+      ejecutarAutoguardado().catch(() => undefined);
+    }, intervaloAutoguardadoMs);
+    return () => {
+      clearTimeout(temporizador);
+    };
+  }, [
+    cambiosPendientes,
+    ejecutarAutoguardado,
+    intervaloAutoguardadoMs,
+    planSeleccionado,
+    soloLectura,
+  ]);
+
+  const manejarGuardar = async (evento: FormEvent) => {
+    evento.preventDefault();
+    setMensajeExito(null);
+    setMensajeError(null);
+
+    if (soloLectura) {
+      setMensajeError(
+        'Una planificación en revisión o aprobada no se puede editar directamente.',
+      );
+      return;
+    }
+
+    const errorValidacion =
+      validarFormularioPlanificacionParte1(formulario) ??
+      validarSemanasErca(semanas);
+    if (errorValidacion) {
+      setMensajeError(errorValidacion);
+      return;
+    }
+
+    const asignacionId = `${formulario.cursoId}-${formulario.materiaId}`;
+    const datosInformativos = construirDatosInformativos();
 
     setGuardando(true);
     try {
@@ -449,6 +658,7 @@ export function PantallaPlanificacion({
               unidad: Number(formulario.unidad),
               titulo: formulario.titulo.trim(),
               datosInformativos,
+              semanas,
               version: planSeleccionado.version + 1,
             }
           : {
@@ -458,6 +668,7 @@ export function PantallaPlanificacion({
               titulo: formulario.titulo.trim(),
               estado: 'BORRADOR',
               datosInformativos,
+              semanas,
               version: 1,
             };
 
@@ -469,6 +680,8 @@ export function PantallaPlanificacion({
             : [nuevaOActualizada, ...prev],
         );
         setPlanSeleccionadoId(nuevaOActualizada.id);
+        setCambiosPendientes(false);
+        setEstadoAutoguardado('GUARDADO');
         setMensajeExito(
           planSeleccionado
             ? 'Borrador de planificación actualizado en vista local.'
@@ -483,7 +696,7 @@ export function PantallaPlanificacion({
             {
               titulo: formulario.titulo.trim(),
               datosInformativos,
-              semanas: planSeleccionado.semanas,
+              semanas,
               version: planSeleccionado.version,
             },
           )
@@ -500,6 +713,11 @@ export function PantallaPlanificacion({
           : [resultado, ...prev],
       );
       setPlanSeleccionadoId(resultado.id);
+      if (resultado.semanas && resultado.semanas.length > 0) {
+        setSemanas(resultado.semanas);
+      }
+      setCambiosPendientes(false);
+      setEstadoAutoguardado('GUARDADO');
       setMensajeExito(
         planSeleccionado
           ? `Planificación "${resultado.titulo}" actualizada correctamente.`
@@ -655,14 +873,34 @@ export function PantallaPlanificacion({
                 Docente responsable: <strong>{nombreDocente}</strong>
               </p>
             </div>
-            {planSeleccionado && (
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-semibold border ${METADATOS_ESTADO[planSeleccionado.estado].claseBadge}`}
-              >
-                Estado: {METADATOS_ESTADO[planSeleccionado.estado].etiqueta} · v
-                {planSeleccionado.version}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {estadoAutoguardado !== 'INACTIVO' && (
+                <span
+                  data-testid="estado-autoguardado-plan"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
+                    estadoAutoguardado === 'ERROR'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : estadoAutoguardado === 'GUARDADO'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-surface text-slate-600 border-slate-200'
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  {textoEstadoAutoguardado(
+                    estadoAutoguardado,
+                    horaAutoguardado,
+                  )}
+                </span>
+              )}
+              {planSeleccionado && (
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border ${METADATOS_ESTADO[planSeleccionado.estado].claseBadge}`}
+                >
+                  Estado: {METADATOS_ESTADO[planSeleccionado.estado].etiqueta} · v
+                  {planSeleccionado.version}
+                </span>
+              )}
+            </div>
           </div>
 
           {soloLectura && (
@@ -883,6 +1121,13 @@ export function PantallaPlanificacion({
               />
             </label>
           </fieldset>
+
+          <TablaSemanasErca
+            semanas={semanas}
+            planificacionId={planSeleccionado?.id ?? 'nueva'}
+            soloLectura={soloLectura}
+            alCambiarSemanas={manejarCambioSemanas}
+          />
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100">
             <button

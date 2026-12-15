@@ -212,4 +212,75 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       );
     });
   });
+
+  it('muestra tabla semanal ERCA y ejecuta autoguardado de borrador tras editar actividades', async () => {
+    const actualizarMock = vi.fn().mockResolvedValue({
+      ...PLAN_BORRADOR,
+      version: 2,
+      semanas: [
+        {
+          id: 'sem-1',
+          planificacionId: 'plan-1',
+          numero: 1,
+          inicio: '2026-09-07',
+          fin: '2026-09-11',
+          contenido: {
+            destrezas: 'M.4.1.10',
+            experiencia: 'Juego de balanzas',
+            reflexion: '',
+            conceptualizacion: '',
+            aplicacion: '',
+            recursos: '',
+            indicadoresEvaluacion: '',
+          },
+          version: 1,
+        },
+      ],
+    });
+
+    render(
+      <PantallaPlanificacion
+        intervaloAutoguardadoMs={60}
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi.fn().mockResolvedValue([PLAN_BORRADOR]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: actualizarMock,
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('tabla-semanas-erca')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByTestId('textarea-semana-1-experiencia'), {
+      target: { value: 'Juego de balanzas' },
+    });
+
+    expect(
+      screen.getByTestId('estado-autoguardado-plan'),
+    ).toHaveTextContent(/Cambios sin guardar/i);
+
+    await waitFor(() => {
+      expect(actualizarMock).toHaveBeenCalledWith(
+        'plan-1',
+        expect.objectContaining({
+          semanas: expect.arrayContaining([
+            expect.objectContaining({
+              contenido: expect.objectContaining({
+                experiencia: 'Juego de balanzas',
+              }),
+            }),
+          ]),
+        }),
+      );
+      expect(
+        screen.getByTestId('estado-autoguardado-plan'),
+      ).toHaveTextContent(/Borrador guardado automáticamente/i);
+    });
+  });
 });

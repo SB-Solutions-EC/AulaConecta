@@ -27,6 +27,7 @@ import {
   servicioPlanificacionesApi,
   type DatosInformativosPlanificacion,
   type EstadoPlanificacion,
+  type EventoHistorialPlanificacion,
   type ObservacionPlanificacion,
   type Planificacion,
   type SemanaPlanificacion,
@@ -40,6 +41,7 @@ import {
   FlujoEstadosPlanificacion,
   validarListaParaRevision,
 } from './FlujoEstadosPlanificacion';
+import { PanelHistorialPlanificacion } from './PanelHistorialPlanificacion';
 import {
   TablaSemanasErca,
   crearSemanaErcaVacia,
@@ -80,7 +82,9 @@ export interface PropiedadesPantallaPlanificacion {
     Partial<
       Pick<
         ServicioPlanificacionesApi,
-        'cambiarEstadoPlanificacion' | 'crearObservacionPlanificacion'
+        | 'cambiarEstadoPlanificacion'
+        | 'crearObservacionPlanificacion'
+        | 'listarHistorialPlanificacion'
       >
     >;
   servicioAcademico?: Pick<
@@ -403,6 +407,10 @@ export function PantallaPlanificacion({
     useState<EstadoAutoguardado>('INACTIVO');
   const [horaAutoguardado, setHoraAutoguardado] = useState<string | null>(null);
   const [campoEnfocado, setCampoEnfocado] = useState<string | null>(null);
+  const [eventosHistorial, setEventosHistorial] = useState<
+    EventoHistorialPlanificacion[]
+  >([]);
+  const [cargandoHistorial, setCargandoHistorial] = useState<boolean>(false);
   const montadoRef = useRef<boolean>(true);
 
   const [guardando, setGuardando] = useState<boolean>(false);
@@ -882,6 +890,76 @@ export function PantallaPlanificacion({
     }
   };
 
+  const cargarHistorialPlanificacion = useCallback(
+    async (planId: string) => {
+      if (omitirCargaRemota || !servicioPlanificaciones.listarHistorialPlanificacion) {
+        setEventosHistorial([
+          {
+            id: `ev-demo-${planId}`,
+            entidad: 'PLANIFICACION',
+            entidadId: planId,
+            accion: 'CREATE',
+            valorAnterior: null,
+            valorNuevo: { estado: 'BORRADOR', version: 1 },
+            usuarioId: nombreDocente,
+            ocurridoEn: '2026-12-10T09:00:00Z',
+          },
+        ]);
+        return;
+      }
+
+      setCargandoHistorial(true);
+      try {
+        const lista =
+          await servicioPlanificaciones.listarHistorialPlanificacion(planId);
+        if (montadoRef.current && Array.isArray(lista)) {
+          setEventosHistorial(lista);
+        }
+      } catch {
+        if (montadoRef.current) {
+          setEventosHistorial([]);
+        }
+      } finally {
+        if (montadoRef.current) {
+          setCargandoHistorial(false);
+        }
+      }
+    },
+    [nombreDocente, omitirCargaRemota, servicioPlanificaciones],
+  );
+
+  useEffect(() => {
+    if (!planSeleccionadoId) {
+      setEventosHistorial([]);
+      return;
+    }
+    cargarHistorialPlanificacion(planSeleccionadoId).catch(() => undefined);
+  }, [cargarHistorialPlanificacion, planSeleccionadoId]);
+
+  const manejarAlternarResolucionObservacion = (observacionId: string) => {
+    if (!planSeleccionado) {
+      return;
+    }
+    const obsObjetivo = (planSeleccionado.observaciones ?? []).find(
+      (o) => o.id === observacionId,
+    );
+    setPlanificaciones((prev) =>
+      prev.map((p) =>
+        p.id === planSeleccionado.id
+          ? {
+              ...p,
+              observaciones: (p.observaciones ?? []).map((o) =>
+                o.id === observacionId ? { ...o, resuelta: !o.resuelta } : o,
+              ),
+            }
+          : p,
+      ),
+    );
+    if (obsObjetivo && !obsObjetivo.resuelta && campoEnfocado === obsObjetivo.campo) {
+      setCampoEnfocado(null);
+    }
+  };
+
   const camposObservados = useMemo(
     () =>
       extraerCamposConObservacionesPendientes(
@@ -972,6 +1050,7 @@ export function PantallaPlanificacion({
         alSeleccionarPlan={seleccionarPlan}
         alEnfocarCampo={setCampoEnfocado}
         alCrearObservacion={manejarCrearObservacion}
+        alAlternarResolucionObservacion={manejarAlternarResolucionObservacion}
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -1359,6 +1438,19 @@ export function PantallaPlanificacion({
           </div>
         </form>
       </div>
+
+      {planSeleccionado && (
+        <PanelHistorialPlanificacion
+          versionActual={planSeleccionado.version}
+          eventos={eventosHistorial}
+          cargando={cargandoHistorial}
+          alActualizar={() => {
+            cargarHistorialPlanificacion(planSeleccionado.id).catch(
+              () => undefined,
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

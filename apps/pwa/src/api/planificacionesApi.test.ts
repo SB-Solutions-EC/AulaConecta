@@ -92,5 +92,10 @@ describe('ServicioPlanificacionesApi (RF-09)', () => {
         texto: 'Detallar fórmula del discriminante.',
       },
     );
+
+    await api.listarHistorialPlanificacion('plan-1');
+    expect(getMock).toHaveBeenCalledWith(
+      '/api/academico/auditoria?entidad=PLANIFICACION&entidadId=plan-1',
+    );
   });
 });

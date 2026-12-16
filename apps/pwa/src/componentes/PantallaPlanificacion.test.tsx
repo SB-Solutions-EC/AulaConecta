@@ -508,4 +508,94 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('muestra historial inalterable de cambios y permite resolver observaciones resaltadas', async () => {
+    const planObservado: Planificacion = {
+      ...PLAN_BORRADOR,
+      estado: 'CON_OBSERVACIONES',
+      version: 3,
+      observaciones: [
+        {
+          id: 'obs-10',
+          planificacionId: 'plan-1',
+          autorUsuarioId: 'admin-1',
+          campo: 'objetivoAprendizaje',
+          texto: 'Incluir criterio medible.',
+          resuelta: false,
+          version: 1,
+        },
+      ],
+    };
+
+    const listarHistorialMock = vi.fn().mockResolvedValue([
+      {
+        id: 'aud-1',
+        entidad: 'PLANIFICACION',
+        entidadId: 'plan-1',
+        accion: 'APROBACION',
+        valorAnterior: { estado: 'EN_REVISION', version: 1 },
+        valorNuevo: { estado: 'APROBADA', version: 2 },
+        usuarioId: 'vicerrector.perez',
+        ocurridoEn: '2026-12-14T15:00:00Z',
+      },
+      {
+        id: 'aud-2',
+        entidad: 'PLANIFICACION',
+        entidadId: 'plan-1',
+        accion: 'CAMBIO_APROBADA',
+        valorAnterior: {
+          estado: 'APROBADA',
+          version: 2,
+          documento: { titulo: 'Ecuaciones v2' },
+        },
+        valorNuevo: {
+          estado: 'APROBADA',
+          version: 3,
+          documento: { titulo: 'Ecuaciones de primer grado' },
+        },
+        usuarioId: 'hugo.arias',
+        ocurridoEn: '2026-12-15T10:30:00Z',
+      },
+    ]);
+
+    render(
+      <PantallaPlanificacion
+        rolActivo="DOCENTE"
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi.fn().mockResolvedValue([planObservado]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: vi.fn(),
+          listarHistorialPlanificacion: listarHistorialMock,
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('panel-historial-planificacion'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByTestId('lista-eventos-historial-plan'),
+      ).toHaveTextContent('Aprobación oficial');
+    });
+
+    expect(
+      screen.getByTestId('badge-observado-objetivoAprendizaje'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('resumen-observaciones-pendientes'),
+    ).toHaveTextContent('1 pendientes · 0 resueltas');
+
+    fireEvent.click(screen.getByTestId('btn-resolver-observacion-obs-10'));
+    expect(
+      screen.queryByTestId('badge-observado-objetivoAprendizaje'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId('resumen-observaciones-pendientes'),
+    ).toHaveTextContent('0 pendientes · 1 resueltas');
+  });
 });

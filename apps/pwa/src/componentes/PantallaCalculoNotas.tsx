@@ -11,9 +11,10 @@ import {
   CAMPOS_BLOQUE_2,
   calcularCalificacionInmediata,
   calcularResumenEstandares,
-  normalizarNotaEntrada,
   type EstandarLogro,
 } from '@aulaconecta/calculo-notas';
+// Lectura estricta: rechaza 1e1, 0x8 o 7.555, que Number() aceptaba
+import { leerNota as normalizarNotaEntrada } from '../utilidades/notas';
 
 export interface FilaEstudianteNotas {
   id: string;

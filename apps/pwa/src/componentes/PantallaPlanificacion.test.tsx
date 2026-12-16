@@ -598,4 +598,87 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       screen.getByTestId('resumen-observaciones-pendientes'),
     ).toHaveTextContent('0 pendientes · 1 resueltas');
   });
+
+  it('verifica criterios oficiales y exporta a Word y PDF cuando la planificación está APROBADA', async () => {
+    vi.stubGlobal('URL', {
+      createObjectURL: vi.fn().mockReturnValue('blob:mock-doc'),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+      () => undefined,
+    );
+
+    const planLista: Planificacion = {
+      ...PLAN_APROBADA,
+      semanas: [
+        {
+          id: 'sem-1',
+          planificacionId: 'plan-2',
+          numero: 1,
+          inicio: '2026-10-19',
+          fin: '2026-10-23',
+          contenido: {
+            destrezas: 'M.4.1.12',
+            experiencia: 'Situación problema',
+            reflexion: 'Preguntas guía',
+            conceptualizacion: 'Definición formal',
+            aplicacion: 'Ejercicios de práctica',
+            recursos: 'Texto y pizarra',
+            indicadoresEvaluacion: 'Aplica funciones lineales',
+          },
+          version: 1,
+        },
+      ],
+    };
+
+    const exportarMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        blob: new Blob(['PK'], { type: 'application/octet-stream' }),
+        nombreArchivo: 'plan-unidad2.docx',
+        formato: 'docx',
+      })
+      .mockResolvedValueOnce({
+        blob: new Blob(['%PDF'], { type: 'application/pdf' }),
+        nombreArchivo: 'plan-unidad2.pdf',
+        formato: 'pdf',
+      });
+
+    render(
+      <PantallaPlanificacion
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi.fn().mockResolvedValue([planLista]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: vi.fn(),
+          exportarPlanificacion: exportarMock,
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('verificacion-formato-oficial'),
+      ).toHaveTextContent('5/5 criterios cumplidos');
+    });
+
+    fireEvent.click(screen.getByTestId('btn-exportar-plan-docx'));
+    await waitFor(() => {
+      expect(exportarMock).toHaveBeenCalledWith('plan-2', 'docx');
+      expect(screen.getByTestId('exito-planificacion')).toHaveTextContent(
+        'plan-unidad2.docx',
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('btn-exportar-plan-pdf'));
+    await waitFor(() => {
+      expect(exportarMock).toHaveBeenCalledWith('plan-2', 'pdf');
+      expect(screen.getByTestId('exito-planificacion')).toHaveTextContent(
+        'plan-unidad2.pdf',
+      );
+    });
+  });
 });

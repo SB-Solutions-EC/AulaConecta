@@ -27,14 +27,16 @@ import {
   type RegistroCalificacion,
   type SolicitudGuardarCalificacion,
 } from '../api/calificacionesApi';
+import { ErrorHttpApi } from '../api/clienteHttp';
 import {
   CAMPOS_BLOQUE_1,
   CAMPOS_BLOQUE_2,
   calcularCalificacionInmediata,
   calcularResumenEstandares,
-  normalizarNotaEntrada,
   type EstandarLogro,
 } from '@aulaconecta/calculo-notas';
+// Lectura estricta: rechaza 1e1, 0x8 o 7.555, que Number() aceptaba
+import { leerNota as normalizarNotaEntrada } from '../utilidades/notas';
 import { ModalHistorialNota } from './ModalHistorialNota';
 
 export interface FilaLibreta {
@@ -381,8 +383,12 @@ export function PantallaLibretaCalificaciones({
       } else {
         setModoDemo(true);
       }
-    } catch {
+    } catch (error) {
       setModoDemo(true);
+      // Si el servidor explicó el motivo (p. ej. no tienes esa materia), se muestra en vez de callarlo
+      if (error instanceof ErrorHttpApi) {
+        setMensajeError(error.message);
+      }
     } finally {
       setCargando(false);
     }
@@ -533,7 +539,7 @@ export function PantallaLibretaCalificaciones({
     }
     if (hayErroresValidacion) {
       setMensajeError(
-        'Corrige las notas fuera de rango (0.00 a 10.00) antes de guardar la libreta.',
+        'Hay notas mal escritas (en rojo). Usa números de 0 a 10 con hasta dos decimales, por ejemplo 8,5.',
       );
       return;
     }
@@ -560,8 +566,7 @@ export function PantallaLibretaCalificaciones({
       version: fila.version,
     }));
 
-    try {
-      const actualizados = await servicioCalificacionesApi.guardarLote(solicitudes);
+    const aplicarGuardados = (actualizados: ReadonlyArray<RegistroCalificacion>, todoGuardado: boolean) => {
       const mapaActualizados = new Map(
         actualizados.map((reg) => [reg.matriculaId, reg]),
       );
@@ -571,15 +576,25 @@ export function PantallaLibretaCalificaciones({
           if (remoto) {
             return mapearRegistroAFila(remoto);
           }
-          return fila.modificada ? { ...fila, modificada: false } : fila;
+          // Las que fallaron siguen marcadas como pendientes para que el docente las corrija
+          return fila.modificada && todoGuardado ? { ...fila, modificada: false } : fila;
         }),
       );
+    };
+
+    try {
+      const actualizados = await servicioCalificacionesApi.guardarLote(solicitudes);
+      aplicarGuardados(actualizados, true);
       setMensajeExito(
         `Libreta guardada correctamente (${filasAGuardar.length} ${filasAGuardar.length === 1 ? 'estudiante actualizado' : 'estudiantes actualizados'}).`,
       );
-    } catch {
+    } catch (error) {
+      const parciales = (error as { guardados?: RegistroCalificacion[] }).guardados ?? [];
+      aplicarGuardados(parciales, false);
       setMensajeError(
-        'No se pudo sincronizar con el servidor académico. Verifica tu conexión e intenta nuevamente.',
+        error instanceof ErrorHttpApi
+          ? error.message
+          : 'No se pudo sincronizar con el servidor académico. Verifica tu conexión e intenta nuevamente.',
       );
     } finally {
       setGuardando(false);

@@ -40,6 +40,8 @@ export interface RepresentadoOpcion {
 }
 
 export interface PropiedadesPantallaTableroEstudiante {
+  /** 'tablero': promedio, alertas y actividades; 'horario': solo el horario semanal (RF-37, sección aparte). */
+  seccion?: 'tablero' | 'horario';
   rolActivo?: CodigoRol;
   tableroInicial?: TableroEstudiante;
   representadosIniciales?: ReadonlyArray<RepresentadoOpcion>;
@@ -283,6 +285,7 @@ export function PantallaTableroEstudiante({
   representadosIniciales = REPRESENTADOS_DEMO,
   omitirCargaRemota = false,
   servicioTablero = servicioTableroEstudianteApi,
+  seccion = 'tablero',
 }: Readonly<PropiedadesPantallaTableroEstudiante> = {}) {
   const [trimestreFiltro, setTrimestreFiltro] = useState<0 | 1 | 2 | 3>(0);
   const [representadoId, setRepresentadoId] = useState<string>(
@@ -366,11 +369,87 @@ export function PantallaTableroEstudiante({
       data-testid="pantalla-tablero-estudiante"
       className="space-y-6 motion-reduce:transition-none"
     >
+      {seccion === 'horario' ? (
+        <>      {/* Horario semanal (RF-37) */}
+        <section className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-4">
+          <div className="flex items-center gap-2">
+            <Clock className="w-5 h-5 text-accent-dark" aria-hidden="true" />
+            <div>
+              <h3 className="font-display text-lg font-bold text-primary">
+                Horario semanal de clases
+              </h3>
+              <p className="text-xs text-slate-500">
+                De lunes a viernes, por hora de clase.
+              </p>
+            </div>
+          </div>
+  
+          <div className="overflow-x-auto">
+            <table
+              data-testid="horario-semanal-estudiante"
+              className="w-full min-w-[600px] text-left border-collapse text-xs sm:text-sm"
+            >
+              <thead>
+                <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                  <th className="py-2.5 pr-3">Bloque</th>
+                  {DIAS_SEMANA.map((dia) => (
+                    <th key={dia.numero} className="py-2.5 px-2">
+                      {dia.nombre}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {FRANJAS_HORARIAS.map((franja) => (
+                  <tr key={franja.codigo}>
+                    <td className="py-3 pr-3 align-top">
+                      <span className="block font-bold text-primary">
+                        {franja.etiqueta}
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        {franja.rango}
+                      </span>
+                    </td>
+                    {DIAS_SEMANA.map((dia) => {
+                      const bloque = matrizHorario[franja.codigo][dia.numero];
+                      return (
+                        <td key={dia.numero} className="py-2.5 px-2 align-top">
+                          {bloque ? (
+                            <div className="rounded-xl bg-accent-light/60 border border-amber-200 p-2 space-y-0.5">
+                              <span className="block font-semibold text-primary text-xs">
+                                {bloque.materia || 'Asignatura'}
+                              </span>
+                              {bloque.docente && (
+                                <span className="block text-[11px] text-slate-600">
+                                  {bloque.docente}
+                                </span>
+                              )}
+                              {bloque.aula && (
+                                <span className="block text-[11px] font-medium text-accent-dark">
+                                  {bloque.aula}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-300">—</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        </>
+      ) : (
+        <>
       {/* Cabecera y controles */}
       <section className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-accent-light text-accent-dark">
-            RF-28 · RF-37 · Seguimiento estudiantil
+            Seguimiento estudiantil
           </span>
           <h2 className="font-display text-2xl font-bold text-primary">
             Tablero y horario del estudiante
@@ -459,9 +538,7 @@ export function PantallaTableroEstudiante({
         >
           <Info className="w-4 h-4 text-accent-dark shrink-0" aria-hidden="true" />
           <span>
-            Mostrando tablero de demostración mientras{' '}
-            <code className="font-mono">ms-academico</code> no está conectado en
-            esta vista.
+            Datos de ejemplo: tu tablero real aparecerá cuando el servidor lo publique.
           </span>
         </div>
       )}
@@ -704,79 +781,8 @@ export function PantallaTableroEstudiante({
           )}
         </section>
       </div>
-
-      {/* Horario semanal (RF-37) */}
-      <section className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-4">
-        <div className="flex items-center gap-2">
-          <Clock className="w-5 h-5 text-accent-dark" aria-hidden="true" />
-          <div>
-            <h3 className="font-display text-lg font-bold text-primary">
-              Horario semanal de clases
-            </h3>
-            <p className="text-xs text-slate-500">
-              Distribución de lunes a viernes por bloques horarios (`h1` – `h5`).
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table
-            data-testid="horario-semanal-estudiante"
-            className="w-full min-w-[600px] text-left border-collapse text-xs sm:text-sm"
-          >
-            <thead>
-              <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-                <th className="py-2.5 pr-3">Bloque</th>
-                {DIAS_SEMANA.map((dia) => (
-                  <th key={dia.numero} className="py-2.5 px-2">
-                    {dia.nombre}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {FRANJAS_HORARIAS.map((franja) => (
-                <tr key={franja.codigo}>
-                  <td className="py-3 pr-3 align-top">
-                    <span className="block font-bold text-primary">
-                      {franja.etiqueta}
-                    </span>
-                    <span className="text-[11px] text-slate-500">
-                      {franja.rango}
-                    </span>
-                  </td>
-                  {DIAS_SEMANA.map((dia) => {
-                    const bloque = matrizHorario[franja.codigo][dia.numero];
-                    return (
-                      <td key={dia.numero} className="py-2.5 px-2 align-top">
-                        {bloque ? (
-                          <div className="rounded-xl bg-accent-light/60 border border-amber-200 p-2 space-y-0.5">
-                            <span className="block font-semibold text-primary text-xs">
-                              {bloque.materia || 'Asignatura'}
-                            </span>
-                            {bloque.docente && (
-                              <span className="block text-[11px] text-slate-600">
-                                {bloque.docente}
-                              </span>
-                            )}
-                            {bloque.aula && (
-                              <span className="block text-[11px] font-medium text-accent-dark">
-                                {bloque.aula}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-slate-300">—</span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+        </>
+      )}
     </div>
   );
 }

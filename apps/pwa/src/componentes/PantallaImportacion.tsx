@@ -318,7 +318,7 @@ export function PantallaImportacion({
       <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <span className="inline-block text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full mb-2">
-            Importación de nóminas · RF-04
+            Importación de nóminas
           </span>
           <h2 className="text-2xl font-bold text-slate-900">
             Importación de Nóminas desde Excel (.xlsx)

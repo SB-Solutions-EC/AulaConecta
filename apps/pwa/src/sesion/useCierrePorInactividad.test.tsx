@@ -125,45 +125,44 @@ describe('Sesión, cierre por inactividad y menú según el rol (T1106-C)', () =
     expect(alExpirar).toHaveBeenCalledTimes(1);
   });
 
-  it('cierra la sesión desde el botón de cabecera o por inactividad en App y adapta el menú a los roles de la cuenta al iniciar sesión', async () => {
-    render(<App tiempoInactividadMs={60} />);
+  it('inicia sesión, adapta el menú a los roles de la cuenta y al cerrar sesión (manual o por inactividad) no deja datos del usuario', async () => {
+    render(<App tiempoInactividadMs={60_000} />);
 
-    await waitFor(() => {
-      expect(screen.getAllByText('UP')).toHaveLength(3);
-    });
+    // Sin sesión: solo la pantalla de inicio de sesión, sin usuario de ejemplo ni menú
+    expect(screen.getByTestId('pantalla-inicio-sesion')).toBeInTheDocument();
+    expect(screen.queryByTestId('usuario-sesion-activa')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('menu-lateral-rol')).not.toBeInTheDocument();
 
-    // Esperar a que el temporizador corto de inactividad (60 ms) cierre la sesión automáticamente
-    await waitFor(() => {
-      expect(screen.getByTestId('aviso-cierre-sesion')).toHaveTextContent(
-        /Sesión cerrada por inactividad/i,
-      );
-    });
-
-    // Iniciar sesión nuevamente con una cuenta que tiene únicamente ['DOCENTE', 'REPRESENTANTE']
-    fireEvent.change(screen.getByLabelText(/Contraseña o clave temporal/i), {
-      target: { value: 'aaaaaaaa' },
-    });
+    fireEvent.change(screen.getByLabelText(/^Usuario$/i), { target: { value: 'hugo.arias' } });
+    fireEvent.change(screen.getByLabelText(/^Contraseña$/i), { target: { value: 'aaaaaaaa' } });
     fireEvent.click(screen.getByTestId('boton-enviar-login'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('usuario-sesion-activa')).toHaveTextContent(
-        'hugo.arias',
-      );
+      expect(screen.getByTestId('usuario-sesion-activa')).toHaveTextContent('Hugo Arias');
     });
 
-    // Verifica que solo se muestran los 2 roles asignados a hugo.arias y el menú de Docente (10 módulos)
-    expect(screen.getByTestId('resumen-roles-asignados')).toHaveTextContent(
-      'Roles en sesión: 2',
-    );
-    expect(screen.getByTestId('contador-modulos-rol')).toHaveTextContent(
-      '10 módulos',
-    );
+    // Solo los 2 roles de la cuenta, y el menú del primero (Docente)
+    const selector = screen.getByTestId('selector-rol') as HTMLSelectElement;
+    expect(Array.from(selector.options).map((o) => o.value)).toEqual(['DOCENTE', 'REPRESENTANTE']);
+    expect(screen.getByTestId('nav-item-calificaciones-asistencia')).toBeInTheDocument();
+    expect(screen.queryByTestId('nav-item-configuracion-academica')).not.toBeInTheDocument();
 
-    // Cierre manual de sesión desde el botón de la barra superior
+    // Cierre manual: vuelve al inicio de sesión sin el nombre del usuario en pantalla
     fireEvent.click(screen.getByTestId('boton-cerrar-sesion'));
-    expect(screen.getByTestId('aviso-cierre-sesion')).toHaveTextContent(
-      /Sesión finalizada correctamente/i,
-    );
+    expect(screen.getByTestId('aviso-cierre-sesion')).toHaveTextContent(/Cerraste sesión/i);
+    expect(screen.queryByTestId('usuario-sesion-activa')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hugo Arias/)).not.toBeInTheDocument();
+  });
+
+  it('cierra la sesión de App por inactividad', async () => {
+    render(<App tiempoInactividadMs={60} />);
+    fireEvent.change(screen.getByLabelText(/^Usuario$/i), { target: { value: 'hugo.arias' } });
+    fireEvent.change(screen.getByLabelText(/^Contraseña$/i), { target: { value: 'aaaaaaaa' } });
+    fireEvent.click(screen.getByTestId('boton-enviar-login'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('aviso-cierre-sesion')).toHaveTextContent(/por inactividad/i);
+    });
+    expect(screen.queryByTestId('usuario-sesion-activa')).not.toBeInTheDocument();
   });
 });
-

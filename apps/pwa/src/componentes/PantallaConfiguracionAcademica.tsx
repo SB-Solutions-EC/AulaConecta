@@ -118,7 +118,7 @@ export function PantallaConfiguracionAcademica({
       setMensajeError(
         extraerMensajeError(
           error,
-          'No se pudo cargar la configuración académica desde ms-academico.',
+          'No se pudo cargar la configuración académica. Revisa tu conexión e inténtalo de nuevo.',
         ),
       );
     } finally {
@@ -328,7 +328,7 @@ export function PantallaConfiguracionAcademica({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-accent-light text-accent-dark">
-              RF-06 y RF-07
+              Año lectivo
             </span>
             <h2 className="font-display text-2xl font-bold text-primary mt-2">
               Configuración académica
@@ -698,7 +698,7 @@ export function PantallaConfiguracionAcademica({
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-5">
           <h3 className="font-display text-lg font-bold text-primary flex items-center gap-2">
             <Layers className="w-5 h-5 text-accent" aria-hidden="true" />
-            Cursos y paralelos (RF-06)
+            Cursos y paralelos
           </h3>
 
           <form
@@ -785,7 +785,7 @@ export function PantallaConfiguracionAcademica({
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-5">
           <h3 className="font-display text-lg font-bold text-primary flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-accent" aria-hidden="true" />
-            Catálogo de materias (RF-07)
+            Catálogo de materias
           </h3>
 
           <form

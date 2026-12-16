@@ -597,7 +597,7 @@ export function PantallaImportadorCalificaciones({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-accent-light text-accent-dark">
-              RF-26 · RF-27 · Carga y exportación segura en Excel (.xlsx)
+              Excel (.xlsx)
             </span>
             <h2 className="font-display text-2xl font-bold text-primary">
               Importador de calificaciones con vista previa

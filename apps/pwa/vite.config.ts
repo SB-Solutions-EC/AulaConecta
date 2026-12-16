@@ -16,6 +16,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // En desarrollo, /api va al gateway del stack local (infra/docker-compose.yml). Su certificado es autofirmado.
+    proxy: {
+      '/api': { target: process.env.AULACONECTA_GATEWAY ?? 'https://localhost', changeOrigin: true, secure: false },
+    },
     fs: {
       // El servidor de desarrollo también sirve el paquete, que está fuera de apps/pwa
       allow: [searchForWorkspaceRoot(process.cwd()), paqueteCalculo],

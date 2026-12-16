@@ -4,12 +4,9 @@ import {
   Award,
   BookOpen,
   Calendar,
-  CheckCircle2,
   ClipboardCheck,
-  Clock,
   Eye,
   MessageSquareText,
-  Send,
   X,
 } from 'lucide-react';
 import type { Materia } from '../api/academicoConfigApi';
@@ -49,7 +46,8 @@ export interface PropiedadesVistaTareasEstudiante {
   alCambiarFiltroTipo: (tipo: 'TODAS' | TipoActividadAcademica) => void;
   alCambiarFiltroEstado: (estado: 'TODAS' | EstadoEntregaTarea) => void;
   alCambiarFiltroMateria: (materiaId: 'TODAS' | string) => void;
-  alAbrirEntrega: (tarea: TareaAcademica, entrega?: EntregaTarea) => void;
+  /** Ya no se usa: el estudiante solo consulta (RF-20 y alcance del SRS). Se conserva por compatibilidad. */
+  alAbrirEntrega?: (tarea: TareaAcademica, entrega?: EntregaTarea) => void;
 }
 
 const ETIQUETAS_TIPO: Record<TipoActividadAcademica, string> = {
@@ -152,7 +150,6 @@ export function VistaTareasEstudiante({
   alCambiarFiltroTipo,
   alCambiarFiltroEstado,
   alCambiarFiltroMateria,
-  alAbrirEntrega,
 }: Readonly<PropiedadesVistaTareasEstudiante>) {
   const [tareaDetalleId, setTareaDetalleId] = useState<string | null>(null);
 
@@ -203,7 +200,7 @@ export function VistaTareasEstudiante({
   return (
     <div data-testid="vista-tareas-estudiante" className="space-y-5">
       {/* Tarjetas de resumen del estudiante (RF-20) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <button
           type="button"
           onClick={() => alternarFiltroEstado('PENDIENTE')}
@@ -214,25 +211,9 @@ export function VistaTareasEstudiante({
               : 'border-slate-200 bg-slate-50 hover:bg-slate-100/80'
           }`}
         >
-          <p className="text-xs text-slate-500">Pendientes</p>
+          <p className="text-xs text-slate-500">Por calificar</p>
           <p className="text-xl font-bold text-slate-900">
             {resumen.pendientes}
-          </p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => alternarFiltroEstado('ENTREGADA')}
-          aria-pressed={filtroEstado === 'ENTREGADA'}
-          className={`text-left rounded-2xl border p-3.5 transition-colors cursor-pointer ${
-            filtroEstado === 'ENTREGADA'
-              ? 'border-indigo-500 bg-indigo-100/80 ring-2 ring-indigo-300'
-              : 'border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/60'
-          }`}
-        >
-          <p className="text-xs text-indigo-700">Entregadas</p>
-          <p className="text-xl font-bold text-indigo-900">
-            {resumen.entregadas}
           </p>
         </button>
 
@@ -324,8 +305,7 @@ export function VistaTareasEstudiante({
             className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
           >
             <option value="TODAS">Todos los estados</option>
-            <option value="PENDIENTE">Pendientes</option>
-            <option value="ENTREGADA">Entregadas</option>
+            <option value="PENDIENTE">Por calificar</option>
             <option value="CALIFICADA">Calificadas</option>
           </select>
 
@@ -410,11 +390,9 @@ export function VistaTareasEstudiante({
                       data-testid={`estado-entrega-${tarea.id}`}
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${claseBadgeEstado(estadoEst)}`}
                     >
-                      {estadoEst === 'PENDIENTE'
-                        ? 'Pendiente'
-                        : estadoEst === 'ENTREGADA'
-                          ? 'Entregada'
-                          : `Calificada · ${entregaEst?.calificacion?.toFixed(2) ?? '—'} / ${tarea.puntajeMaximo}`}
+                      {estadoEst !== 'CALIFICADA'
+                        ? 'Por calificar'
+                        : `Calificada · ${entregaEst?.calificacion?.toFixed(2) ?? '—'} / ${tarea.puntajeMaximo}`}
                     </span>
                   </div>
 
@@ -512,24 +490,9 @@ export function VistaTareasEstudiante({
                       Ver nota y retroalimentación
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      data-testid={`boton-abrir-entrega-${tarea.id}`}
-                      onClick={() => alAbrirEntrega(tarea, entregaEst)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      {estadoEst === 'ENTREGADA' ? (
-                        <>
-                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                          Actualizar entrega
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                          Entregar actividad
-                        </>
-                      )}
-                    </button>
+                    <p data-testid={`sin-nota-${tarea.id}`} className="text-xs text-slate-500">
+                      El docente aún no registra la nota.
+                    </p>
                   )}
                 </div>
               </article>
@@ -645,30 +608,6 @@ export function VistaTareasEstudiante({
                 <p className="text-xs text-slate-600 italic">
                   El docente no registró comentarios adicionales para esta
                   entrega.
-                </p>
-              )}
-            </div>
-
-            {/* Tu entrega registrada (texto plano sin enlaces ejecutables) */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
-              <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <CheckCircle2
-                  className="w-4 h-4 text-indigo-600"
-                  aria-hidden="true"
-                />
-                Tu entrega registrada
-              </h4>
-              {detalleCalificado.entrega.fechaEntregaReal && (
-                <p className="text-[11px] text-slate-500">
-                  Fecha de envío: {detalleCalificado.entrega.fechaEntregaReal}
-                </p>
-              )}
-              <p className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
-                {detalleCalificado.entrega.comentario}
-              </p>
-              {detalleCalificado.entrega.enlaceAdjunto && (
-                <p className="text-xs font-mono text-indigo-700 break-all">
-                  Adjunto: {detalleCalificado.entrega.enlaceAdjunto}
                 </p>
               )}
             </div>

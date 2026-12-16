@@ -440,6 +440,40 @@ paths:
               schema:
                 $ref: "#/components/schemas/Asignacion"
 
+  /asignaciones/{id}/estudiantes:
+    parameters:
+      - $ref: "#/components/parameters/IdRecurso"
+    get:
+      tags: [Personas, Docentes y Asignaciones]
+      summary: Estudiantes del curso de una asignación, para calificar (RF-20)
+      description: |
+        Estudiantes con matrícula activa en el curso de la asignación, por apellido. Los ve el `DOCENTE` de la asignación
+        y el `ADMIN`; una asignación ajena o inexistente responde el mismo `403`.
+      operationId: listarEstudiantesAsignacion
+      responses:
+        "200":
+          description: Estudiantes del curso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [matriculaId, estudiante]
+                  properties:
+                    matriculaId: { type: string, format: uuid }
+                    estudiante:
+                      type: object
+                      required: [id, nombres, apellidos]
+                      properties:
+                        id: { type: string, format: uuid }
+                        nombres: { type: string }
+                        apellidos: { type: string }
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+
   /matriculas:
     get:
       tags: [Matrícula y Nóminas]
@@ -881,6 +915,51 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorApi"
 
+  /notas-tareas:
+    get:
+      tags: [Calificaciones y Tareas]
+      summary: Notas de tareas del estudiante o de sus representados (RF-20)
+      description: |
+        El `ESTUDIANTE` ve las suyas y el `REPRESENTANTE`, las de sus representados con matrícula activa; la más reciente primero
+        (máximo 100). Con esto la PWA avisa "nueva nota". Otros roles reciben `403`.
+      operationId: listarMisNotasTareas
+      responses:
+        "200":
+          description: Notas de tareas visibles para quien consulta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotaTarea"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+
+  /mis-tareas:
+    get:
+      tags: [Calificaciones y Tareas]
+      summary: Actividades del curso del estudiante o de sus representados, con su nota (RF-19, RF-20)
+      description: |
+        Una fila por actividad y estudiante: el `ESTUDIANTE` ve las de su curso y el `REPRESENTANTE`, las de los cursos de sus
+        representados con matrícula activa. `entrega` trae la nota y la retroalimentación de ese estudiante o `null` si aún no
+        tiene nota; nunca la de un compañero. La más reciente primero (máximo 300 actividades). Otros roles reciben `403`.
+      operationId: listarMisTareas
+      responses:
+        "200":
+          description: Actividades visibles para quien consulta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TareaDelEstudiante"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+
   /tareas/{id}/entregas:
     parameters:
       - $ref: "#/components/parameters/IdRecurso"
@@ -1090,6 +1169,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Comportamiento"
+
+  /alertas:
+    get:
+      tags: [Reportes y Tableros]
+      summary: Alertas de promedio bajo de quien inició sesión (RF-28, RF-30)
+      description: |
+        Materias con nota final menor a 7, para mostrarlas al iniciar sesión. Cada quien ve solo las suyas:
+        el docente, las de sus materias; el estudiante, las propias; el representante, las de sus representados;
+        el administrador, todas. La secretaría recibe 403. Los nombres llegan resueltos.
+      operationId: listarAlertas
+      responses:
+        "200":
+          description: Alertas ordenadas de la nota más baja a la más alta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertaAcademica"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
 
   /reportes/estandares:
     get:
@@ -2261,7 +2363,76 @@ components:
           type: [string, "null"]
         version:
           type: integer
+        calificadoEn:
+          type: string
+          format: date-time
+          description: Cuándo se registró o corrigió la nota por última vez
 
+    NotaTarea:
+      allOf:
+        - $ref: "#/components/schemas/Entrega"
+        - type: object
+          required: [tarea, materia, estudiante]
+          properties:
+            tarea:
+              type: object
+              required: [id, titulo, tipo, fechaEntrega]
+              properties:
+                id: { type: string, format: uuid }
+                titulo: { type: string }
+                tipo: { type: string, enum: [TAREA, PRUEBA, PROYECTO] }
+                fechaEntrega: { type: string, format: date }
+            materia:
+              type: object
+              required: [id, nombre]
+              properties:
+                id: { type: string, format: uuid }
+                nombre: { type: string }
+            estudiante:
+              type: object
+              required: [id, nombres, apellidos]
+              properties:
+                id: { type: string, format: uuid }
+                nombres: { type: string }
+                apellidos: { type: string }
+
+    TareaDelEstudiante:
+      allOf:
+        - $ref: "#/components/schemas/Tarea"
+        - type: object
+          required: [materia, curso, estudiante, entrega]
+          properties:
+            materia:
+              type: object
+              required: [id, nombre]
+              properties:
+                id: { type: string, format: uuid }
+                nombre: { type: string }
+            curso:
+              type: object
+              required: [id, nivel, paralelo]
+              properties:
+                id: { type: string, format: uuid }
+                nivel: { type: string }
+                paralelo: { type: string }
+            estudiante:
+              type: object
+              required: [id, nombres, apellidos]
+              properties:
+                id: { type: string, format: uuid }
+                nombres: { type: string }
+                apellidos: { type: string }
+            entrega:
+              type: object
+              nullable: true
+              required: [id, nota, calificadoEn, version]
+              properties:
+                id: { type: string, format: uuid }
+                nota: { type: number, minimum: 0, maximum: 10 }
+                retroalimentacion: { type: string, nullable: true }
+                calificadoEn: { type: string, format: date-time }
+                version: { type: integer }
+
     SolicitudEntrega:
       type: object
       required: [matriculaId, nota, version]
@@ -2399,6 +2570,43 @@ components:
         version:
           type: integer
           minimum: 0
+
+    AlertaAcademica:
+      type: object
+      required: [calificacionId, estudiante, materia, curso, trimestre, notaFinal, cualitativo]
+      properties:
+        calificacionId:
+          type: string
+          format: uuid
+        estudiante:
+          type: object
+          required: [id, nombres, apellidos]
+          properties:
+            id: { type: string, format: uuid }
+            nombres: { type: string }
+            apellidos: { type: string }
+        materia:
+          type: object
+          required: [id, nombre]
+          properties:
+            id: { type: string, format: uuid }
+            nombre: { type: string }
+        curso:
+          type: object
+          required: [id, nivel, paralelo]
+          properties:
+            id: { type: string, format: uuid }
+            nivel: { type: string }
+            paralelo: { type: string }
+        trimestre:
+          type: integer
+          minimum: 1
+          maximum: 3
+        notaFinal:
+          type: number
+          maximum: 6.99
+        cualitativo:
+          type: [string, "null"]
 
     ReporteEstandares:
       type: object

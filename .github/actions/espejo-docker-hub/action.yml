@@ -1,0 +1,31 @@
+name: Espejo de Docker Hub
+description: >-
+  Hace que el Docker del runner baje las imágenes de Docker Hub desde mirror.gcr.io, el espejo público de Google.
+  Así el CI no depende de la autenticación contra auth.docker.io, que puede fallar (401) o limitarse (429).
+  Va después del checkout y antes del primer paso que use Docker. No sirve para `services:`, que arrancan antes
+  que cualquier paso: ahí la imagen se escribe con el prefijo mirror.gcr.io/.
+
+runs:
+  using: composite
+  steps:
+    - name: Usar el espejo de Docker Hub
+      shell: bash
+      run: |
+        config=/etc/docker/daemon.json
+        sudo mkdir -p /etc/docker
+        actual='{}'
+        if sudo test -s "$config"; then actual="$(sudo cat "$config")"; fi
+        jq '."registry-mirrors" = ["https://mirror.gcr.io"]' <<< "$actual" | sudo tee "$config" > /dev/null
+        # registry-mirrors se recarga con SIGHUP: no hay que reiniciar Docker ni se caen los contenedores de services
+        sudo kill -HUP "$(pidof dockerd)"
+        # Sin credenciales de Docker Hub: al espejo se entra de forma anónima
+        docker logout > /dev/null 2>&1 || true
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+          if docker info --format '{{json .RegistryConfig.Mirrors}}' | grep -q mirror.gcr.io; then
+            echo "Docker usa mirror.gcr.io"
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "::error::Docker no tomó la configuración del espejo"
+        exit 1

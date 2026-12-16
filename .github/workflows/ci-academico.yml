@@ -21,7 +21,8 @@ jobs:
     # así no queda ninguna contraseña escrita en el workflow (SonarQube secrets:S6698).
     services:
       postgres:
-        image: postgres:16.15-alpine3.24
+        # Desde el espejo: los services arrancan antes que el paso que configura mirror.gcr.io
+        image: mirror.gcr.io/library/postgres:16.15-alpine3.24
         env:
           POSTGRES_USER: usr_academico
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -38,6 +39,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Espejo de Docker Hub
+        uses: ./.github/actions/espejo-docker-hub
 
       - name: Instalar Node.js 24 (la misma versión del Dockerfile)
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

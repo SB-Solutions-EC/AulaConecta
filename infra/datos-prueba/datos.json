@@ -414,5 +414,220 @@
       "parentesco": "PADRE",
       "contactoId": "ce90b001-7e0b-5df1-aaff-dedc92f3969a"
     }
+  ],
+  "escenario": {
+    "_descripcion": "Docente completo (marta.ficticia, Matemática, 8vo EGB A): asignación con horario, tareas del 1er trimestre y libreta llena. camila.inventado tiene promedio menor a 7 para que salte la alerta de promedio bajo (RF-28, RF-30).",
+    "asignaciones": [
+      {
+        "id": "aa43548e-7d1e-5fc1-9d48-95bf6cab9777",
+        "docenteId": "03c2a470-9bc1-551d-ab8d-2a4d43d0ab3d",
+        "materiaId": "f475891a-8d51-5ef3-96d4-b12d5e20fc99",
+        "cursoId": "bf464e09-0b2f-5730-a6ca-5777708c7211",
+        "horarios": [
+          {
+            "id": "21565b87-f550-5d75-8884-eb8f199ef2d8",
+            "dia": 1,
+            "hora": "h1"
+          },
+          {
+            "id": "134127fc-4372-5f23-9319-8915f927df78",
+            "dia": 3,
+            "hora": "h2"
+          },
+          {
+            "id": "5f62212d-db58-5363-9752-42e29054b652",
+            "dia": 5,
+            "hora": "h1"
+          }
+        ]
+      }
+    ],
+    "tareas": [
+      {
+        "id": "ab077864-035a-5646-9a81-5805d11ab5af",
+        "asignacionId": "aa43548e-7d1e-5fc1-9d48-95bf6cab9777",
+        "trimestre": 1,
+        "tipo": "TAREA",
+        "bloque": 1,
+        "titulo": "Ejercicios de números enteros",
+        "descripcion": "Resolver los ejercicios 1 al 20 de la página 34.",
+        "fechaEntrega": "2026-09-25"
+      },
+      {
+        "id": "87cdd5fa-e0c3-5045-8d17-2472a0cac2ca",
+        "asignacionId": "aa43548e-7d1e-5fc1-9d48-95bf6cab9777",
+        "trimestre": 1,
+        "tipo": "PRUEBA",
+        "bloque": 1,
+        "titulo": "Prueba de fracciones",
+        "descripcion": null,
+        "fechaEntrega": "2026-10-16"
+      },
+      {
+        "id": "8179df64-3856-5854-8e06-743615362aba",
+        "asignacionId": "aa43548e-7d1e-5fc1-9d48-95bf6cab9777",
+        "trimestre": 1,
+        "tipo": "TAREA",
+        "bloque": 2,
+        "titulo": "Taller de ecuaciones de primer grado",
+        "descripcion": "Trabajo en parejas.\nEntregar en hojas cuadriculadas.",
+        "fechaEntrega": "2026-11-06"
+      },
+      {
+        "id": "45c280a8-0528-5361-8752-542a9b895cab",
+        "asignacionId": "aa43548e-7d1e-5fc1-9d48-95bf6cab9777",
+        "trimestre": 1,
+        "tipo": "PROYECTO",
+        "bloque": null,
+        "titulo": "Proyecto: presupuesto familiar",
+        "descripcion": "Armar el presupuesto mensual de una familia ficticia.",
+        "fechaEntrega": "2026-11-27"
+      }
+    ],
+    "calificaciones": [
+      {
+        "id": "80ab0ad5-3e6a-579c-9b83-ef54fe5ce004",
+        "estudianteId": "bff8b321-fb9a-554b-b78f-7e3530acc49f",
+        "asignacionId": "aa43548e-7d1e-5fc1-9d48-95bf6cab9777",
+        "trimestre": 1,
+        "aportesBloque1": [
+          9,
+          9.5,
+          10,
+          9,
+          9.5
+        ],
+        "aportesBloque2": [
+          9,
+          10,
+          9.5,
+          9,
+          10
+        ],
+        "refuerzo": null,
+        "notaProyecto": 9.5,
+        "notaExamen": 9
+      },
+      {
+        "id": "f948640d-aca9-594f-8cf5-4b5f5d565263",
+        "estudianteId": "57759360-d103-5396-a443-9f88bb1f1a81",
+        "asignacionId": "aa43548e-7d1e-5fc1-9d48-95bf6cab9777",
+        "trimestre": 1,
+        "aportesBloque1": [
+          8,
+          7.5,
+          8,
+          8.5,
+          7
+        ],
+        "aportesBloque2": [
+          7.5,
+          8,
+          8,
+          7,
+          8.5
+        ],
+        "refuerzo": null,
+        "notaProyecto": 8,
+        "notaExamen": 7.5
+      },
+      {
+        "id": "eded9434-2f8d-5ea1-a010-110743437c3d",
+        "estudianteId": "a3ddd60b-e5f9-5f4a-b63b-9563ff166f58",
+        "asignacionId": "aa43548e-7d1e-5fc1-9d48-95bf6cab9777",
+        "trimestre": 1,
+        "aportesBloque1": [
+          5,
+          6,
+          5.5,
+          4.5,
+          6
+        ],
+        "aportesBloque2": [
+          5.5,
+          5,
+          6,
+          4,
+          5
+        ],
+        "refuerzo": null,
+        "notaProyecto": 6,
+        "notaExamen": 5
+      }
+    ]
+  },
+  "representaciones": [
+    {
+      "id": "96a1eb74-a9f8-504e-a5e0-78a26005141a",
+      "estudianteId": "bff8b321-fb9a-554b-b78f-7e3530acc49f",
+      "representanteId": "116d0005-abd3-5fb4-b86f-0fa274a612ac",
+      "parentesco": "MADRE"
+    },
+    {
+      "id": "cf8caad1-88f2-5584-b3ee-04ea858e3df7",
+      "estudianteId": "57759360-d103-5396-a443-9f88bb1f1a81",
+      "representanteId": "116d0005-abd3-5fb4-b86f-0fa274a612ac",
+      "parentesco": "MADRE"
+    },
+    {
+      "id": "254ba11b-ec8f-590e-9822-9c2f2e11ab74",
+      "estudianteId": "a3ddd60b-e5f9-5f4a-b63b-9563ff166f58",
+      "representanteId": "ba6d0789-9980-5e53-af8e-bacd83c43dec",
+      "parentesco": "PADRE"
+    },
+    {
+      "id": "0823fc7a-3abf-5481-8f70-ab7fed977cea",
+      "estudianteId": "09903cf3-f1d0-5f2a-b5a9-2434c395a551",
+      "representanteId": "ba6d0789-9980-5e53-af8e-bacd83c43dec",
+      "parentesco": "PADRE"
+    },
+    {
+      "id": "fefec4f1-55f0-5b0c-90b4-d8de055c476d",
+      "estudianteId": "daa94619-ec91-5382-b145-eb2334d48f16",
+      "representanteId": "47124585-a309-536b-a9af-bef0c0421343",
+      "parentesco": "MADRE"
+    },
+    {
+      "id": "7e11cfcf-3b59-5d33-99c7-ee4409f2598b",
+      "estudianteId": "3778c5fe-5616-56fe-bbc9-16d630cb0606",
+      "representanteId": "47124585-a309-536b-a9af-bef0c0421343",
+      "parentesco": "MADRE"
+    },
+    {
+      "id": "509ec46e-1fbb-5d89-a913-51b5897af471",
+      "estudianteId": "0186033d-bd67-5325-a965-f6e4288ac61d",
+      "representanteId": "8f5b3960-28a5-5ffa-900b-8b560efe22a8",
+      "parentesco": "PADRE"
+    },
+    {
+      "id": "a4fefa68-d508-5e6d-9800-d5f1908d974b",
+      "estudianteId": "020770d4-ad99-5b96-b098-e525118de513",
+      "representanteId": "8f5b3960-28a5-5ffa-900b-8b560efe22a8",
+      "parentesco": "PADRE"
+    },
+    {
+      "id": "b692d503-6907-53ab-8467-7a0025fbc8b1",
+      "estudianteId": "5fc5742d-094d-5c56-a896-13d01c1fa672",
+      "representanteId": "21436ff3-9ac0-5205-8f9c-ab64d681d4a4",
+      "parentesco": "MADRE"
+    },
+    {
+      "id": "f12d7c74-c015-5f77-b907-bc97b15a7d2b",
+      "estudianteId": "178ad406-40dc-5e05-8297-2871d6174182",
+      "representanteId": "21436ff3-9ac0-5205-8f9c-ab64d681d4a4",
+      "parentesco": "MADRE"
+    },
+    {
+      "id": "741f8d6f-b42c-5b62-82a1-1ba00ea021f4",
+      "estudianteId": "52b177ef-5de2-53a6-98ad-c733786f36bf",
+      "representanteId": "4f2f0c9f-b019-51f5-85bd-62061365df8b",
+      "parentesco": "PADRE"
+    },
+    {
+      "id": "0ebb41be-f6fd-5d34-9bf3-09aac2e84d29",
+      "estudianteId": "19869f3f-f5a6-5d7c-9bb2-04f3068bac2b",
+      "representanteId": "4f2f0c9f-b019-51f5-85bd-62061365df8b",
+      "parentesco": "PADRE"
+    }
   ]
 }

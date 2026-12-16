@@ -37,3 +37,8 @@ export class FiltroAsignaciones {
   @Opcional() @Identificador() docenteId?: string;
   @Opcional() @Identificador() cursoId?: string;
 }
+
+/** :id de /asignaciones/{id}/estudiantes. */
+export class ParametroAsignacion {
+  @Identificador() id!: string;
+}

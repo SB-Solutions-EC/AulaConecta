@@ -13,6 +13,22 @@ Datos inventados para el ambiente de pruebas, las pruebas e2e y las demostracion
 | Estudiantes matriculados (3 por curso) | 12 |
 | Representantes (cada uno con 2 representados) y contactos de WhatsApp con autorización | 6 / 12 |
 | Cuentas: administrador, secretaría y una por cada persona | 24 |
+| Representaciones estudiante–representante (también en ms-academico) | 12 |
+
+## Escenario: docente completo con un estudiante en alerta
+
+Para probar la libreta y la alerta de promedio bajo (RF-28, RF-30) sin cargar nada a mano:
+
+| Quién | Qué tiene |
+|---|---|
+| `marta.ficticia` (docente, Matemática) | Asignación en 8vo EGB A con horario (lunes h1, miércoles h2, viernes h1), 4 tareas del 1er trimestre y la libreta llena |
+| `carmen.simulada` (representante) | Representa a Ana y Bruno |
+| `diego.inventado` (representante) | Representa a Camila (y a Daniel, de 9no A) |
+| `ana.simulada` | Nota final 9.38 (A-) |
+| `bruno.simulada` | Nota final 7.78 (B-) |
+| `camila.inventado` | **Nota final 5.32 (C-): menor a 7, salta la alerta de promedio bajo** |
+
+Las notas finales las calcula la carga con `packages/calculo-notas`, el mismo cálculo de `PUT /calificaciones`.
 
 ## Por qué nadie es real
 

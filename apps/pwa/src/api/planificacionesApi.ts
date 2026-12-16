@@ -97,7 +97,27 @@ export interface FiltroPlanificaciones {
   estado?: EstadoPlanificacion;
 }
 
+export type AccionHistorialPlanificacion =
+  | 'CREATE'
+  | 'UPDATE'
+  | 'DELETE_LOGICAL'
+  | 'APROBACION'
+  | 'CAMBIO_APROBADA';
+
+export interface EventoHistorialPlanificacion {
+  id: string;
+  entidad: string;
+  entidadId: string;
+  accion: AccionHistorialPlanificacion | string;
+  valorAnterior: Record<string, unknown> | null;
+  valorNuevo: Record<string, unknown> | null;
+  usuarioId: string;
+  nombreUsuario?: string;
+  ocurridoEn: string;
+}
+
 const RUTA_PLANIFICACIONES = '/api/academico/planificaciones';
+const RUTA_AUDITORIA_PLANIFICACION = '/api/academico/auditoria';
 
 /**
  * Cliente HTTP para gestión de planificaciones microcurriculares ERCA (RF-09 a RF-14).
@@ -173,6 +193,18 @@ export class ServicioPlanificacionesApi {
         ...solicitud,
         texto: solicitud.texto.trim(),
       },
+    );
+  }
+
+  public listarHistorialPlanificacion(
+    planificacionId: string,
+  ): Promise<EventoHistorialPlanificacion[]> {
+    const params = new URLSearchParams({
+      entidad: 'PLANIFICACION',
+      entidadId: planificacionId,
+    });
+    return this.cliente.get<EventoHistorialPlanificacion[]>(
+      `${RUTA_AUDITORIA_PLANIFICACION}?${params.toString()}`,
     );
   }
 }

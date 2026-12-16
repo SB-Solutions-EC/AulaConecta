@@ -28,6 +28,7 @@ export interface PropiedadesBandejaRevisionPlanificaciones {
   alSeleccionarPlan: (plan: Planificacion) => void;
   alEnfocarCampo: (campo: string | null) => void;
   alCrearObservacion: (campo: string, texto: string) => Promise<void>;
+  alAlternarResolucionObservacion?: (observacionId: string) => void;
 }
 
 const ETIQUETAS_INFORMATIVOS: Record<string, string> = {
@@ -120,6 +121,7 @@ export function BandejaRevisionPlanificaciones({
   alSeleccionarPlan,
   alEnfocarCampo,
   alCrearObservacion,
+  alAlternarResolucionObservacion,
 }: Readonly<PropiedadesBandejaRevisionPlanificaciones>) {
   const opcionesCampos = construirOpcionesCamposObservables(semanasActivas);
   const [campoSeleccionado, setCampoSeleccionado] = useState<string>(
@@ -303,10 +305,19 @@ export function BandejaRevisionPlanificaciones({
       {/* Listado de observaciones del documento activo */}
       {observacionesPlan.length > 0 && (
         <div data-testid="lista-observaciones-campo" className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800">
-              Observaciones registradas ({observacionesPlan.length})
-            </h4>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800">
+                Observaciones registradas ({observacionesPlan.length})
+              </h4>
+              <span
+                data-testid="resumen-observaciones-pendientes"
+                className="px-2 py-0.5 rounded-full bg-surface border border-slate-200 text-[11px] font-semibold text-primary"
+              >
+                {observacionesPlan.filter((o) => !o.resuelta).length} pendientes ·{' '}
+                {observacionesPlan.filter((o) => o.resuelta).length} resueltas
+              </span>
+            </div>
             {campoEnfocado && (
               <button
                 type="button"
@@ -352,15 +363,32 @@ export function BandejaRevisionPlanificaciones({
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    data-testid={`btn-enfocar-campo-${obs.campo}`}
-                    onClick={() => alEnfocarCampo(enfocado ? null : obs.campo)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-accent-light border border-slate-200 text-[11px] font-semibold text-primary shrink-0 cursor-pointer"
-                  >
-                    <Crosshair className="w-3 h-3" aria-hidden="true" />
-                    {enfocado ? 'Enfocado' : 'Resaltar campo'}
-                  </button>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      data-testid={`btn-enfocar-campo-${obs.campo}`}
+                      onClick={() => alEnfocarCampo(enfocado ? null : obs.campo)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-accent-light border border-slate-200 text-[11px] font-semibold text-primary cursor-pointer"
+                    >
+                      <Crosshair className="w-3 h-3" aria-hidden="true" />
+                      {enfocado ? 'Enfocado' : 'Resaltar campo'}
+                    </button>
+
+                    {alAlternarResolucionObservacion && (
+                      <button
+                        type="button"
+                        data-testid={`btn-resolver-observacion-${obs.id}`}
+                        onClick={() => alAlternarResolucionObservacion(obs.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                      >
+                        <CheckCircle2
+                          className="w-3 h-3 text-emerald-600"
+                          aria-hidden="true"
+                        />
+                        {obs.resuelta ? 'Reabrir' : 'Marcar resuelta'}
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}

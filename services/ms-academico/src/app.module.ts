@@ -7,8 +7,9 @@ import { MatriculasModule } from './matriculas/matriculas.module';
 import { MetricasModule } from './metricas/metricas.module';
 import { NucleoModule } from './nucleo.module';
 import { PersonasModule } from './personas/personas.module';
+import { TareasModule } from './tareas/tareas.module';
 
 @Module({
-  imports: [NucleoModule, MetricasModule, CacheModule, ConfiguracionAcademicaModule, PersonasModule, AsignacionesModule, CalificacionesModule, MatriculasModule],
+  imports: [NucleoModule, MetricasModule, CacheModule, ConfiguracionAcademicaModule, PersonasModule, AsignacionesModule, CalificacionesModule, MatriculasModule, TareasModule],
 })
 export class AppModule {}

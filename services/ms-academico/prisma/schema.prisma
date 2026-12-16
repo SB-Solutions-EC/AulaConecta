@@ -4,9 +4,12 @@
 // La URL de conexión está en prisma.config.ts (Prisma 7).
 
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generado/prisma"
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generado/prisma"
+  moduleFormat        = "cjs"
+  // Fijo: en la imagen Docker, prisma generate corre en npm ci, antes de copiar tsconfig.json, y sin él
+  // Prisma pone imports "./internal/class.ts" que node no encuentra en dist/ (el servicio no arrancaba)
+  importFileExtension = ""
 }
 
 datasource db {
@@ -44,6 +47,7 @@ model Periodo {
 
   anioLectivo    AnioLectivo    @relation(fields: [anioLectivoId], references: [id], onDelete: Restrict)
   calificaciones Calificacion[]
+  tareas         Tarea[]
 
   @@unique([anioLectivoId, numero])
   @@map("periodo")
@@ -72,9 +76,9 @@ model Persona {
   creadoEn        DateTime    @default(now()) @map("creado_en")
   actualizadoEn   DateTime?   @updatedAt @map("actualizado_en")
 
-  cursosTutor  Curso[]      @relation("TutorCurso")
-  matriculas   Matricula[]
-  asignaciones Asignacion[]
+  cursosTutor      Curso[]          @relation("TutorCurso")
+  matriculas       Matricula[]
+  asignaciones     Asignacion[]
   /// Como estudiante: quiénes lo representan (T1111-M)
   representantesDe Representacion[] @relation("RepresentacionEstudiante")
   /// Como representante: a quiénes representa (T1111-M)
@@ -188,6 +192,7 @@ model Asignacion {
   materia        Materia        @relation(fields: [materiaId], references: [id], onDelete: Restrict)
   curso          Curso          @relation(fields: [cursoId], references: [id], onDelete: Restrict)
   calificaciones Calificacion[]
+  tareas         Tarea[]
 
   @@unique([materiaId, cursoId])
   @@index([docenteId])
@@ -242,4 +247,35 @@ model Auditoria {
   @@index([entidad, registroId, ocurridoEn])
   @@index([usuarioId, ocurridoEn])
   @@map("auditoria")
+}
+
+/// Actividad evaluable con fecha de entrega (RF-19, T1119-M). Si tiene bloque, cuenta como aporte del trimestre (RF-17).
+/// El título y la descripción se guardan literales: la PWA los muestra como texto, nunca como HTML.
+model Tarea {
+  id            String    @id @db.Uuid
+  asignacionId  String    @map("id_asignacion") @db.Uuid
+  periodoId     String    @map("id_periodo") @db.Uuid
+  tipo          TipoTarea
+  /// 1 o 2 (CHECK en la migración); nulo si no es aporte
+  bloque        Int?      @db.SmallInt
+  titulo        String    @db.VarChar(150)
+  descripcion   String?
+  fechaEntrega  DateTime  @map("fecha_entrega") @db.Date
+  /// Solo http(s) (se valida en la API)
+  enlaceRecurso String?   @map("enlace_recurso") @db.VarChar(255)
+  version       Int       @default(1)
+  creadoEn      DateTime  @default(now()) @map("creado_en")
+  actualizadoEn DateTime? @updatedAt @map("actualizado_en")
+
+  asignacion Asignacion @relation(fields: [asignacionId], references: [id], onDelete: Restrict)
+  periodo    Periodo    @relation(fields: [periodoId], references: [id], onDelete: Restrict)
+
+  @@index([asignacionId, fechaEntrega])
+  @@map("tarea")
+}
+
+enum TipoTarea {
+  TAREA
+  PRUEBA
+  PROYECTO
 }

@@ -77,6 +77,7 @@ src/
   matriculas/          Matrícula individual y representaciones representante–estudiante (RF-04, RF-29)
   personas/            Docentes, estudiantes y representantes, con su cuenta en ms-identidad (RF-02, RF-05); círculo de visibilidad (`circulo.ts`)
   salud/               GET /health
+  tareas/              Tareas, pruebas y proyectos con fecha de entrega (RF-19)
 test/                  Pruebas e2e
   seguridad/           Suites de validación e inyección (T1109-A), privacidad (T1111-A) y carga de archivos (T1112-A)
   integracion/         Prueba contra un ms-identidad real (npm run test:integracion)
@@ -184,6 +185,24 @@ Las llaves públicas se descargan de `AULACONECTA_JWKS_URL` y se guardan 10 minu
 El círculo del representante incluye a sus representados, a sí mismo y a los demás representantes de esos estudiantes. Así, `GET /personas` y las calificaciones se alinean con la suite de privacidad (`test/seguridad/privacidad.e2e.spec.ts`), que ahora corre sobre los endpoints reales.
 
 Migración `20261125000000_representaciones`: tabla `representacion` con clave única por pareja y llaves foráneas a `persona`. Se verificó que las migraciones aplicadas coinciden con `schema.prisma` (`prisma migrate diff` sin diferencias).
+
+## Tareas (T1119-M)
+
+`POST /tareas` lo usa **solo el docente de esa asignación**. Una asignación ajena o inexistente da el mismo `403`, para que no se pueda averiguar cuáles existen. La tarea lleva:
+
+- `tipo`: TAREA, PRUEBA o PROYECTO.
+- `bloque`: 1 o 2 si cuenta como aporte (RF-17); `null` si no.
+- `titulo` y `descripcion`: se guardan **literales**, sin "limpiar" HTML; la PWA los muestra como texto (T1119-A).
+- `fechaEntrega`.
+- `enlaceRecurso`: solo `http(s)`.
+
+| Caso | Respuesta |
+|---|---|
+| El trimestre no es del año lectivo del curso | `400` |
+| La fecha de entrega no cae dentro del trimestre | `400 FUERA_DEL_TRIMESTRE` |
+| El id ya existe | `409` |
+
+`GET /tareas?asignacionId=` devuelve el calendario ordenado por fecha de entrega. Lo ven el docente de la asignación y los estudiantes con matrícula activa en el curso, junto con sus representantes. Cualquier otro, incluido el personal del colegio, recibe `403`.
 
 ## Calificaciones (T1118-M)
 
@@ -595,7 +614,7 @@ Corre contra la referencia (`referencia/modulo-exportacion-referencia.ts`, 51 pr
 | Sprint 4 (12/11) | Importador de nóminas | Pendiente (T1112-M) |
 | Sprint 5 (18/11) | Pruebas de exactitud contra la hoja oficial y de que solo el docente de la materia califica | Listo (T1118-A) |
 | Sprint 5 (19/11) | Pruebas de autorización de tareas y saneamiento de texto (XSS) | Listo (T1119-A) |
-| Sprint 5 (19/11) | Endpoints de tareas con fecha de entrega | Pendiente (T1119-M) |
+| Sprint 5 (19/11) | Endpoints de tareas con fecha de entrega | Listo (T1119-M) |
 | Sprint 5 (20/11) | Pruebas de acceso: el estudiante solo ve sus propias notas (reporte de pruebas 403) | Listo (T1120-A) |
 | Sprint 5 (20/11) | Endpoints de entregas, nota y retroalimentación | Pendiente (T1120-M) |
 | Sprint 5 (21/11) | Pruebas de asistencia y de quién puede justificar | Listo (T1123-A) |

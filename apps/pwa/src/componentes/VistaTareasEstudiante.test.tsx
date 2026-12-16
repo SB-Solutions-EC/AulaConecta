@@ -257,8 +257,8 @@ describe('VistaTareasEstudiante (RF-20: Nota y retroalimentación de tareas)', (
     expect(
       screen.getByTestId('detalle-retroalimentacion-docente'),
     ).toHaveTextContent('Faltó justificar los últimos dos ejercicios.');
-    expect(modal).toHaveTextContent('Adjunto resolución del taller.');
-    expect(modal).toHaveTextContent('https://aulaconecta.local/ana-taller.pdf');
+    // El estudiante no sube trabajos (RF-20): el detalle no muestra ninguna "entrega" propia
+    expect(modal).not.toHaveTextContent('Adjunto resolución del taller.');
 
     fireEvent.click(
       screen.getByRole('button', { name: /Cerrar detalle de calificación/i }),
@@ -298,7 +298,7 @@ describe('VistaTareasEstudiante (RF-20: Nota y retroalimentación de tareas)', (
     );
 
     expect(screen.getByTestId('estado-entrega-tar-est-1')).toHaveTextContent(
-      'Pendiente',
+      'Por calificar',
     );
     expect(
       screen.queryByText(/Retroalimentación confidencial ajena/i),
@@ -359,7 +359,7 @@ describe('VistaTareasEstudiante (RF-20: Nota y retroalimentación de tareas)', (
     });
   });
 
-  it('muestra como texto literal cargas XSS en retroalimentación, comentario y enlace dentro del modal', () => {
+  it('muestra como texto literal una carga XSS en la retroalimentación del docente', () => {
     const alerta = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     const entregasHostiles: EntregaTarea[] = [
       {
@@ -394,8 +394,6 @@ describe('VistaTareasEstudiante (RF-20: Nota y retroalimentación de tareas)', (
     const modal = screen.getByTestId('modal-retroalimentacion-estudiante');
 
     expect(modal.textContent).toContain('<img src=x onerror=alert("retro")> Revisar');
-    expect(modal.textContent).toContain('<script>alert("comentario")</script>');
-    expect(modal.textContent).toContain('javascript:alert(document.cookie)');
     expect(document.body.querySelectorAll('script, img, iframe')).toHaveLength(
       0,
     );

@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Award,
   BarChart3,
   Bell,
   BookOpen,
   CalendarCheck,
+  CalendarClock,
   CalendarCog,
   ClipboardCheck,
   FileSpreadsheet,
@@ -12,15 +13,15 @@ import {
   FileUp,
   GraduationCap,
   HeartHandshake,
-  LayoutDashboard,
+  Home,
   LogOut,
   Menu,
+  PenLine,
   ShieldCheck,
   SlidersHorizontal,
   TrendingUp,
   UserCheck,
   Users,
-  Wifi,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -43,48 +44,80 @@ export interface PropiedadesLayoutPwa {
   alCambiarRol: (nuevoRol: CodigoRol) => void;
   alNavegar: (nuevaRuta: string) => void;
   alCerrarSesion?: () => void;
+  /** Cantidad de alertas académicas de quien inició sesión (campana del encabezado). */
+  cantidadAlertas?: number;
+  alAbrirAlertas?: () => void;
+  /** Contador rojo junto a un módulo del menú (id del módulo → cantidad). */
+  contadoresMenu?: Readonly<Record<string, number>>;
   children: ReactNode;
 }
 
-function IconoModulo({ idModulo }: Readonly<{ idModulo: string }>) {
+function IconoModulo({ idModulo, className = 'h-[18px] w-[18px] shrink-0' }: Readonly<{ idModulo: string; className?: string }>) {
+  const props = { className, 'aria-hidden': true } as const;
   switch (idModulo) {
     case 'panel-general':
-      return <LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <Home {...props} />;
     case 'tablero-administrador':
-      return <TrendingUp className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <TrendingUp {...props} />;
     case 'configuracion-academica':
-      return <CalendarCog className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <CalendarCog {...props} />;
     case 'personal-docente':
-      return <Users className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <Users {...props} />;
     case 'matriculas':
     case 'vista-representante':
-      return <UserCheck className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <UserCheck {...props} />;
     case 'importacion-nominas':
-      return <FileSpreadsheet className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <FileSpreadsheet {...props} />;
     case 'importador-calificaciones':
-      return <FileUp className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <FileUp {...props} />;
     case 'planificaciones-erca':
-      return <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <BookOpen {...props} />;
     case 'calificaciones-asistencia':
     case 'seguimiento-estudiantil':
-      return <ClipboardCheck className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <ClipboardCheck {...props} />;
+    case 'horario-estudiante':
+      return <CalendarClock {...props} />;
     case 'asistencia-materia':
-      return <CalendarCheck className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <CalendarCheck {...props} />;
     case 'comportamiento-estudiantil':
-      return <HeartHandshake className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <HeartHandshake {...props} />;
     case 'tareas-evaluaciones':
-      return <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <FileText {...props} />;
+    case 'calificar-tareas':
+      return <PenLine {...props} />;
     case 'hoja-estandares':
-      return <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <BarChart3 {...props} />;
     case 'valoracion-logros':
-      return <Award className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <Award {...props} />;
     case 'avisos-notificaciones':
-      return <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <Bell {...props} />;
     case 'parametros-colegio':
-      return <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <SlidersHorizontal {...props} />;
     default:
-      return <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />;
+      return <ShieldCheck {...props} />;
   }
+}
+
+/** "rosa.prueba" → "Rosa Prueba" (el token solo trae el nombre de usuario). */
+export function nombreVisible(nombreUsuario: string): string {
+  return nombreUsuario
+    .split(/[._]/)
+    .filter(Boolean)
+    .map((parte) => parte.charAt(0).toUpperCase() + parte.slice(1).replace(/\d+$/, ''))
+    .join(' ');
+}
+
+function iniciales(nombreUsuario: string): string {
+  return nombreVisible(nombreUsuario)
+    .split(' ')
+    .slice(0, 2)
+    .map((parte) => parte.charAt(0))
+    .join('');
+}
+
+function fechaDeHoy(): string {
+  const texto = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 export function LayoutPwa({
@@ -97,12 +130,26 @@ export function LayoutPwa({
   alCambiarRol,
   alNavegar,
   alCerrarSesion,
+  cantidadAlertas = 0,
+  alAbrirAlertas,
+  contadoresMenu = {},
   children,
 }: Readonly<PropiedadesLayoutPwa>) {
   const [menuMovilAbierto, setMenuMovilAbierto] = useState<boolean>(false);
   const rolesDisponibles = normalizarRolesAsignados(rolesAsignados);
   const modulosDelRol = obtenerModulosPorRol(rolActivo);
-  const metadatosRol = METADATOS_ROLES[rolActivo];
+  const moduloActual = modulosDelRol.find((m) => m.ruta === rutaActiva);
+
+  useEffect(() => {
+    // Cierra el menú del celular con Escape
+    const alPresionarTecla = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') {
+        setMenuMovilAbierto(false);
+      }
+    };
+    window.addEventListener('keydown', alPresionarTecla);
+    return () => window.removeEventListener('keydown', alPresionarTecla);
+  }, []);
 
   const manejarSeleccionRuta = (modulo: DefinicionModuloNavegacion) => {
     alNavegar(modulo.ruta);
@@ -110,204 +157,182 @@ export function LayoutPwa({
   };
 
   return (
-    <div className="min-h-screen bg-surface text-slate-800 flex flex-col">
-      {/* Barra superior institucional */}
-      <header className="bg-primary text-white shadow-md z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label={
-                menuMovilAbierto ? 'Cerrar menú lateral' : 'Abrir menú lateral'
-              }
-              aria-expanded={menuMovilAbierto}
-              onClick={() => setMenuMovilAbierto((previo) => !previo)}
-              className="lg:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-            >
-              {menuMovilAbierto ? (
-                <X className="w-5 h-5" aria-hidden="true" />
-              ) : (
-                <Menu className="w-5 h-5" aria-hidden="true" />
-              )}
-            </button>
+    <div className="min-h-screen bg-surface text-slate-800">
+      {/* Fondo para cerrar el menú en celulares */}
+      {menuMovilAbierto && (
+        <button
+          type="button"
+          aria-label="Cerrar menú"
+          onClick={() => setMenuMovilAbierto(false)}
+          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+        />
+      )}
 
-            <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-6 h-6 text-white" aria-hidden="true" />
+      <aside
+        aria-label="Menú principal"
+        data-testid="menu-lateral-rol"
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-ink text-slate-300 transition-transform duration-200 lg:translate-x-0 ${
+          menuMovilAbierto ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between gap-3 px-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent">
+              <GraduationCap className="h-5 w-5 text-white" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight">
-                AulaConecta
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-200">
-                Unidad Educativa &ldquo;Andoas&rdquo; · Puyo, Pastaza
-              </p>
+            <div className="leading-tight">
+              <p className="text-[15px] font-semibold text-white">AulaConecta</p>
+              <p className="text-xs text-slate-400">U. E. “Andoas”</p>
             </div>
           </div>
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            onClick={() => setMenuMovilAbierto(false)}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/5 hover:text-white lg:hidden cursor-pointer"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 text-xs text-slate-100">
-              <span>Sesión:</span>
-              <strong data-testid="usuario-sesion-activa">{nombreUsuario}</strong>
-              {debeCambiarClave && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 font-semibold">
-                  Clave inicial
-                </span>
+        <nav aria-label="Módulos habilitados" className="flex-1 overflow-y-auto px-3 py-4">
+          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Menú</p>
+          <ul className="space-y-0.5">
+            {modulosDelRol.map((modulo) => {
+              const seleccionado = modulo.ruta === rutaActiva;
+              return (
+                <li key={modulo.id}>
+                  <button
+                    type="button"
+                    data-testid={`nav-item-${modulo.id}`}
+                    aria-current={seleccionado ? 'page' : undefined}
+                    onClick={() => manejarSeleccionRuta(modulo)}
+                    className={`group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
+                      seleccionado ? 'bg-white/[0.08] text-white' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'
+                    }`}
+                  >
+                    {seleccionado && <span aria-hidden="true" className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-indigo-400" />}
+                    <IconoModulo idModulo={modulo.id} className={`h-[18px] w-[18px] shrink-0 ${seleccionado ? 'text-indigo-300' : ''}`} />
+                    <span className="truncate">{modulo.etiqueta}</span>
+                    {(contadoresMenu[modulo.id] ?? 0) > 0 && (
+                      <span
+                        data-testid={`contador-menu-${modulo.id}`}
+                        className="ml-auto flex min-w-[22px] items-center justify-center rounded-full bg-rose-500 px-1.5 text-xs font-semibold leading-[22px] text-white"
+                      >
+                        {contadoresMenu[modulo.id]}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="border-t border-ink-line p-3">
+          <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 text-sm font-semibold text-indigo-200 ring-1 ring-indigo-400/30"
+            >
+              {iniciales(nombreUsuario)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p data-testid="usuario-sesion-activa" className="truncate text-sm font-medium text-white">
+                {nombreVisible(nombreUsuario)}
+              </p>
+              {rolesDisponibles.length > 1 ? (
+                <label className="block">
+                  <span className="sr-only">Cambiar de rol</span>
+                  <select
+                    data-testid="selector-rol"
+                    value={rolActivo}
+                    onChange={(e) => alCambiarRol(e.target.value as CodigoRol)}
+                    className="-ml-1 w-full cursor-pointer truncate rounded bg-transparent px-1 py-0.5 text-xs text-slate-400 hover:text-slate-200 focus:outline-none"
+                  >
+                    {rolesDisponibles.map((codigo) => (
+                      <option key={codigo} value={codigo} className="text-slate-900">
+                        {METADATOS_ROLES[codigo].etiqueta}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <p className="truncate text-xs text-slate-400">{METADATOS_ROLES[rolActivo].etiqueta}</p>
               )}
             </div>
-
-            <span
-              data-testid="indicador-red"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
-                enLinea
-                  ? 'bg-emerald-500/20 text-emerald-100 border border-emerald-400/30'
-                  : 'bg-amber-500/20 text-amber-100 border border-amber-400/30'
-              }`}
+          </div>
+          {alCerrarSesion && (
+            <button
+              type="button"
+              data-testid="boton-cerrar-sesion"
+              onClick={alCerrarSesion}
+              className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.04] hover:text-white cursor-pointer"
             >
-              {enLinea ? (
-                <>
-                  <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
-                  En línea · PWA activa
-                </>
-              ) : (
-                <>
-                  <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-                  Sin conexión · Cola local lista
-                </>
-              )}
-            </span>
+              <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+              Cerrar sesión
+            </button>
+          )}
+        </div>
+      </aside>
 
-            {alCerrarSesion && (
+      <div className="lg:pl-72">
+        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+          <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              aria-label="Abrir menú"
+              aria-expanded={menuMovilAbierto}
+              onClick={() => setMenuMovilAbierto(true)}
+              className="-ml-1 flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
+
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-[17px] font-semibold text-slate-900">{moduloActual?.etiqueta ?? 'Inicio'}</h1>
+              <p className="hidden truncate text-xs text-slate-500 sm:block">{fechaDeHoy()}</p>
+            </div>
+
+            {!enLinea && (
+              <span
+                data-testid="indicador-red"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800"
+              >
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+                Sin conexión
+              </span>
+            )}
+            {enLinea && <span data-testid="indicador-red" className="sr-only">En línea</span>}
+
+            {debeCambiarClave && (
+              <span className="hidden rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 sm:inline">Clave temporal</span>
+            )}
+
+            {alAbrirAlertas && (
               <button
                 type="button"
-                data-testid="boton-cerrar-sesion"
-                onClick={alCerrarSesion}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/80 text-white text-xs font-semibold border border-white/20 transition-colors cursor-pointer"
+                data-testid="boton-alertas"
+                aria-label={cantidadAlertas > 0 ? `Alertas académicas: ${cantidadAlertas}` : 'Alertas académicas'}
+                onClick={alAbrirAlertas}
+                className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                Cerrar sesión
+                <Bell className={`h-5 w-5 ${cantidadAlertas > 0 ? 'text-rose-600' : ''}`} aria-hidden="true" />
+                {cantidadAlertas > 0 && (
+                  <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-[18px] w-[18px] animate-ping rounded-full bg-rose-500/60 motion-reduce:hidden" />
+                )}
+                {cantidadAlertas > 0 && (
+                  <span className="absolute right-1.5 top-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-semibold leading-[18px] text-white ring-2 ring-white">
+                    {cantidadAlertas}
+                  </span>
+                )}
               </button>
             )}
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Selector superior de rol tipo píldora para usuarios con uno o más roles (RF-01, Guía Visual) */}
-      <div className="bg-white border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <section
-            aria-label="Roles del sistema"
-            className="flex flex-wrap items-center gap-2"
-          >
-            <span className="font-display text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">
-              Roles (RF-01):
-            </span>
-            {rolesDisponibles.map((codigo) => {
-              const info = METADATOS_ROLES[codigo];
-              const activo = codigo === rolActivo;
-              return (
-                <button
-                  key={codigo}
-                  type="button"
-                  onClick={() => alCambiarRol(codigo)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                    activo
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'bg-surface text-slate-700 hover:bg-slate-200/70 border border-slate-200'
-                  }`}
-                >
-                  {info.etiqueta}
-                </button>
-              );
-            })}
-          </section>
-
-          <div className="flex items-center gap-3 text-xs text-slate-500">
-            <span data-testid="resumen-roles-asignados">
-              Roles en sesión: <strong>{rolesDisponibles.length}</strong>
-            </span>
-            <span>
-              Rol seleccionado: <strong>{metadatosRol.etiqueta}</strong>
-            </span>
-          </div>
-        </div>
+        <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>
-
-      {/* Cuerpo principal con menú lateral responsivo según el rol activo */}
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6">
-        <aside
-          aria-label="Menú lateral por rol"
-          data-testid="menu-lateral-rol"
-          className={`${
-            menuMovilAbierto ? 'block' : 'hidden'
-          } lg:block w-full lg:w-72 shrink-0`}
-        >
-          <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-4 sticky top-6">
-            <div className="px-2 pt-1 pb-3 border-b border-slate-100">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-accent-dark">
-                  Menú del rol activo
-                </p>
-                <span
-                  data-testid="contador-modulos-rol"
-                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface text-primary border border-slate-200"
-                >
-                  {modulosDelRol.length} módulos
-                </span>
-              </div>
-              <h2 className="font-display text-base font-bold text-primary mt-0.5">
-                {metadatosRol.etiqueta}
-              </h2>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                {metadatosRol.resumen}
-              </p>
-            </div>
-
-            <nav aria-label="Módulos habilitados">
-              <ul className="space-y-1">
-                {modulosDelRol.map((modulo) => {
-                  const seleccionado = modulo.ruta === rutaActiva;
-                  return (
-                    <li key={modulo.id}>
-                      <button
-                        type="button"
-                        data-testid={`nav-item-${modulo.id}`}
-                        aria-current={seleccionado ? 'page' : undefined}
-                        onClick={() => manejarSeleccionRuta(modulo)}
-                        className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                          seleccionado
-                            ? 'bg-primary text-white font-semibold shadow-sm'
-                            : 'text-slate-700 hover:bg-surface hover:text-primary'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5 truncate">
-                          <IconoModulo idModulo={modulo.id} />
-                          <span className="truncate">{modulo.etiqueta}</span>
-                        </span>
-                        <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
-                            seleccionado
-                              ? 'bg-white/20 text-white'
-                              : 'bg-accent-light text-accent-dark'
-                          }`}
-                        >
-                          {modulo.ruta}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          </div>
-        </aside>
-
-        {/* Área de contenido protegido */}
-        <main className="flex-1 min-w-0 space-y-6">{children}</main>
-      </div>
-
-      <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-        AulaConecta v0.1.0 · SB Solutions · Unidad Educativa &ldquo;Andoas&rdquo;
-      </footer>
     </div>
   );
 }

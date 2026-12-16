@@ -153,7 +153,7 @@ export function PanelHistorialPlanificacion({
           <History className="w-5 h-5 text-accent-dark" aria-hidden="true" />
           <div>
             <h3 className="font-display text-lg font-bold text-primary">
-              Historial inalterable y documento único (RF-14, RNF-09)
+              Historial inalterable y documento único
             </h3>
             <p className="text-xs text-slate-500">
               Versión vigente del documento único: <strong>v{versionActual}</strong> ·{' '}

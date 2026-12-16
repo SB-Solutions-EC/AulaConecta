@@ -181,7 +181,14 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       .fn()
       .mockRejectedValueOnce(
         new ErrorHttpApi(409, 'CONFLICTO_VERSION', 'Versión obsoleta'),
-      );
+      )
+      // Tras crear, las semanas ERCA se guardan sobre la unidad nueva
+      .mockImplementation(async (id: string, cuerpo: { semanas?: unknown[] }) => ({
+        ...(await crearMock.mock.results[0].value),
+        id,
+        semanas: cuerpo.semanas ?? [],
+        version: 2,
+      }));
 
     render(
       <PantallaPlanificacion
@@ -245,6 +252,10 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
         /Proporcionalidad directa/,
       );
     });
+    expect(actualizarMock).toHaveBeenLastCalledWith(
+      'plan-3',
+      expect.objectContaining({ version: 1, semanas: expect.any(Array) }),
+    );
   });
 
   it('muestra aviso de modo demo ante fallo de red y permite crear en vista local', async () => {
@@ -507,6 +518,10 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
         screen.getByTestId('badge-observado-objetivoAprendizaje'),
       ).toBeInTheDocument();
     });
+    // El Vicerrectorado revisa pero no redacta: sin alta, sin guardado y en solo lectura
+    expect(screen.queryByTestId('btn-nueva-planificacion')).not.toBeInTheDocument();
+    expect(screen.getByTestId('btn-guardar-planificacion')).toBeDisabled();
+    expect(screen.getByTestId('aviso-plan-solo-lectura')).toHaveTextContent(/Vista de revisión/);
   });
 
   it('muestra historial inalterable de cambios y permite resolver observaciones resaltadas', async () => {

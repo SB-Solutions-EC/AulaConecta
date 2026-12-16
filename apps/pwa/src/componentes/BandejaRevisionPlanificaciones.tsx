@@ -171,7 +171,7 @@ export function BandejaRevisionPlanificaciones({
           />
           <div>
             <h3 className="font-display text-lg font-bold text-primary">
-              Bandeja de revisión y observaciones por campo (RF-12, RF-13)
+              Bandeja de revisión y observaciones por campo
             </h3>
             <p className="text-xs text-slate-500">
               {esAdmin

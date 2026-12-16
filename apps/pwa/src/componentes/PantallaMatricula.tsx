@@ -312,7 +312,7 @@ export function PantallaMatricula({
 
       setMensajeExito(
         autorizaAvisos
-          ? 'Matrícula registrada con representante y autorización de WhatsApp en ms-notificaciones.'
+          ? 'Matrícula registrada con su representante y la autorización de avisos por WhatsApp.'
           : 'Matrícula registrada con representante (avisos por WhatsApp desactivados).',
       );
 
@@ -399,7 +399,7 @@ export function PantallaMatricula({
       <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <span className="inline-block text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full mb-2">
-            Matrícula individual · RF-04, RF-29
+            Matrícula individual
           </span>
           <h2 className="text-2xl font-bold text-slate-900">
             Matrícula y Datos del Representante
@@ -622,7 +622,7 @@ export function PantallaMatricula({
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-indigo-600" />
-                  2. Representante y WhatsApp (RF-29)
+                  2. Representante y WhatsApp
                 </h3>
                 <div className="flex gap-1 text-xs">
                   <button

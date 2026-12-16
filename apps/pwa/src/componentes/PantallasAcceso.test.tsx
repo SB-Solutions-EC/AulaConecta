@@ -99,11 +99,11 @@ describe('Pantallas de inicio de sesión y cambio obligatorio de clave inicial (
     // Enviar formulario vacío muestra alerta de campos obligatorios
     fireEvent.click(screen.getByTestId('boton-enviar-login'));
     expect(screen.getByTestId('alerta-error-login')).toHaveTextContent(
-      /Campos obligatorios/i,
+      /Completa los dos campos/i,
     );
 
-    const inputUsuario = screen.getByLabelText(/Nombre de usuario/i);
-    const inputClave = screen.getByLabelText(/Contraseña o clave temporal/i);
+    const inputUsuario = screen.getByLabelText(/^Usuario$/i);
+    const inputClave = screen.getByLabelText(/^Contraseña$/i);
 
     fireEvent.change(inputUsuario, { target: { value: 'carlos.mora' } });
     fireEvent.change(inputClave, { target: { value: CLAVE_INICIAL_FICTICIA } });
@@ -143,14 +143,14 @@ describe('Pantallas de inicio de sesión y cambio obligatorio de clave inicial (
         ejecutarLogin={ejecutarLogin}
       />,
     );
-    fireEvent.change(screen.getByLabelText(/Contraseña o clave temporal/i), {
+    fireEvent.change(screen.getByLabelText(/^Contraseña$/i), {
       target: { value: CLAVE_OTRA_PRUEBA },
     });
 
     fireEvent.click(screen.getByTestId('boton-enviar-login'));
     await waitFor(() => {
       expect(screen.getByTestId('alerta-error-login')).toHaveTextContent(
-        /ya se usó.*pida otra a la secretaría/i,
+        /ya se usó.*pide otra en secretaría/i,
       );
     });
 
@@ -189,7 +189,7 @@ describe('Pantallas de inicio de sesión y cambio obligatorio de clave inicial (
       />,
     );
 
-    fireEvent.change(screen.getByLabelText(/Contraseña o clave temporal/i), {
+    fireEvent.change(screen.getByLabelText(/^Contraseña$/i), {
       target: { value: CLAVE_OTRA_PRUEBA },
     });
 
@@ -197,7 +197,7 @@ describe('Pantallas de inicio de sesión y cambio obligatorio de clave inicial (
     fireEvent.click(screen.getByTestId('boton-enviar-login'));
     await waitFor(() => {
       expect(screen.getByTestId('alerta-error-login')).toHaveTextContent(
-        /Credenciales inválidas/i,
+        /Usuario o contraseña incorrectos/i,
       );
     });
 
@@ -205,7 +205,7 @@ describe('Pantallas de inicio de sesión y cambio obligatorio de clave inicial (
     fireEvent.click(screen.getByTestId('boton-enviar-login'));
     await waitFor(() => {
       expect(screen.getByTestId('alerta-error-login')).toHaveTextContent(
-        /Cuenta bloqueada temporalmente/i,
+        /cuenta está bloqueada/i,
       );
     });
 
@@ -213,7 +213,7 @@ describe('Pantallas de inicio de sesión y cambio obligatorio de clave inicial (
     fireEvent.click(screen.getByTestId('boton-enviar-login'));
     await waitFor(() => {
       expect(screen.getByTestId('alerta-error-login')).toHaveTextContent(
-        /Error de conexión con ms-identidad/i,
+        /No hay conexión con el servidor/i,
       );
     });
   });

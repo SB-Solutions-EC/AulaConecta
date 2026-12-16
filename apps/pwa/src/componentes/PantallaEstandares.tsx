@@ -278,7 +278,7 @@ export function PantallaEstandares({
       <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <span className="inline-block text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full mb-2">
-            Hoja de estándares · RF-23 · Automática desde calificaciones
+            Hoja de estándares · Automática desde calificaciones
           </span>
           <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
             <BarChart3 className="w-6 h-6 text-indigo-600" aria-hidden="true" />

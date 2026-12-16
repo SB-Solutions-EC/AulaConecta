@@ -154,7 +154,7 @@ export function PanelExportacionPlanificacion({
           />
           <div>
             <h3 className="font-display text-lg font-bold text-primary">
-              Exportación oficial (.docx / .pdf) y verificación de formato (RF-15)
+              Exportación oficial (.docx / .pdf) y verificación de formato
             </h3>
             <p className="text-xs text-slate-500">
               Comprueba la conformidad contra la plantilla ministerial antes de

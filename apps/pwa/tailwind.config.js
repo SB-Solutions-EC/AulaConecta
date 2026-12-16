@@ -4,24 +4,36 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Quicksand', 'sans-serif'],
-        sans: ['Inter', 'sans-serif'],
+        // Pila del sistema: carga instantánea y sin depender de fuentes externas (la PWA funciona sin conexión)
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        display: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
       colors: {
+        // Azul institucional: títulos y acciones principales
         primary: {
-          DEFAULT: '#1E3A5F',
-          dark: '#16304D',
-          light: '#2C5282',
+          DEFAULT: '#1E2B5C',
+          dark: '#141D42',
+          light: '#33448A',
         },
+        // Índigo de acción (botones, enlaces, foco), el mismo que ya usan las pantallas
         accent: {
-          DEFAULT: '#E8833A',
-          dark: '#C25E17',
-          light: '#FDECE0',
+          DEFAULT: '#4F46E5',
+          dark: '#4338CA',
+          light: '#EEF2FF',
         },
-        surface: '#F6F7FB',
+        // Barra lateral
+        ink: {
+          DEFAULT: '#0F1733',
+          soft: '#1A2447',
+          line: '#26315A',
+        },
+        surface: '#F5F7FB',
+      },
+      boxShadow: {
+        tarjeta: '0 1px 2px rgba(15, 23, 51, 0.04), 0 1px 3px rgba(15, 23, 51, 0.06)',
+        flotante: '0 12px 32px -8px rgba(15, 23, 51, 0.18)',
       },
     },
   },
   plugins: [],
 };
-

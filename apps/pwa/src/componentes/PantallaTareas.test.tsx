@@ -55,7 +55,7 @@ describe('PantallaTareas (RF-19: Docente y Estudiante)', () => {
     });
   });
 
-  it('permite al estudiante filtrar actividades y enviar una entrega', async () => {
+  it('el estudiante solo consulta: ve el estado y la nota, pero no puede entregar ni subir trabajos (RF-19, RF-20)', () => {
     render(
       <PantallaTareas
         rolActivo="ESTUDIANTE"
@@ -65,32 +65,11 @@ describe('PantallaTareas (RF-19: Docente y Estudiante)', () => {
     );
 
     expect(screen.getByTestId('vista-tareas-estudiante')).toBeInTheDocument();
-    expect(screen.getByTestId('estado-entrega-tar-demo-1')).toHaveTextContent(
-      'Pendiente',
-    );
-    expect(screen.getByTestId('estado-entrega-tar-demo-3')).toHaveTextContent(
-      /Calificada · 9\.25 \/ 10/,
-    );
-
-    // Abrir entrega de tarea pendiente
-    fireEvent.click(screen.getByTestId('boton-abrir-entrega-tar-demo-1'));
-    expect(screen.getByTestId('modal-entrega-estudiante')).toBeInTheDocument();
-
-    fireEvent.change(screen.getByTestId('input-comentario-entrega'), {
-      target: { value: 'Envío los 10 ejercicios resueltos.' },
-    });
-    fireEvent.change(screen.getByTestId('input-enlace-entrega'), {
-      target: { value: 'https://aulaconecta.local/ana-taller-1.pdf' },
-    });
-    fireEvent.click(screen.getByTestId('boton-confirmar-entrega'));
-
-    await waitFor(() => {
-      expect(
-        screen.queryByTestId('modal-entrega-estudiante'),
-      ).not.toBeInTheDocument();
-      expect(screen.getByTestId('estado-entrega-tar-demo-1')).toHaveTextContent(
-        'Entregada',
-      );
-    });
+    expect(screen.getByTestId('estado-entrega-tar-demo-1')).toHaveTextContent('Por calificar');
+    expect(screen.getByTestId('sin-nota-tar-demo-1')).toHaveTextContent(/aún no registra la nota/i);
+    expect(screen.getByTestId('estado-entrega-tar-demo-3')).toHaveTextContent(/Calificada · 9\.25 \/ 10/);
+    expect(screen.queryByTestId('boton-abrir-entrega-tar-demo-1')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Entregar actividad/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('modal-entrega-estudiante')).not.toBeInTheDocument();
   });
 });

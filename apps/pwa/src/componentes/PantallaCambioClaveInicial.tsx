@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   KeyRound,
   Lock,
-  ShieldCheck,
 } from 'lucide-react';
 import {
   ErrorHttpApi,
@@ -106,23 +105,16 @@ export function PantallaCambioClaveInicial({
     <section
       aria-label="Cambio obligatorio de clave inicial"
       data-testid="vista-cambio-clave-obligatorio"
-      className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-amber-200 max-w-xl mx-auto space-y-5"
+      className="space-y-6"
     >
       <div className="flex items-start gap-3.5">
         <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
           <KeyRound className="w-5 h-5" aria-hidden="true" />
         </div>
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
-            Seguridad obligatoria · RF-03
-          </span>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-primary">
-            Cambio obligatorio de clave inicial
-          </h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Crea tu contraseña</h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-            La cuenta <strong>{nombreUsuario}</strong> entró con una clave
-            temporal, que sirve una sola vez (
-            <code className="font-mono">debeCambiarClave = true</code>).
+            Ingresaste con una clave temporal, que sirve una sola vez.
             {tituloModuloBloqueado ? (
               <>
                 {' '}
@@ -131,7 +123,7 @@ export function PantallaCambioClaveInicial({
                 personal.
               </>
             ) : (
-              ' Defina una nueva contraseña personal para continuar.'
+              ' Crea tu contraseña personal para continuar.'
             )}
           </p>
         </div>
@@ -155,7 +147,7 @@ export function PantallaCambioClaveInicial({
         <div className="space-y-1.5">
           <label
             htmlFor="campo-clave-actual"
-            className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+            className="block text-sm font-medium text-slate-700"
           >
             Clave temporal
           </label>
@@ -173,16 +165,16 @@ export function PantallaCambioClaveInicial({
               value={claveActual}
               onChange={(e) => setClaveActual(e.target.value)}
               disabled={enviando}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-surface/60 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary focus:bg-white"
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] text-slate-900 shadow-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <div className="space-y-1.5">
             <label
               htmlFor="campo-clave-nueva"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+              className="block text-sm font-medium text-slate-700"
             >
               Nueva contraseña (mín. 8 caracteres)
             </label>
@@ -195,14 +187,14 @@ export function PantallaCambioClaveInicial({
               value={claveNueva}
               onChange={(e) => setClaveNueva(e.target.value)}
               disabled={enviando}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-surface/60 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary focus:bg-white"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] text-slate-900 shadow-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="campo-confirmar-clave"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+              className="block text-sm font-medium text-slate-700"
             >
               Confirmar nueva contraseña
             </label>
@@ -215,7 +207,7 @@ export function PantallaCambioClaveInicial({
               value={confirmacionClaveNueva}
               onChange={(e) => setConfirmacionClaveNueva(e.target.value)}
               disabled={enviando}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-surface/60 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary focus:bg-white"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[15px] text-slate-900 shadow-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
             />
           </div>
         </div>
@@ -226,28 +218,19 @@ export function PantallaCambioClaveInicial({
               className="w-3.5 h-3.5 text-emerald-600 shrink-0"
               aria-hidden="true"
             />
-            Mínimo 8 caracteres, distinta de la clave temporal y de su usuario (
-            <code className="font-mono">{nombreUsuario}</code>).
-          </li>
-          <li className="flex items-center gap-1.5">
-            <ShieldCheck
-              className="w-3.5 h-3.5 text-primary shrink-0"
-              aria-hidden="true"
-            />
-            Se almacena únicamente el hash Argon2id y se emite un nuevo token
-            JWT con <code className="font-mono">debeCambiarClave = false</code>.
+            Mínimo 8 caracteres, distinta de la clave temporal y de tu usuario.
           </li>
         </ul>
 
-        <div className="pt-1 flex justify-end">
+        <div className="pt-1">
           <button
             type="submit"
             disabled={enviando}
             data-testid="boton-guardar-cambio-clave"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-dark disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-accent-dark disabled:opacity-70 cursor-pointer"
           >
             <KeyRound className="w-4 h-4" aria-hidden="true" />
-            {enviando ? 'Actualizando clave…' : 'Confirmar cambio de clave'}
+            {enviando ? 'Guardando…' : 'Guardar y continuar'}
           </button>
         </div>
       </form>

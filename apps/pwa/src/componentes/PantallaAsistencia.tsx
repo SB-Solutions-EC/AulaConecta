@@ -629,7 +629,7 @@ export function PantallaAsistencia({
       <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
           <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full mb-2">
-            Asistencia por materia · RF-21 · Vista móvil rápida
+            Asistencia por materia · Vista móvil rápida
           </span>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
             <CalendarCheck className="w-6 h-6 text-indigo-600" aria-hidden="true" />

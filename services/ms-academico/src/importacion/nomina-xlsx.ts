@@ -18,7 +18,7 @@ const ENTIDADES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"
 function decodificar(texto: string): string {
   return texto.replace(/&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#\d+);/g, (coincidencia, entidad: string) => {
     if (entidad.startsWith('#')) {
-      const punto = entidad[1] === 'x' ? parseInt(entidad.slice(2), 16) : parseInt(entidad.slice(1), 10);
+      const punto = entidad[1] === 'x' ? Number.parseInt(entidad.slice(2), 16) : Number.parseInt(entidad.slice(1), 10);
       return punto > 0 && punto <= 0x10ffff ? String.fromCodePoint(punto) : '';
     }
     return ENTIDADES[entidad] ?? coincidencia;

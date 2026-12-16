@@ -28,6 +28,7 @@ import {
   type DatosInformativosPlanificacion,
   type EstadoPlanificacion,
   type EventoHistorialPlanificacion,
+  type FormatoExportacionPlanificacion,
   type ObservacionPlanificacion,
   type Planificacion,
   type SemanaPlanificacion,
@@ -41,6 +42,7 @@ import {
   FlujoEstadosPlanificacion,
   validarListaParaRevision,
 } from './FlujoEstadosPlanificacion';
+import { PanelExportacionPlanificacion } from './PanelExportacionPlanificacion';
 import { PanelHistorialPlanificacion } from './PanelHistorialPlanificacion';
 import {
   TablaSemanasErca,
@@ -85,6 +87,7 @@ export interface PropiedadesPantallaPlanificacion {
         | 'cambiarEstadoPlanificacion'
         | 'crearObservacionPlanificacion'
         | 'listarHistorialPlanificacion'
+        | 'exportarPlanificacion'
       >
     >;
   servicioAcademico?: Pick<
@@ -960,6 +963,60 @@ export function PantallaPlanificacion({
     }
   };
 
+  const manejarExportarPlanificacion = async (
+    formato: FormatoExportacionPlanificacion,
+  ) => {
+    if (!planSeleccionado) {
+      return;
+    }
+    setMensajeExito(null);
+    setMensajeError(null);
+    setGuardando(true);
+    try {
+      const resultado =
+        modoDemo || !servicioPlanificaciones.exportarPlanificacion
+          ? {
+              blob: new Blob(
+                [`Planificacion ${planSeleccionado.titulo} (${formato})`],
+                { type: 'application/octet-stream' },
+              ),
+              nombreArchivo: `planificacion-unidad-${planSeleccionado.unidad}.${formato}`,
+              formato,
+            }
+          : await servicioPlanificaciones.exportarPlanificacion(
+              planSeleccionado.id,
+              formato,
+            );
+
+      if (
+        typeof URL !== 'undefined' &&
+        typeof URL.createObjectURL === 'function'
+      ) {
+        const url = URL.createObjectURL(resultado.blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = resultado.nombreArchivo;
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        URL.revokeObjectURL?.(url);
+      }
+
+      setMensajeExito(
+        `Documento exportado correctamente en ${formato.toUpperCase()}: ${resultado.nombreArchivo}.`,
+      );
+    } catch (error) {
+      setMensajeError(
+        extraerMensajeError(
+          error,
+          `No se pudo exportar la planificación a ${formato.toUpperCase()}.`,
+        ),
+      );
+    } finally {
+      setGuardando(false);
+    }
+  };
+
   const camposObservados = useMemo(
     () =>
       extraerCamposConObservacionesPendientes(
@@ -1438,6 +1495,15 @@ export function PantallaPlanificacion({
           </div>
         </form>
       </div>
+
+      {planSeleccionado && (
+        <PanelExportacionPlanificacion
+          planificacion={planSeleccionado}
+          semanas={semanas}
+          exportando={guardando}
+          alExportar={manejarExportarPlanificacion}
+        />
+      )}
 
       {planSeleccionado && (
         <PanelHistorialPlanificacion

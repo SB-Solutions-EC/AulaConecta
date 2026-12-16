@@ -1,4 +1,21 @@
-import { clienteHttp, type ClienteHttp } from './clienteHttp';
+import {
+  clienteHttp,
+  ErrorHttpApi,
+  type ClienteHttp,
+  type CuerpoErrorApi,
+} from './clienteHttp';
+
+export const MIME_DOCX =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const MIME_PDF = 'application/pdf';
+
+export type FormatoExportacionPlanificacion = 'docx' | 'pdf';
+
+export interface ResultadoExportacionPlanificacion {
+  blob: Blob;
+  nombreArchivo: string;
+  formato: FormatoExportacionPlanificacion;
+}
 
 export type EstadoPlanificacion =
   | 'BORRADOR'
@@ -206,6 +223,52 @@ export class ServicioPlanificacionesApi {
     return this.cliente.get<EventoHistorialPlanificacion[]>(
       `${RUTA_AUDITORIA_PLANIFICACION}?${params.toString()}`,
     );
+  }
+
+  public async exportarPlanificacion(
+    id: string,
+    formato: FormatoExportacionPlanificacion,
+  ): Promise<ResultadoExportacionPlanificacion> {
+    const token = this.cliente.obtenerTokenAcceso();
+    const cabeceras: Record<string, string> = {
+      Accept: formato === 'pdf' ? MIME_PDF : MIME_DOCX,
+    };
+    if (token) {
+      cabeceras.Authorization = `Bearer ${token}`;
+    }
+
+    const ruta = `${RUTA_PLANIFICACIONES}/${encodeURIComponent(id)}/exportar?${new URLSearchParams({ formato }).toString()}`;
+    const respuesta = await fetch(ruta, {
+      method: 'GET',
+      headers: cabeceras,
+      credentials: 'include',
+    });
+
+    if (!respuesta.ok) {
+      let cuerpoError: Partial<CuerpoErrorApi> | null = null;
+      try {
+        cuerpoError = (await respuesta.json()) as Partial<CuerpoErrorApi>;
+      } catch {
+        cuerpoError = null;
+      }
+      throw new ErrorHttpApi(
+        respuesta.status,
+        cuerpoError?.codigo ?? `HTTP_${respuesta.status}`,
+        cuerpoError?.mensaje ??
+          `No se pudo exportar la planificación a ${formato.toUpperCase()} (HTTP ${respuesta.status}).`,
+        cuerpoError?.detalles ?? [],
+      );
+    }
+
+    const cabecera = respuesta.headers.get('Content-Disposition');
+    const coincidencia = cabecera ? /filename="?([^";\n]+)"?/i.exec(cabecera) : null;
+    const respaldo = `planificacion-${id}.${formato}`;
+    const nombreArchivo = coincidencia?.[1]
+      ? coincidencia[1].trim().replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || respaldo
+      : respaldo;
+
+    const blob = await respuesta.blob();
+    return { blob, nombreArchivo, formato };
   }
 }
 

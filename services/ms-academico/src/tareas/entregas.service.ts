@@ -43,6 +43,8 @@ export interface TareaDelEstudiante {
   id: string;
   asignacionId: string;
   periodoId: string;
+  /** Número del trimestre (1 a 3), para que la PWA agrupe sin otra consulta */
+  trimestre: number;
   tipo: TipoTarea;
   bloque: number | null;
   titulo: string;
@@ -205,6 +207,7 @@ export class ServicioEntregas {
       take: LIMITE_TAREAS,
       include: {
         asignacion: { select: { cursoId: true, materia: { select: { id: true, nombre: true } } } },
+        periodo: { select: { numero: true } },
         entregas: {
           where: { matriculaId: { in: matriculas.map((m) => m.id) } },
           select: { id: true, matriculaId: true, nota: true, retroalimentacion: true, calificadoEn: true, version: true },
@@ -220,6 +223,7 @@ export class ServicioEntregas {
             id: tarea.id,
             asignacionId: tarea.asignacionId,
             periodoId: tarea.periodoId,
+            trimestre: tarea.periodo.numero,
             tipo: tarea.tipo,
             bloque: tarea.bloque,
             titulo: tarea.titulo,

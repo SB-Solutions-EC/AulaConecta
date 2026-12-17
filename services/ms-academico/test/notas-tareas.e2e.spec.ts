@@ -79,7 +79,7 @@ describe('Calificar una tarea y avisar al estudiante y a su representante', () =
     expect([camila.status, ana.status, diego.status]).toEqual([200, 200, 200]);
 
     const deCamila = camila.body.find((t: { id: string }) => t.id === tarea.id);
-    expect(deCamila).toMatchObject({ titulo: tarea.titulo, materia: { nombre: expect.any(String) }, entrega: { nota: 7.25, retroalimentacion: 'Corregido tras revisar.' } });
+    expect(deCamila).toMatchObject({ titulo: tarea.titulo, trimestre: expect.any(Number), materia: { nombre: expect.any(String) }, entrega: { nota: 7.25, retroalimentacion: 'Corregido tras revisar.' } });
     expect(camila.body.every((t: { estudiante: { id: string } }) => t.estudiante.id === estudiante('camila.inventado').id)).toBe(true);
 
     expect(ana.body.find((t: { id: string }) => t.id === tarea.id)).toMatchObject({ entrega: null });

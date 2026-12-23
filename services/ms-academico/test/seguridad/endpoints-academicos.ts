@@ -122,8 +122,10 @@ export const MATERIAS: EndpointCreacion = {
   ],
   rutaListado: '/materias',
   cuerpoValido: async () => {
-    const n = siguiente();
-    return { id: randomUUID(), codigo: `M${n}`, nombre: `Materia ${n}`, area: 'Ciencias Naturales' };
+    // El contador se reinicia en cada archivo de pruebas y la base es compartida: el sufijo evita los 409
+    const id = randomUUID();
+    const sufijo = id.slice(0, 8).toUpperCase();
+    return { id, codigo: `M${sufijo}`, nombre: `Materia ${siguiente()} ${sufijo}`, area: 'Ciencias Naturales' };
   },
   reglas: [
     { nombre: 'la materia ya existe', estados: [400, 409], cuerpo: (crear, valido) => duplicado(crear, valido, '/materias') },

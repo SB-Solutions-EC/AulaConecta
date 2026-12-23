@@ -60,6 +60,22 @@ Si la falta tiene justificación, puede registrarla en AulaConecta o comunicarse
 Botones: `Ver en AulaConecta` (enlace) · `No recibir avisos` (respuesta rápida)
 Variables: {{1}} = representante · {{2}} = estudiante · {{3}} = fecha · {{4}} = materia
 
+## Verificación automática (T1222-A)
+
+Las reglas de las secciones anteriores no dependen de que alguien se acuerde de ellas: las pruebas de [ms-notificaciones](../../services/ms-notificaciones) fallan si se rompen.
+
+| Qué se comprueba | Dónde |
+|---|---|
+| Cada plantilla usa **solo** las variables de la tabla de arriba (ni una más, ni una menos) y correlativas desde `{{1}}` | `app/plantillas.py`, `tests/test_plantillas.py` |
+| El texto fijo no lleva cédula ni teléfono (7 o más dígitos seguidos), correo, notas exactas (`6,5`, `8.25`) ni enlaces con datos en la dirección | Ídem |
+| El texto de este documento es idéntico al que la migración deja en `plantilla`, y el nombre en Meta es el código en minúsculas | Ídem |
+| El número del representante está en formato E.164 con código de país (`+593 9XXXXXXXX`); en Ecuador solo celulares (`09…`), porque los fijos no tienen WhatsApp | `app/telefono.py`, `tests/test_telefono.py` |
+| La base rechaza un número sin código de país aunque alguien escriba el SQL a mano | Restricción `ck_contacto_whatsapp` (migración `0003_contacto_whatsapp_e164`) |
+
+**Número del remitente.** El número de prueba de Meta ya viene verificado (ver [whatsapp_cloud_api.md](whatsapp_cloud_api.md)). Para enviar con el número del colegio hay que registrarlo en la cuenta de WhatsApp Business y verificarlo con el código que llega por SMS o llamada, y verificar el negocio en Meta; eso lo hace una persona del colegio y no se puede automatizar desde el repositorio.
+
+**Número del destinatario.** El sistema solo comprueba que esté bien escrito; que sea de verdad del representante lo confirma el mensaje `confirmacion_autorizacion`, que es el primero que recibe.
+
 ## Vista previa
 
 ![Vista previa de los tres mensajes](plantillas_whatsapp.png)

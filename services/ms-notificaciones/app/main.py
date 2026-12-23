@@ -5,6 +5,7 @@ Expone /health sin detalles internos y los endpoints protegidos con el token de 
 Los errores siguen la forma ErrorApi: {codigo, mensaje, timestamp}.
 """
 
+import asyncio
 import logging
 import os
 import uuid
@@ -25,10 +26,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.avisos import manejar_evento
+from app.consumidor import Consumidor
 from app.db import Plantilla
 from app.metricas import iniciar_servidor_metricas, puerto_metricas, registrar_metricas
 from app.seguridad import UsuarioToken, requiere_roles
-from app.sesion import obtener_sesion
+from app.sesion import nueva_sesion, obtener_sesion
 from app.whatsapp_config import cargar_configuracion_whatsapp
 
 # El logger de uvicorn sí muestra INFO en el contenedor
@@ -111,7 +114,7 @@ def ejecutar_migraciones_al_arrancar() -> None:
 
 @asynccontextmanager
 async def ciclo_de_vida(aplicacion: FastAPI) -> AsyncIterator[None]:
-    """Al arrancar, valida WhatsApp Cloud API (T1221-A) y abre las métricas en su puerto interno (T1202-A)."""
+    """Al arrancar valida WhatsApp (T1221-A), abre las métricas (T1202-A) y, si hay RABBITMQ_URL, el consumidor (T1223-A)."""
     # Si el nivel 3 quedó a medias el servicio no arranca: se nota al desplegar y no con el primer aviso
     aplicacion.state.whatsapp = cargar_configuracion_whatsapp(os.environ)
     registro.info(
@@ -120,9 +123,16 @@ async def ciclo_de_vida(aplicacion: FastAPI) -> AsyncIterator[None]:
     )
     puerto = puerto_metricas()
     servidor = iniciar_servidor_metricas(puerto)[0] if puerto >= 0 else None
+    url_rabbitmq = os.getenv("RABBITMQ_URL")
+    consumidor = Consumidor(url_rabbitmq, nueva_sesion, manejar_evento) if url_rabbitmq else None
+    if consumidor is not None:
+        consumidor.iniciar()
     try:
         yield
     finally:
+        if consumidor is not None:
+            # Espera al hilo sin bloquear el event loop
+            await asyncio.to_thread(consumidor.detener)
         if servidor is not None:
             servidor.shutdown()
 

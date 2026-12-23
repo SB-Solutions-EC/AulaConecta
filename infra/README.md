@@ -90,12 +90,15 @@ docker compose -f infra/docker-compose.yml exec postgres sh -c 'PGPASSWORD=$POST
 
 ## RabbitMQ
 
-El broker de eventos corre en la red `interna` (`rabbitmq:5672`) y carga automáticamente `infra/rabbitmq/definitions.json` al iniciar:
+El broker de eventos corre en la red `interna` (`rabbitmq:5672`). Su usuario sale de `RABBITMQ_USER` y `RABBITMQ_PASSWORD` de `infra/.env`. La topología la declara **ms-notificaciones** al conectarse (es idempotente) y vive en [consumidor.py](../services/ms-notificaciones/app/consumidor.py); quien publique en el exchange debe declararlo también.
 
 - **Exchange:** `aulaconecta.eventos` (tipo `topic`, durable).
 - **Cola principal:** `notificaciones.avisos` (enlazada a `academico.promedio_bajo` y `academico.falta_registrada`).
-- **Cola de mensajes fallidos (DLQ):** `notificaciones.avisos.dlq`.
-- **Panel de administración local:** `http://127.0.0.1:15672` (ligado únicamente a `127.0.0.1`, con las credenciales `RABBITMQ_USER` y `RABBITMQ_PASSWORD` de `infra/.env`).
+- **Reintentos con espera:** `notificaciones.avisos.reintento.1`, `.2` y `.3` (10 s, 1 min y 5 min). Un mensaje que falla espera en la cola que le toca y vuelve a `notificaciones.avisos`.
+- **Cola de mensajes fallidos (DLQ):** `notificaciones.avisos.dlq`. Recibe lo mal formado y lo que agotó los 3 reintentos, con el motivo en la cabecera `x-error`.
+- **Panel de administración local:** `http://127.0.0.1:15672` (ligado únicamente a `127.0.0.1`).
+
+> **Por qué no `definitions.json`:** con `management.load_definitions` RabbitMQ no crea el usuario por defecto («Will not seed default virtual host and user: have definitions to load»), así que ni el panel ni los servicios podían autenticarse.
 
 ## Gateway
 

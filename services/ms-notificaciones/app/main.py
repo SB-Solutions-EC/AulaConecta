@@ -5,6 +5,7 @@ Expone /health sin detalles internos y los endpoints protegidos con el token de 
 Los errores siguen la forma ErrorApi: {codigo, mensaje, timestamp}.
 """
 
+import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
@@ -24,10 +25,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.avisos import manejar_evento
+from app.consumidor import Consumidor
 from app.db import Plantilla
 from app.metricas import iniciar_servidor_metricas, puerto_metricas, registrar_metricas
 from app.seguridad import UsuarioToken, requiere_roles
-from app.sesion import obtener_sesion
+from app.sesion import nueva_sesion, obtener_sesion
 
 RUTA_ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
@@ -106,12 +109,19 @@ def ejecutar_migraciones_al_arrancar() -> None:
 
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
-    """Al arrancar, abre las métricas de Prometheus en su puerto interno (T1202-A)."""
+    """Al arrancar abre las métricas (T1202-A) y, si hay RABBITMQ_URL, el consumidor de eventos (T1223-A)."""
     puerto = puerto_metricas()
     servidor = iniciar_servidor_metricas(puerto)[0] if puerto >= 0 else None
+    url_rabbitmq = os.getenv("RABBITMQ_URL")
+    consumidor = Consumidor(url_rabbitmq, nueva_sesion, manejar_evento) if url_rabbitmq else None
+    if consumidor is not None:
+        consumidor.iniciar()
     try:
         yield
     finally:
+        if consumidor is not None:
+            # Espera al hilo sin bloquear el event loop
+            await asyncio.to_thread(consumidor.detener)
         if servidor is not None:
             servidor.shutdown()
 

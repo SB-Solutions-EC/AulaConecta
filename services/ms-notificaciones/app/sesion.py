@@ -18,6 +18,10 @@ def _fabrica_sesiones() -> sessionmaker[Session]:
     return sessionmaker(bind=motor, expire_on_commit=False)
 
 
+def nueva_sesion() -> Session:
+    """Sesión para el consumidor de RabbitMQ, que no corre dentro de una petición: quien la pide la cierra."""
+    return _fabrica_sesiones()()
+
 def obtener_sesion() -> Iterator[Session]:
     """Dependencia de FastAPI: abre una sesión y la cierra al terminar la petición."""
     with _fabrica_sesiones()() as sesion:

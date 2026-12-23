@@ -12,7 +12,8 @@ Microservicio de notificaciones y consentimiento de AulaConecta en **FastAPI + P
 | Sprint 3 (28/10) | `db_notificaciones` con Alembic (`alembic/versions/0001_init.py`) y RabbitMQ en `docker-compose.yml` |
 | Sprint 4 (06/11) | Validación del JWT de ms-identidad, roles y pruebas `pytest` de autorización (T1106-M) |
 | Sprint 5 (16/11) | Datos de prueba ficticios: `python -m app.semilla` crea los contactos de [infra/datos-prueba](../../infra/datos-prueba) (T1116-M) |
-| Sprint 8 | Contactos, consentimiento, consumidor de RabbitMQ, canales Push/WhatsApp e historial |
+| Sprint 8 (23/12) | Consumidor de RabbitMQ con reintentos y cola de errores (T1223-A) |
+| Sprint 8 | Contactos, consentimiento, canales Push/WhatsApp e historial |
 
 ## Autenticación y roles
 
@@ -30,6 +31,25 @@ Solo se acepta RS256 con un kid del JWKS de ms-identidad (`AULACONECTA_JWKS_URL`
 | `GET /plantillas` | ADMIN, SECRETARIA, DOCENTE |
 
 Las pruebas ([tests/test_autorizacion.py](tests/test_autorizacion.py)) generan llaves RSA en cada ejecución y publican el JWKS en un servidor local.
+
+## Consumidor de eventos y cola de errores (T1223-A)
+
+Si existe `RABBITMQ_URL`, al arrancar se abre un hilo que consume `notificaciones.avisos` ([app/consumidor.py](app/consumidor.py)). Sin esa variable (por ejemplo en las pruebas) no se conecta a nada. Si RabbitMQ se cae, reintenta la conexión con espera creciente (1, 2, 5, 10 y 30 s).
+
+| Qué pasa con el mensaje | A dónde va |
+|---|---|
+| Se procesa bien | Se guarda en `evento_recibido` y recién después se confirma (`ack`). Si llega repetido, se confirma sin procesarlo |
+| El mensaje está mal formado (no es JSON, `message_id` no es un UUID, tipo desconocido, más de 64 KB) | Directo a `notificaciones.avisos.dlq`: reintentar no lo arreglaría |
+| Falla el procesamiento | A `notificaciones.avisos.reintento.1`, `.2` o `.3` (espera de 10 s, 1 min y 5 min) y vuelve a la cola principal |
+| Falla otra vez tras 3 reintentos | A `notificaciones.avisos.dlq` con la cabecera `x-error` (solo la clase del error) y `x-intentos` |
+
+**Contrato del evento.** Quien publica en `aulaconecta.eventos` con la clave `academico.promedio_bajo` o `academico.falta_registrada` debe poner el UUID del evento en la propiedad `message_id` (es la clave de la idempotencia) y un objeto JSON en el cuerpo. El consumidor declara la topología al conectarse; el publicador debe declarar también el exchange (`topic`, durable).
+
+Los registros llevan el id y el tipo del evento, nunca su contenido (trae nombres de menores). Métrica: `notificaciones_eventos_consumidos_total{resultado}` con `procesado`, `duplicado`, `reintento` y `error`.
+
+**Qué hace hoy con el evento.** Solo lo registra: [app/avisos.py](app/avisos.py) es el enganche donde se conectan la búsqueda del contacto autorizado y la creación del aviso.
+
+**Pruebas.** `tests/test_consumidor.py` usa un canal falso. `tests/test_consumidor_rabbitmq.py` corre contra un RabbitMQ real y se omite sin `RABBITMQ_TEST_URL`; en el CI hay un RabbitMQ efímero y el resultado queda en el resumen del job. Para correrlas en local: `docker run -d --name rmq-prueba -p 127.0.0.1:5672:5672 rabbitmq:3.13-management-alpine` y `RABBITMQ_TEST_URL=amqp://guest:guest@127.0.0.1:5672/%2F` (la cuenta `guest` solo entra desde dentro del contenedor: para usarla desde tu equipo crea otra con `RABBITMQ_DEFAULT_USER` y `RABBITMQ_DEFAULT_PASS`).
 
 ## Métricas (T1202-A)
 

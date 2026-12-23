@@ -11,7 +11,9 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from prometheus_client import (
     CollectorRegistry,
+    Counter,
     GCCollector,
+    Gauge,
     Histogram,
     PlatformCollector,
     ProcessCollector,
@@ -23,6 +25,19 @@ REGISTRO = CollectorRegistry()
 ProcessCollector(registry=REGISTRO)
 PlatformCollector(registry=REGISTRO)
 GCCollector(registry=REGISTRO)
+
+EVENTOS_CONSUMIDOS = Counter(
+    "notificaciones_eventos_consumidos_total",
+    "Eventos de RabbitMQ por resultado: procesado, duplicado, reintento o error",
+    ["resultado"],
+    registry=REGISTRO,
+)
+
+CONSUMIDOR_CONECTADO = Gauge(
+    "notificaciones_consumidor_conectado",
+    "1 si el consumidor de RabbitMQ está conectado y consumiendo; 0 si no (alertar si se queda en 0)",
+    registry=REGISTRO,
+)
 
 DURACION_PETICIONES = Histogram(
     "http_server_request_duration_seconds",

@@ -224,6 +224,10 @@ class Consumidor:
             return
         try:
             nuevo = procesar(self._fabrica_sesion, mensaje, self._manejador)
+        except ErrorPermanente as error:
+            # El manejador dice que el evento no sirve (le faltan datos): reintentar no lo arregla
+            self._a_cola_errores(canal, entrega, propiedades, cuerpo, str(error), mensaje.intentos, mensaje.tipo)
+            return
         except OperationalError:
             # La base no responde: no es culpa del mensaje y no gasta reintentos. Sin ack, al cerrarse la
             # conexión RabbitMQ lo devuelve a la cola y se reconecta con espera creciente

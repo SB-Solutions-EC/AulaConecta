@@ -8,6 +8,7 @@ reportes/
 playwright-report/
 test-results/
 resultados-e2e.json
+apps/pwa/reporte-*.json
 .turbo/
 *.tsbuildinfo
 __pycache__/

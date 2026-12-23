@@ -8,12 +8,16 @@
 #
 # Paso 2, con la VM ya preparada: bash infra/despliegue/configurar_ambiente.sh servidor <IP o host> [dominio]
 #   Guarda la dirección, el usuario, las huellas SSH del servidor y la URL del ambiente.
+#
+# Opcional (T1221-A): bash infra/despliegue/configurar_ambiente.sh whatsapp
+#   Guarda los secretos de WhatsApp Cloud API. Los pide sin mostrarlos; no quedan en disco ni en el historial.
+#   Guía: docs/arquitectura/whatsapp_cloud_api.md
 set -euo pipefail
 
 REPO="${REPO:-SB-Solutions-EC/AulaConecta}"
 AMBIENTE=pruebas
 
-uso() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+uso() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 existe() { gh secret list --repo "$REPO" --env "$AMBIENTE" --json name -q '.[].name' | grep -qx "$1"; }
 aleatoria() { openssl rand -hex 24; }
 
@@ -80,9 +84,34 @@ paso_servidor() {
   echo "Ambiente configurado: https://$dominio"
 }
 
+paso_whatsapp() {
+  echo "==> WhatsApp Cloud API en el environment '$AMBIENTE' (Enter deja el valor que ya existe)"
+  for nombre in WHATSAPP_ACCESS_TOKEN WHATSAPP_PHONE_NUMBER_ID WHATSAPP_BUSINESS_ACCOUNT_ID WHATSAPP_APP_SECRET; do
+    local estado="nuevo"; existe "$nombre" && estado="ya existe"
+    read -rsp "    $nombre ($estado): " valor; echo
+    if [[ -n "$valor" ]]; then
+      printf '%s' "$valor" | gh secret set "$nombre" --repo "$REPO" --env "$AMBIENTE"
+      echo "    $nombre guardado"
+    fi
+  done
+  # El token de verificación del webhook lo elegimos nosotros: se genera al azar la primera vez
+  if existe WHATSAPP_WEBHOOK_VERIFY_TOKEN; then
+    echo "    WHATSAPP_WEBHOOK_VERIFY_TOKEN ya existe, se conserva"
+  else
+    # GitHub no deja leer un secreto después de guardarlo: se muestra una sola vez para pegarlo en el panel de Meta
+    verificacion="$(aleatoria)"
+    printf '%s' "$verificacion" | gh secret set WHATSAPP_WEBHOOK_VERIFY_TOKEN --repo "$REPO" --env "$AMBIENTE"
+    echo "    WHATSAPP_WEBHOOK_VERIFY_TOKEN generado. Pégalo ahora en Meta (Webhooks > Verify token); no se puede volver a ver:"
+    echo "    $verificacion"
+  fi
+  echo "Secretos del environment (solo nombres):"
+  gh secret list --repo "$REPO" --env "$AMBIENTE" --json name -q '.[].name' | grep '^WHATSAPP_' | sed 's/^/    /'
+}
+
 command -v gh >/dev/null || { echo "Instala GitHub CLI (gh) y ejecuta gh auth login" >&2; exit 1; }
 case "${1:-}" in
   claves) paso_claves ;;
   servidor) shift; paso_servidor "$@" ;;
+  whatsapp) paso_whatsapp ;;
   *) uso ;;
 esac

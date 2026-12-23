@@ -2,6 +2,7 @@ import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import type { TestProject } from 'vitest/node';
+import { liberarReservas } from './anios-lectivos';
 
 // PostgreSQL real para las pruebas (Testcontainers, T1104-M): la misma versión del docker-compose,
 // una base vacía por ejecución y las migraciones de Prisma aplicadas igual que en producción.
@@ -36,5 +37,6 @@ export async function setup(proyecto: TestProject): Promise<void> {
 }
 
 export async function teardown(): Promise<void> {
+  if (contenedor) liberarReservas(contenedor.getConnectionUri());
   await contenedor?.stop();
 }

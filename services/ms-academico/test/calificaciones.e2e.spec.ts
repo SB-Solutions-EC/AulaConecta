@@ -2,14 +2,15 @@ import { calcularCalificacionInmediata } from '../src/generado/calculo-notas';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { PrismaService } from '../src/base-datos/prisma.service';
+import { reservarAnios } from './anios-lectivos';
 import { AplicacionReal, crearAplicacionReal } from './seguridad/aplicacion-real';
 import { tokenValido } from './seguridad/tokens';
 
 // Calificaciones (T1118-M) contra ms-academico real y PostgreSQL de Testcontainers:
 // el servidor recalcula con packages/calculo-notas y solo el docente de la materia califica.
 
-// Años 9600 a 9899: no se cruzan con test/seguridad (2100–7100), esquema.bd (7500–9500) ni los datos de prueba
-const anio = 9600 + Math.floor(Math.random() * 300);
+// Año propio de este archivo: ningún otro archivo de prueba lo usa (test/anios-lectivos.ts)
+const anio = reservarAnios()();
 const sufijo = (): string => randomUUID().replace(/-/g, '').slice(0, 8);
 const fecha = (texto: string): Date => new Date(`${texto}T00:00:00Z`);
 

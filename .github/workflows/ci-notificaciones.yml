@@ -38,11 +38,12 @@ jobs:
 
       # RabbitMQ de prueba para el consumidor de eventos (T1223-A): reintentos, cola de errores e idempotencia.
       # Efímero y solo accesible desde el runner. La cuenta guest solo entra desde localhost dentro del
-      # contenedor, así que se levanta esa restricción; no se escribe ninguna contraseña en el workflow.
+      # contenedor, así que se levanta esa restricción (lista vacía: con el átomo `none` el broker sigue rechazando a guest);
+      # no se escribe ninguna contraseña en el workflow.
       rabbitmq:
         image: mirror.gcr.io/library/rabbitmq:3.13-management-alpine
         env:
-          RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit loopback_users none"
+          RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit loopback_users []"
         ports:
           - 5672:5672
         options: >-

@@ -6,6 +6,7 @@ Los errores siguen la forma ErrorApi: {codigo, mensaje, timestamp}.
 """
 
 import asyncio
+import logging
 import os
 import uuid
 from collections.abc import AsyncIterator
@@ -31,6 +32,10 @@ from app.db import Plantilla
 from app.metricas import iniciar_servidor_metricas, puerto_metricas, registrar_metricas
 from app.seguridad import UsuarioToken, requiere_roles
 from app.sesion import nueva_sesion, obtener_sesion
+from app.whatsapp_config import cargar_configuracion_whatsapp
+
+# El logger de uvicorn sí muestra INFO en el contenedor
+registro = logging.getLogger("uvicorn.error")
 
 RUTA_ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
@@ -108,8 +113,14 @@ def ejecutar_migraciones_al_arrancar() -> None:
 
 
 @asynccontextmanager
-async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
-    """Al arrancar abre las métricas (T1202-A) y, si hay RABBITMQ_URL, el consumidor de eventos (T1223-A)."""
+async def ciclo_de_vida(aplicacion: FastAPI) -> AsyncIterator[None]:
+    """Al arrancar valida WhatsApp (T1221-A), abre las métricas (T1202-A) y, si hay RABBITMQ_URL, el consumidor (T1223-A)."""
+    # Si el nivel 3 quedó a medias el servicio no arranca: se nota al desplegar y no con el primer aviso
+    aplicacion.state.whatsapp = cargar_configuracion_whatsapp(os.environ)
+    registro.info(
+        "WhatsApp Cloud API: %s",
+        aplicacion.state.whatsapp.resumen() if aplicacion.state.whatsapp else "apagado (avisos por Push y WhatsApp asistido)",
+    )
     puerto = puerto_metricas()
     servidor = iniciar_servidor_metricas(puerto)[0] if puerto >= 0 else None
     url_rabbitmq = os.getenv("RABBITMQ_URL")

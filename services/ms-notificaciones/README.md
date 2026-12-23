@@ -32,6 +32,10 @@ Solo se acepta RS256 con un kid del JWKS de ms-identidad (`AULACONECTA_JWKS_URL`
 
 Las pruebas ([tests/test_autorizacion.py](tests/test_autorizacion.py)) generan llaves RSA en cada ejecución y publican el JWKS en un servidor local.
 
+## WhatsApp Cloud API (T1221-A)
+
+El nivel 3 (envío automático) se configura con variables `WHATSAPP_*` que [app/whatsapp_config.py](app/whatsapp_config.py) valida al arrancar: sin ninguna, el nivel queda apagado; con todas bien escritas, el log muestra el número y la versión de la API; con algunas o con un formato inválido, el servicio no arranca y el error nombra las variables, nunca sus valores. Cómo crear la cuenta de prueba y guardar los secretos: [docs/arquitectura/whatsapp_cloud_api.md](../../docs/arquitectura/whatsapp_cloud_api.md).
+
 ## Consumidor de eventos y cola de errores (T1223-A)
 
 Si existe `RABBITMQ_URL`, al arrancar se abre un hilo que consume `notificaciones.avisos` ([app/consumidor.py](app/consumidor.py)). Sin esa variable (por ejemplo en las pruebas) no se conecta a nada. Si RabbitMQ se cae, reintenta la conexión con espera creciente (1, 2, 5, 10 y 30 s).

@@ -37,6 +37,11 @@ def variables_de(texto: str) -> list[int]:
     return vistas
 
 
+def datos_sensibles_en(texto: str) -> list[str]:
+    """Qué clases de dato sensible aparecen en el texto (cédula o teléfono, correo, nota exacta, enlace con datos)."""
+    return [descripcion for descripcion, patron in _DATOS_SENSIBLES.items() if patron.search(texto)]
+
+
 def problemas_de(codigo: str, texto: str) -> list[str]:
     """Lista de problemas del texto de una plantilla; vacía si cumple las reglas."""
     permitidas = VARIABLES_PERMITIDAS.get(codigo)
@@ -54,7 +59,5 @@ def problemas_de(codigo: str, texto: str) -> list[str]:
     if usadas and sorted(usadas) != list(range(1, len(usadas) + 1)):
         problemas.append(f"{codigo}: las variables deben ser correlativas desde {{{{1}}}}")
     sin_variables = _VARIABLE.sub("", texto)
-    for descripcion, patron in _DATOS_SENSIBLES.items():
-        if patron.search(sin_variables):
-            problemas.append(f"{codigo}: el texto fijo lleva {descripcion}")
+    problemas.extend(f"{codigo}: el texto fijo lleva {descripcion}" for descripcion in datos_sensibles_en(sin_variables))
     return problemas

@@ -55,6 +55,25 @@ Los registros llevan el id y el tipo del evento, nunca su contenido (trae nombre
 
 **Pruebas.** `tests/test_consumidor.py` usa un canal falso. `tests/test_consumidor_rabbitmq.py` corre contra un RabbitMQ real y se omite sin `RABBITMQ_TEST_URL`; en el CI hay un RabbitMQ efímero y el resultado queda en el resumen del job. Para correrlas en local: `docker run -d --name rmq-prueba -p 127.0.0.1:5672:5672 rabbitmq:3.13-management-alpine` y `RABBITMQ_TEST_URL=amqp://guest:guest@127.0.0.1:5672/%2F` (la cuenta `guest` solo entra desde dentro del contenedor: para usarla desde tu equipo crea otra con `RABBITMQ_DEFAULT_USER` y `RABBITMQ_DEFAULT_PASS`).
 
+## Consentimiento: a quién se le avisa (T1224-A)
+
+[app/consentimiento.py](app/consentimiento.py) es la única regla: se avisa solo con autorización registrada (`autoriza_avisos` y `fecha_autorizacion`) y sin una baja posterior a ella. Cualquier otra cosa deniega. Se aplica dos veces:
+
+1. **Al registrar el aviso** ([app/avisos.py](app/avisos.py), dentro de la transacción del consumidor): sin autorización el aviso queda `SIN_AUTORIZACION` con el motivo y no se prepara ningún mensaje. Con número inválido queda `FALLIDA`. Para el nivel 2 (WhatsApp asistido) el aviso queda `PREPARADA`.
+2. **Justo antes de enviar** (`enviar_pendientes`, fuera de la transacción): el representante pudo darse de baja mientras el aviso esperaba. Solo entonces se llama al `Emisor`; la reserva pasa el aviso a `ENVIANDO` con un `UPDATE` condicional por versión, así que dos instancias no lo envían dos veces y el cierre (`ENVIADA`, `EN_COLA` para reintentar o `FALLIDA`) solo se escribe si el aviso sigue `ENVIANDO`. Un fallo del proveedor reintenta hasta 3 veces y queda `FALLIDA`.
+
+**Contrato del evento.** El cuerpo trae `estudianteId` (UUID), `periodo` (por ejemplo `2026-T1`) y una cadena por cada variable de la plantilla: `representante`, `estudiante`, `materia` y, en la falta, `fecha` (sin notas exactas, RNF-05; ver [plantillas_whatsapp.md](../../docs/arquitectura/plantillas_whatsapp.md)). Si falta algo, el evento va a la cola de errores sin reintentos. El aviso es único por contacto, motivo, canal y periodo (RF-34).
+
+**Límites que se aceptan y se documentan.**
+
+- Entre la comprobación y la llamada al proveedor pasan milisegundos: una baja que llegue en esa ventana no alcanza a detener ese envío.
+- Un aviso que queda `ENVIANDO` porque el proceso murió **no se reenvía**: Meta pudo haberlo aceptado. Un barrido que lo pase a `POR_REVISAR` tras un tiempo (y que lo revise una persona) es seguimiento pendiente.
+- Un aviso `PREPARADA` (nivel 2) puede esperar días: quien lo abra para enviarlo debe volver a llamar a `evaluar()` en ese momento, igual que `enviar_pendientes`.
+- El `Emisor` real debe tener timeout explícito (lo exige su docstring).
+- Las variables no admiten notas, enlaces, caracteres de control ni Unicode invisible (`app/avisos.py`); el nombre del representante hoy viene del evento y no del contacto: pendiente cuando `Contacto` guarde el nombre.
+
+**Qué falta.** Hoy el servicio solo prepara el nivel 2. El adaptador de WhatsApp Cloud API (un `Emisor`) y el ciclo que llame a `enviar_pendientes` se conectan cuando se active el nivel 3; la guarda ya está delante. Las pruebas ([tests/test_consentimiento.py](tests/test_consentimiento.py)) usan un emisor simulado y su resultado queda en el resumen del job del CI.
+
 ## Métricas (T1202-A)
 
 `prometheus-client` en el puerto interno `METRICAS_PUERTO` (9464; `-1` lo apaga), que se abre al arrancar la aplicación (`app/metricas.py`). No van por el puerto 8000, que el gateway publica en `/api/notificaciones/*` (`tests/test_metricas.py`).

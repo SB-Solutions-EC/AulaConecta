@@ -96,6 +96,15 @@ jobs:
           "Consumidor de RabbitMQ contra un broker real: cada evento se procesa una vez, los fallos esperan 10 s, 1 min y 5 min (aquí 1 s) y, agotados los 3 reintentos, van a la cola de errores con el motivo."
           tests/test_consumidor.py tests/test_consumidor_rabbitmq.py >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Reporte de consentimiento en el resumen del job
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: >-
+          node .github/scripts/resumen_pytest.js services/ms-notificaciones/reporte-pytest.xml
+          "Consentimiento: no se envía a números sin autorización (T1224-A)"
+          "Cada prueba cuenta las llamadas al emisor de WhatsApp: a quien no autorizó, se dio de baja, no tiene fecha de autorización o tiene un número inválido no se le prepara ni se le envía nada, tampoco si la baja llega mientras el aviso espera."
+          tests/test_consentimiento.py >> "$GITHUB_STEP_SUMMARY"
+
       - name: Guardar la cobertura
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

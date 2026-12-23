@@ -145,8 +145,8 @@ class Notificacion(Base):
             name="ck_notificacion_motivo",
         ),
         CheckConstraint(
-            # Estados del Taller 2 y RF-35 (migración 0002_estados_taller2)
-            "estado IN ('EN_COLA', 'PREPARADA', 'ENVIADA', 'ENTREGADA', 'FALLIDA', "
+            # Estados del Taller 2 y RF-35 (migraciones 0002_estados_taller2 y 0004_estado_enviando)
+            "estado IN ('EN_COLA', 'PREPARADA', 'ENVIANDO', 'ENVIADA', 'ENTREGADA', 'FALLIDA', "
             "'POR_REVISAR', 'SIN_AUTORIZACION')",
             name="ck_notificacion_estado",
         ),

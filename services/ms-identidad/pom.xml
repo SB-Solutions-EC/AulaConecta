@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.1.3</version>
         <relativePath/>
     </parent>
 
@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- Spring Boot 4.1.3 aún trae Tomcat 11.0.27, afectado por CVE-2026-118028 (corregido en 11.0.29). Quitar cuando Boot lo gestione -->
+        <tomcat.version>11.0.30</tomcat.version>
     </properties>
 
     <dependencies>

@@ -94,6 +94,7 @@ Basta con unir el PR `dev → test`. Para desplegar sin esperar un push:
 | Secreto | `SSH_CLAVE_PRIVADA` | Entrar al servidor como `despliegue` |
 | Secreto | `POSTGRES_PASSWORD`, `POSTGRES_IDENTIDAD_PASSWORD`, `POSTGRES_ACADEMICO_PASSWORD`, `POSTGRES_NOTIFICACIONES_PASSWORD` | Bases del ambiente (ver la advertencia de abajo) |
 | Secreto | `RABBITMQ_PASSWORD` | Bus de eventos |
+| Secreto (opcional) | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID` | WhatsApp Cloud API (nivel 3), cuenta de prueba de Meta. Se cargan con `configurar_ambiente.sh whatsapp`; ver [whatsapp_cloud_api.md](../../docs/arquitectura/whatsapp_cloud_api.md). Sin ellos el nivel 3 queda apagado |
 | Secreto | `CLAVE_DATOS_PRUEBA` | Clave de las cuentas ficticias (`rosa.prueba`, `marta.ficticia`...) y de la prueba e2e |
 | Variable | `SSH_HOST`, `SSH_USUARIO`, `SSH_HUELLAS`, `SSH_CLAVE_PUBLICA` | Conexión SSH verificada |
 | Variable | `URL_PRUEBAS` | URL del ambiente, que aparece en el despliegue y en la pestaña Environments |

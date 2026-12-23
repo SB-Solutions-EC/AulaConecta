@@ -119,6 +119,12 @@ jobs:
           REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
           GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           CLAVE_DATOS_PRUEBA: ${{ secrets.CLAVE_DATOS_PRUEBA }}
+          # Opcionales (T1221-A): sin ellos, el nivel 3 de WhatsApp queda apagado
+          WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_BUSINESS_ACCOUNT_ID: ${{ secrets.WHATSAPP_BUSINESS_ACCOUNT_ID }}
+          WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
+          WHATSAPP_WEBHOOK_VERIFY_TOKEN: ${{ secrets.WHATSAPP_WEBHOOK_VERIFY_TOKEN }}
         run: |
           # Por la entrada estándar de SSH: las claves no quedan en la línea de comandos ni en el log
           {
@@ -131,6 +137,11 @@ jobs:
             echo "REDIS_PASSWORD=$REDIS_PASSWORD"
             echo "GRAFANA_ADMIN_PASSWORD=$GRAFANA_ADMIN_PASSWORD"
             echo "CLAVE_DATOS_PRUEBA=$CLAVE_DATOS_PRUEBA"
+            echo "WHATSAPP_ACCESS_TOKEN=$WHATSAPP_ACCESS_TOKEN"
+            echo "WHATSAPP_PHONE_NUMBER_ID=$WHATSAPP_PHONE_NUMBER_ID"
+            echo "WHATSAPP_BUSINESS_ACCOUNT_ID=$WHATSAPP_BUSINESS_ACCOUNT_ID"
+            echo "WHATSAPP_APP_SECRET=$WHATSAPP_APP_SECRET"
+            echo "WHATSAPP_WEBHOOK_VERIFY_TOKEN=$WHATSAPP_WEBHOOK_VERIFY_TOKEN"
             echo "DOMINIO=$DOMINIO"
           } | ssh pruebas "umask 077 && cat > '$DIR_DESPLIEGUE/.env'"
 

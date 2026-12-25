@@ -36,4 +36,6 @@ docker rm -f rmq-aceptacion
 
 Con `-s -v` la prueba imprime el relato **DADO / CUANDO / ENTONCES**: esa salida de terminal es lo que se graba como evidencia. En el CI el mismo resultado aparece en el resumen del job `notificaciones`.
 
+**Grabación de la ejecución (25/12/2026):** [aceptacion_3_ejecucion.txt](../evidencias/T1228-A/aceptacion_3_ejecucion.txt). Es la salida real de `pytest -s -v` contra RabbitMQ 3.13: 3 pruebas pasan, código de salida 0.
+
 Los números de WhatsApp de la prueba son ficticios y se arman por partes porque Gitleaks rechaza cualquier celular de Ecuador escrito de corrido.

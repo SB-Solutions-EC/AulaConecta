@@ -50,6 +50,27 @@ docker compose -f infra/docker-compose.yml up --build
 curl -k https://localhost/health
 ```
 
+## Almacenamiento local cifrado (RNF-01)
+
+Módulo `src/almacenamiento/`. Es la base de la cola de cambios sin conexión: todo lo que la PWA guarde en el navegador para trabajar sin red pasa por aquí.
+
+- **Qué se cifra:** el valor de cada registro (serializado a JSON). Solo la tabla y el id (UUID) quedan en claro, como clave del registro en IndexedDB (`aulaconecta-datos`). Cada registro es `{ v, iv, datos }`.
+- **Con qué:** AES-GCM de 256 bits (WebCrypto). IV aleatorio de 12 bytes nuevo en cada escritura, y datos adicionales autenticados (tabla + id): un registro manipulado, copiado a otro sitio o cifrado con otra clave no se descifra; se trata como inexistente, se elimina y se registra solo el motivo (nunca datos).
+- **Dónde queda la clave:** como `CryptoKey` **no extraíble** en su propio IndexedDB (`aulaconecta-clave`). No se puede exportar ni serializar, no está en `localStorage`/`sessionStorage` y no se deriva del token. Se crea en el primer uso.
+- **Borrado:** `borrarDatosLocales()` elimina las bases de IndexedDB (datos y clave: sin clave, lo que quedara es irrecuperable), Cache Storage y las claves `aulaconecta*` de `localStorage`/`sessionStorage`. Se ejecuta al cerrar sesión (manual, por inactividad o por 401) y, al iniciar sesión con otra cuenta, antes de continuar. Si otra pestaña mantiene la base abierta, espera un máximo de 3 s y sigue.
+- **Qué NO protege:** un XSS activo mientras la sesión está abierta puede pedir descifrar a la API, porque la clave es utilizable desde la misma página. Por eso existen la CSP y el borrado al cerrar sesión. Tampoco protege frente a quien controle el equipo con la sesión abierta.
+
+```ts
+import { eliminar, guardar, leer, listar } from './almacenamiento';
+
+await guardar<Cambio>('cambios-pendientes', id, cambio); // id: UUID
+const uno = await leer<Cambio>('cambios-pendientes', id); // undefined si no existe o no se puede descifrar
+const todos = await listar<Cambio>('cambios-pendientes');
+await eliminar('cambios-pendientes', id);
+```
+
+Los datos deben ser JSON (sin funciones ni `Date`). Pruebas: unitarias con `fake-indexeddb` y e2e `@sprint9` (`npx playwright test --grep @sprint9`) que inspecciona IndexedDB en Chromium y comprueba que tras cerrar sesión no queda nada.
+
 Diseño y cola local: [docs/arquitectura/Diagramas/trabajo_sin_conexion.md](../../docs/arquitectura/Diagramas/trabajo_sin_conexion.md) y [docs/arquitectura/guia_visual.md](../../docs/arquitectura/guia_visual.md).
 
 Responsable del área: @cmbonifaz.

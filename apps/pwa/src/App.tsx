@@ -42,6 +42,7 @@ import {
   obtenerModulosPorRol,
   type DefinicionModuloNavegacion,
 } from './rutas/rutasProtegidas';
+import { borrarDatosLocales, prepararAlmacenamientoDeCuenta } from './almacenamiento';
 import { useCierrePorInactividad } from './sesion/useCierrePorInactividad';
 
 export interface PropiedadesApp {
@@ -136,6 +137,8 @@ export default function App({ tiempoInactividadMs = TIEMPO_INACTIVIDAD_POR_DEFEC
     setRutaActiva('/panel');
     setMotivoCierreSesion(motivo);
     servicioAutenticacionApi.cerrarSesion().catch(() => undefined);
+    // Cierre manual, por inactividad o por 401: no deben quedar datos cifrados ni la clave en el navegador
+    borrarDatosLocales().catch(() => undefined);
   }, []);
 
   useCierrePorInactividad({
@@ -242,9 +245,11 @@ export default function App({ tiempoInactividadMs = TIEMPO_INACTIVIDAD_POR_DEFEC
     setRolActivo((rolPrevio) => resolverRolActivo(rolesCuenta, rolPrevio));
     setRutaActiva('/panel');
     setAlertasVistas(false);
-    if (!cambioPendiente) {
-      cargarAlertas(rolesCuenta, true, respuesta.usuario.id).catch(() => undefined);
-    }
+    // Si entra otra cuenta distinta a la anterior, primero se borran los datos locales de la previa
+    prepararAlmacenamientoDeCuenta(respuesta.usuario.id)
+      .catch(() => undefined)
+      .then(() => (cambioPendiente ? undefined : cargarAlertas(rolesCuenta, true, respuesta.usuario.id)))
+      .catch(() => undefined);
   };
 
   if (!autenticado) {

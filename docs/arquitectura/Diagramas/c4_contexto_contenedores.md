@@ -32,7 +32,7 @@ C4Context
 
     System_Ext(whatsapp, "WhatsApp Cloud API", "Canal opcional para avisos automáticos mediante plantillas aprobadas.")
     System_Ext(telegram, "Telegram", "Canal operativo para avisos del CI/CD al equipo.")
-    System_Ext(sonarqube, "SonarQube local", "Analiza calidad y seguridad del código durante el CI.")
+    System_Ext(sonarqube, "SonarQube Cloud", "Analiza calidad y seguridad del código durante el CI.")
 
     Rel(admin, aula, "Administra y revisa", "HTTPS/PWA")
     Rel(secretaria, aula, "Gestiona y consulta", "HTTPS/PWA")
@@ -42,7 +42,7 @@ C4Context
 
     Rel(aula, whatsapp, "Envía avisos opcionales", "HTTPS/API")
     Rel(aula, telegram, "Notifica resultados del CI", "HTTPS/Bot API")
-    Rel(aula, sonarqube, "Publica análisis de calidad", "Scanner/API local")
+    Rel(aula, sonarqube, "Publica análisis de calidad", "Scanner/HTTPS")
 ```
 
 ### Límites del sistema

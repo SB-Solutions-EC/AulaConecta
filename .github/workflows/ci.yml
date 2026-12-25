@@ -92,6 +92,7 @@ jobs:
       RABBITMQ_PASSWORD: relleno
       REDIS_PASSWORD: relleno
       GRAFANA_ADMIN_PASSWORD: relleno
+      CLAVE_DATOS_PRUEBA: relleno-relleno
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,6 +102,9 @@ jobs:
 
       - name: El compose local se puede interpretar
         run: docker compose -f infra/docker-compose.yml config --quiet
+
+      - name: El compose local con los datos de prueba se puede interpretar
+        run: docker compose -f infra/docker-compose.yml -f infra/docker-compose.datos-prueba.yml --profile datos-prueba config --quiet
 
       - name: Prometheus acepta su configuración (promtool)
         run: |

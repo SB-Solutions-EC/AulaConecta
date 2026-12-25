@@ -151,6 +151,22 @@ async function enviarCredenciales(
   await page.getByTestId('boton-enviar-login').click();
 }
 
+/**
+ * Al ingresar, la PWA avisa en una ventana de las materias con promedio menor a 7 (RF-28). Llega después de
+ * cargar las alertas y tapa la pantalla: si aparece, se cierra antes de seguir; si no, la prueba continúa.
+ */
+async function cerrarAvisoDeAlertasSiAparece(page: Page) {
+  const aviso = page.getByTestId('modal-alertas');
+  const aparecio = await aviso
+    .waitFor({ state: 'visible', timeout: 3000 })
+    .then(() => true)
+    .catch(() => false);
+  if (aparecio) {
+    await page.keyboard.press('Escape');
+  }
+  await expect(aviso).toBeHidden();
+}
+
 function obtenerClaveParaCuenta(nombreUsuario: string): string {
   if (ES_AMBIENTE_REAL) {
     if (!CLAVE_AMBIENTE_PRUEBAS) {
@@ -177,8 +193,8 @@ test.describe('Prueba e2e de login contra el ambiente de pruebas (T1116-C, RF-01
 
     const alerta = page.getByTestId('alerta-error-login');
     await expect(alerta).toBeVisible();
-    await expect(alerta).toContainText(/Credenciales inválidas/i);
-    await expect(page.getByTestId('vista-no-autenticado')).toBeVisible();
+    await expect(alerta).toContainText(/Usuario o contraseña incorrectos/i);
+    await expect(page.locator('#campo-nombre-usuario')).toBeVisible();
   });
 
   test('inicia sesión como ADMIN (rosa.prueba), verifica menú autorizado y cierra sesión', async ({
@@ -202,7 +218,7 @@ test.describe('Prueba e2e de login contra el ambiente de pruebas (T1116-C, RF-01
 
     await expect(page.getByTestId('vista-no-autenticado')).toBeHidden();
     await expect(page.getByTestId('usuario-sesion-activa')).toHaveText(
-      'rosa.prueba',
+      'Rosa Prueba',
     );
     await expect(
       page.getByTestId('nav-item-configuracion-academica'),
@@ -210,11 +226,12 @@ test.describe('Prueba e2e de login contra el ambiente de pruebas (T1116-C, RF-01
     await expect(page.getByTestId('nav-item-personal-docente')).toBeVisible();
     await expect(page.getByTestId('nav-item-matriculas')).toBeVisible();
 
+    await cerrarAvisoDeAlertasSiAparece(page);
     await page.getByTestId('boton-cerrar-sesion').click();
 
-    await expect(page.getByTestId('vista-no-autenticado')).toBeVisible();
+    await expect(page.locator('#campo-nombre-usuario')).toBeVisible();
     await expect(page.getByTestId('aviso-cierre-sesion')).toContainText(
-      /Sesión finalizada correctamente/i,
+      /Cerraste sesión/i,
     );
   });
 
@@ -239,7 +256,7 @@ test.describe('Prueba e2e de login contra el ambiente de pruebas (T1116-C, RF-01
 
     await expect(page.getByTestId('vista-no-autenticado')).toBeHidden();
     await expect(page.getByTestId('usuario-sesion-activa')).toHaveText(
-      'marta.ficticia',
+      'Marta Ficticia',
     );
     await expect(
       page.getByTestId('nav-item-calificaciones-asistencia'),
@@ -268,7 +285,7 @@ test.describe('Prueba e2e de login contra el ambiente de pruebas (T1116-C, RF-01
 
     const vistaCambioClave = page.getByTestId('vista-cambio-clave-obligatorio');
     await expect(vistaCambioClave).toBeVisible();
-    await expect(vistaCambioClave).toContainText('luis.prueba');
+    await expect(vistaCambioClave).toContainText(/clave temporal/i);
 
     await page.locator('#campo-clave-actual').fill(CLAVE_INICIAL_FICTICIA);
     await page.locator('#campo-clave-nueva').fill(CLAVE_NUEVA_SIMULADA);
@@ -277,7 +294,7 @@ test.describe('Prueba e2e de login contra el ambiente de pruebas (T1116-C, RF-01
 
     await expect(vistaCambioClave).toBeHidden();
     await expect(page.getByTestId('usuario-sesion-activa')).toHaveText(
-      'luis.prueba',
+      'Luis Prueba',
     );
     await expect(page.getByTestId('nav-item-matriculas')).toBeVisible();
   });
@@ -296,6 +313,6 @@ test.describe('Prueba e2e de login contra el ambiente de pruebas (T1116-C, RF-01
 
     const alerta = page.getByTestId('alerta-error-login');
     await expect(alerta).toBeVisible();
-    await expect(alerta).toContainText(/Cuenta bloqueada temporalmente/i);
+    await expect(alerta).toContainText(/Tu cuenta está bloqueada/i);
   });
 });

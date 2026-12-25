@@ -8,3 +8,5 @@ mvnw text eol=lf
 *.pdf binary
 *.png binary
 *.bpm binary
+# Contratos OpenAPI: siempre texto con LF. Un CR suelto hacía que Git los tomara por binarios y no los normalizara (rompió contrato.spec.ts)
+openapi/*.yaml text eol=lf

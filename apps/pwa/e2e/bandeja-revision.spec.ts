@@ -1,9 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { entrar, simularSesion } from './soporte/sesion';
 
 test.describe('Bandeja de revisión y observaciones por campo (RF-12, RF-13) @sprint7', () => {
   test('administrador observa un campo, ve su resaltado y devuelve la planificación con observaciones', async ({
     page,
   }) => {
+    // Va primero: las rutas simuladas más abajo tienen prioridad sobre su respuesta por defecto
+    await simularSesion(page, ['ADMIN']);
+
     let estadoActual: 'EN_REVISION' | 'CON_OBSERVACIONES' = 'EN_REVISION';
     const observaciones: Array<Record<string, unknown>> = [];
     const solicitudesObservacion: Array<{ campo: string; texto: string }> = [];
@@ -120,7 +124,7 @@ test.describe('Bandeja de revisión y observaciones por campo (RF-12, RF-13) @sp
       });
     });
 
-    await page.goto('/');
+    await entrar(page);
 
     await page.getByTestId('nav-item-planificaciones-erca').click();
     await expect(

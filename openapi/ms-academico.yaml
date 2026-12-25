@@ -959,7 +959,7 @@ paths:
           $ref: "#/components/responses/NoAutorizado"
         "403":
           $ref: "#/components/responses/Prohibido"
-
+
   /tareas/{id}/entregas:
     parameters:
       - $ref: "#/components/parameters/IdRecurso"
@@ -2437,7 +2437,7 @@ components:
                 retroalimentacion: { type: string, nullable: true }
                 calificadoEn: { type: string, format: date-time }
                 version: { type: integer }
-
+
     SolicitudEntrega:
       type: object
       required: [matriculaId, nota, version]

@@ -34,7 +34,8 @@ jobs:
 
       - name: Ejecutar pruebas unitarias y cobertura con Vitest
         run: |
-          npm run test:coverage
+          # El reporte JSON alimenta el resumen del calendario por rol (RF-16, T1217-A)
+          npm run test:coverage -- --reporter=default --reporter=json --outputFile.json=reporte-vitest.json
           sed -i 's|^SF:.*/apps/pwa/|SF:apps/pwa/|; s|^SF:src/|SF:apps/pwa/src/|' coverage/lcov.info
 
       - name: Instalar Chromium para Playwright
@@ -44,6 +45,12 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: reporte-sprint7.json
         run: npx playwright test --grep @sprint7 --reporter=list,html,json
+
+      # Qué rol ve el calendario (menú y guarda de ruta) y el resultado de los e2e del sprint 7
+      - name: Reporte del calendario por rol en el resumen del job
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: node .github/scripts/resumen_calendario_roles.js apps/pwa/reporte-vitest.json apps/pwa/reporte-sprint7.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar reporte Playwright de Sprint 7
         if: ${{ !cancelled() }}
@@ -70,4 +77,5 @@ jobs:
           retention-days: 7
           path: |
             apps/pwa/coverage/lcov.info
+            apps/pwa/reporte-vitest.json
             apps/pwa/dist

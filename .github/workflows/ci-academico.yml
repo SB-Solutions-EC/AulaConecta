@@ -282,6 +282,21 @@ jobs:
           for (const grupo of new Set([...expRef.keys(), ...expReal.keys()])) {
             lineas.push(`| ${grupo} | ${celda(expRef.get(grupo) ?? [])} | ${celda(expReal.get(grupo) ?? [])} |`);
           }
+          // Sincronización sin conexión (RNF-01, T1231-A): pruebas de seguridad de POST /sync/push y GET /sync/pull por categoría
+          const syncRef = porGrupo(/^test\/seguridad\/referencia-sincronizacion\./, 'Escenario');
+          const syncReal = porGrupo(/^test\/seguridad\/sincronizacion\.e2e\./, 'Escenario');
+          lineas.push(
+            '',
+            '### Sincronización sin conexión: seguridad de /sync/push y /sync/pull (RNF-01)',
+            '',
+            `Pruebas de **403** (escribir o leer lo ajeno): **${cuenta(todas403(syncRef), 'passed')} de ${todas403(syncRef).length}** en la referencia y **${cuenta(todas403(syncReal), 'passed')}** en los endpoints reales (${cuenta(todas403(syncReal), 'skipped')} omitidas hasta que existan). Cubre autenticación, autorización por asignación, idempotencia por operationId, conflictos de versión, validación de entradas, cursor y fugas.`,
+            '',
+            '| Categoría | Referencia | Endpoints reales |',
+            '|---|---|---|',
+          );
+          for (const grupo of new Set([...syncRef.keys(), ...syncReal.keys()])) {
+            lineas.push(`| ${grupo} | ${celda(syncRef.get(grupo) ?? [])} | ${celda(syncReal.get(grupo) ?? [])} |`);
+          }
           const fallidas = r.testResults.flatMap((t) => t.assertionResults.filter((p) => p.status === 'failed').map((p) => p.fullName));
           if (fallidas.length) {
             lineas.push('', '### Pruebas que fallaron', '', ...fallidas.slice(0, 50).map((nombre) => `- ${nombre}`));

@@ -4,6 +4,7 @@ import { PrismaService } from '../src/base-datos/prisma.service';
 import { AplicacionReal, crearAplicacionReal } from './seguridad/aplicacion-real';
 import { MIME_XLSX } from '../src/importacion/limites';
 import { crearLibro, ENCABEZADO, hojaXml } from './seguridad/archivos-excel';
+import { reservarAnios } from './anios-lectivos';
 import { cedulaFicticia, palabraFicticia } from './seguridad/datos-ficticios';
 import { tokenValido } from './seguridad/tokens';
 
@@ -11,7 +12,7 @@ import { tokenValido } from './seguridad/tokens';
 // ms-identidad se reemplaza por IdentidadFalsa: se revisa que cada fila pide su cuenta sin la cédula (CR-02).
 
 // Años 9600 a 9697: no se cruzan con las otras pruebas que crean años lectivos en la misma base
-const anio = 9600 + Math.floor(Math.random() * 98);
+const anio = reservarAnios()();
 const fecha = (texto: string): Date => new Date(`${texto}T00:00:00Z`);
 
 let real: AplicacionReal;

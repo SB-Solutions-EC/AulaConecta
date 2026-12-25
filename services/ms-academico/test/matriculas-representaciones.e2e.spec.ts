@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { PrismaService } from '../src/base-datos/prisma.service';
 import { AplicacionReal, crearAplicacionReal } from './seguridad/aplicacion-real';
+import { reservarAnios } from './anios-lectivos';
 import { cedulaFicticia, palabraFicticia } from './seguridad/datos-ficticios';
 import { tokenValido } from './seguridad/tokens';
 
@@ -9,7 +10,7 @@ import { tokenValido } from './seguridad/tokens';
 // de Testcontainers. La suite de privacidad (test/seguridad/privacidad.e2e.spec.ts) cubre lo que ve cada rol.
 
 // Años 9700 a 9797: no se cruzan con las demás pruebas que crean años lectivos en la misma base
-const anio = 9700 + Math.floor(Math.random() * 98);
+const anio = reservarAnios()();
 const fecha = (texto: string): Date => new Date(`${texto}T00:00:00Z`);
 
 let real: AplicacionReal;

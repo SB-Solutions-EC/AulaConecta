@@ -636,7 +636,7 @@ export function PantallaTableroAdministrador({
       <section className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-accent-light text-accent-dark">
-            RF-25 · Supervisión institucional (Solo Administrador)
+            Vicerrectorado
           </span>
           <h2 className="font-display text-2xl font-bold text-primary">
             Tablero del Administrador
@@ -723,9 +723,7 @@ export function PantallaTableroAdministrador({
         >
           <Info className="w-4 h-4 text-accent-dark shrink-0" aria-hidden="true" />
           <span>
-            Mostrando indicadores de demostración mientras el servicio{' '}
-            <code className="font-mono">ms-academico</code> no está conectado en
-            esta vista.
+            Datos de ejemplo: los indicadores reales aparecerán cuando el servidor los publique.
           </span>
         </div>
       )}

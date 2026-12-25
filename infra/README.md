@@ -7,6 +7,7 @@ Archivos para levantar y desplegar AulaConecta.
 | `docker-compose.yml` | Levanta en local el gateway, los microservicios, la PWA, RabbitMQ y PostgreSQL (sprint 3) |
 | `traefik/` | Configuración del gateway: TLS, rutas y límite de peticiones (sprint 3) |
 | `postgres/init.sql` | Crea las tres bases y un usuario por servicio |
+| `gotenberg` en `docker-compose.yml` | Convierte documentos Word a PDF para RF-15; solo accesible por la red interna |
 | `monitoreo/` | Prometheus, Grafana y el panel de los 3 servicios (T1202-A) |
 | `rabbitmq/` | Configuración e inicialización de RabbitMQ (`aulaconecta.eventos`, `notificaciones.avisos` y DLQ) |
 | [`despliegue/`](despliegue/README.md) | Ambiente de pruebas con despliegue continuo desde `test`: VM por SSH, imágenes de GHCR, datos de prueba y e2e (T1116-A) |
@@ -54,6 +55,20 @@ Para ver el panel: levanta el stack, abre `http://127.0.0.1:3001`, entra con el 
 
 En el ambiente de pruebas, `REDIS_PASSWORD` y `GRAFANA_ADMIN_PASSWORD` llegan desde el environment `pruebas`; `configurar_ambiente.sh claves` ya las genera.
 
+## Conversión a PDF (T1216-A, RF-15)
+
+`gotenberg` convierte documentos Word usando LibreOffice. Los servicios conectados a `interna` lo llaman en `http://gotenberg:3000/forms/libreoffice/convert`, enviando el documento como el campo multipart `files`. El contenedor no publica puertos, corre como usuario no root con el sistema de archivos de solo lectura y no puede descargar URLs (`API_DISABLE_DOWNLOAD_FROM=true`).
+
+Para comprobar la conversión desde un contenedor conectado a `interna`:
+
+```bash
+curl --request POST http://gotenberg:3000/forms/libreoffice/convert \
+  --form files=@planificacion.docx \
+  --output planificacion.pdf
+```
+
+La evidencia generada con un documento sintético está en `docs/evidencias/T1216-A/ejemplo-planificacion.pdf`.
+
 ## PostgreSQL
 
 Un servidor con tres bases y un usuario por servicio (`usr_identidad`, `usr_academico` y `usr_notificaciones`). Cada usuario solo puede conectarse a su base y ninguno puede crear bases ni usuarios. No publica puertos: solo se llega desde la red interna.
@@ -75,12 +90,15 @@ docker compose -f infra/docker-compose.yml exec postgres sh -c 'PGPASSWORD=$POST
 
 ## RabbitMQ
 
-El broker de eventos corre en la red `interna` (`rabbitmq:5672`) y carga automáticamente `infra/rabbitmq/definitions.json` al iniciar:
+El broker de eventos corre en la red `interna` (`rabbitmq:5672`). Su usuario sale de `RABBITMQ_USER` y `RABBITMQ_PASSWORD` de `infra/.env`. La topología la declara **ms-notificaciones** al conectarse (es idempotente) y vive en [consumidor.py](../services/ms-notificaciones/app/consumidor.py); quien publique en el exchange debe declararlo también.
 
 - **Exchange:** `aulaconecta.eventos` (tipo `topic`, durable).
 - **Cola principal:** `notificaciones.avisos` (enlazada a `academico.promedio_bajo` y `academico.falta_registrada`).
-- **Cola de mensajes fallidos (DLQ):** `notificaciones.avisos.dlq`.
-- **Panel de administración local:** `http://127.0.0.1:15672` (ligado únicamente a `127.0.0.1`, con las credenciales `RABBITMQ_USER` y `RABBITMQ_PASSWORD` de `infra/.env`).
+- **Reintentos con espera:** `notificaciones.avisos.reintento.1`, `.2` y `.3` (10 s, 1 min y 5 min). Un mensaje que falla espera en la cola que le toca y vuelve a `notificaciones.avisos`.
+- **Cola de mensajes fallidos (DLQ):** `notificaciones.avisos.dlq`. Recibe lo mal formado y lo que agotó los 3 reintentos, con el motivo en la cabecera `x-error`.
+- **Panel de administración local:** `http://127.0.0.1:15672` (ligado únicamente a `127.0.0.1`).
+
+> **Por qué no `definitions.json`:** con `management.load_definitions` RabbitMQ no crea el usuario por defecto («Will not seed default virtual host and user: have definitions to load»), así que ni el panel ni los servicios podían autenticarse.
 
 ## Gateway
 

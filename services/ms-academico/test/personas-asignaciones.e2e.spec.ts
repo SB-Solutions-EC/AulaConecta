@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { PrismaService } from '../src/base-datos/prisma.service';
 import { AplicacionReal, crearAplicacionReal } from './seguridad/aplicacion-real';
+import { reservarAnios } from './anios-lectivos';
 import { cedulaFicticia, conVerificadorErroneo, palabraFicticia } from './seguridad/datos-ficticios';
 import { tokenValido } from './seguridad/tokens';
 
@@ -9,7 +10,7 @@ import { tokenValido } from './seguridad/tokens';
 // ms-identidad se reemplaza por IdentidadFalsa: se revisa qué le llega (nunca la cédula, CR-02).
 
 // Años 9900 a 9997: no se cruzan con las demás pruebas que crean años lectivos en la misma base
-const anio = 9900 + Math.floor(Math.random() * 98);
+const anio = reservarAnios()();
 const fecha = (texto: string): Date => new Date(`${texto}T00:00:00Z`);
 const sufijo = (): string => randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
 

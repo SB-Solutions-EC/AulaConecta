@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { inject } from 'vitest';
 import { PrismaService } from '../../src/base-datos/prisma.service';
+import { reservarAnios } from '../anios-lectivos';
 
 // Pruebas de integración de db_academico contra PostgreSQL real (Testcontainers, T1104-M).
 // Comprueban que las restricciones del modelo (docs/modelos/bd) existen en la base y no
@@ -9,11 +10,8 @@ import { PrismaService } from '../../src/base-datos/prisma.service';
 
 const prisma = new PrismaService(new ConfigService({ baseDatosUrl: inject('urlBaseDatos') }));
 const fecha = (texto: string): Date => new Date(`${texto}T00:00:00Z`);
-let secuencia = 0;
-// Años de 4 dígitos entre 7500 y 9500: no se cruzan con los de test/seguridad (2100 a 7100 aprox.),
-// que usan la misma base de Testcontainers, ni con los datos de prueba (2026-2027)
-const base = 7500 + Math.floor(Math.random() * 2000);
-const unico = (): number => base + ++secuencia;
+// Años de este archivo: ningún otro archivo que use la misma base de Testcontainers los toma (test/anios-lectivos.ts)
+const unico = reservarAnios();
 
 async function crearAnio(): Promise<string> {
   const anio = unico();

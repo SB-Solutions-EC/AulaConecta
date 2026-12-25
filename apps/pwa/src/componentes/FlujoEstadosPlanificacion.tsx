@@ -185,7 +185,7 @@ export function FlujoEstadosPlanificacion({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-primary">
-            Ciclo de estados (RF-10, RF-11)
+            Ciclo de estados
           </h4>
           {(planificacion.enviadaEn || planificacion.revisadaEn) && (
             <p className="text-[11px] text-slate-500 mt-0.5">

@@ -1,3 +1,4 @@
+import { calificarTareasApi, type AsignacionDocente, type CalificarTareasApi } from '../api/calificarTareasApi';
 import {
   useCallback,
   useEffect,
@@ -27,6 +28,8 @@ import {
   servicioPlanificacionesApi,
   type DatosInformativosPlanificacion,
   type EstadoPlanificacion,
+  type EventoHistorialPlanificacion,
+  type FormatoExportacionPlanificacion,
   type ObservacionPlanificacion,
   type Planificacion,
   type SemanaPlanificacion,
@@ -40,6 +43,8 @@ import {
   FlujoEstadosPlanificacion,
   validarListaParaRevision,
 } from './FlujoEstadosPlanificacion';
+import { PanelExportacionPlanificacion } from './PanelExportacionPlanificacion';
+import { PanelHistorialPlanificacion } from './PanelHistorialPlanificacion';
 import {
   TablaSemanasErca,
   crearSemanaErcaVacia,
@@ -80,13 +85,18 @@ export interface PropiedadesPantallaPlanificacion {
     Partial<
       Pick<
         ServicioPlanificacionesApi,
-        'cambiarEstadoPlanificacion' | 'crearObservacionPlanificacion'
+        | 'cambiarEstadoPlanificacion'
+        | 'crearObservacionPlanificacion'
+        | 'listarHistorialPlanificacion'
+        | 'exportarPlanificacion'
       >
     >;
   servicioAcademico?: Pick<
     ServicioAcademicoConfigApi,
     'listarCursos' | 'listarMaterias'
   >;
+  /** Asignaciones del docente (materia + curso): de aquí sale el asignacionId real de cada planificación. */
+  servicioAsignaciones?: Pick<CalificarTareasApi, 'asignaciones'>;
 }
 
 const CURSOS_DEMO: ReadonlyArray<Curso> = [
@@ -370,18 +380,21 @@ export function PantallaPlanificacion({
   intervaloAutoguardadoMs = 1500,
   servicioPlanificaciones = servicioPlanificacionesApi,
   servicioAcademico = servicioAcademicoConfigApi,
+  servicioAsignaciones = calificarTareasApi,
 }: Readonly<PropiedadesPantallaPlanificacion> = {}) {
+  const [asignaciones, setAsignaciones] = useState<ReadonlyArray<AsignacionDocente>>([]);
   const [cursos, setCursos] = useState<ReadonlyArray<Curso>>(CURSOS_DEMO);
   const [materias, setMaterias] =
     useState<ReadonlyArray<Materia>>(MATERIAS_DEMO);
   const [planificaciones, setPlanificaciones] = useState<
     ReadonlyArray<Planificacion>
-  >(planificacionesIniciales);
+  // Con carga remota se parte vacío: los datos de ejemplo solo aparecen si el servidor no responde
+  >(omitirCargaRemota ? planificacionesIniciales : []);
   const [filtroEstado, setFiltroEstado] = useState<
     'TODAS' | EstadoPlanificacion
   >('TODAS');
   const [planSeleccionadoId, setPlanSeleccionadoId] = useState<string | null>(
-    planificacionesIniciales[0]?.id ?? null,
+    omitirCargaRemota ? planificacionesIniciales[0]?.id ?? null : null,
   );
   const [formulario, setFormulario] =
     useState<ValoresFormularioPlanificacionParte1>(() =>
@@ -403,6 +416,10 @@ export function PantallaPlanificacion({
     useState<EstadoAutoguardado>('INACTIVO');
   const [horaAutoguardado, setHoraAutoguardado] = useState<string | null>(null);
   const [campoEnfocado, setCampoEnfocado] = useState<string | null>(null);
+  const [eventosHistorial, setEventosHistorial] = useState<
+    EventoHistorialPlanificacion[]
+  >([]);
+  const [cargandoHistorial, setCargandoHistorial] = useState<boolean>(false);
   const montadoRef = useRef<boolean>(true);
 
   const [guardando, setGuardando] = useState<boolean>(false);
@@ -423,13 +440,21 @@ export function PantallaPlanificacion({
     }
 
     try {
-      const [cursosRemotos, materiasRemotas] = await Promise.all([
+      const [cursosRemotos, materiasRemotas, asignacionesRemotas] = await Promise.all([
         servicioAcademico.listarCursos().catch(() => [] as Curso[]),
         servicioAcademico.listarMaterias().catch(() => [] as Materia[]),
+        rolActivo === 'DOCENTE'
+          ? servicioAsignaciones.asignaciones().catch(() => [] as AsignacionDocente[])
+          : Promise.resolve([] as AsignacionDocente[]),
       ]);
-      const listaCursos = cursosRemotos.length > 0 ? cursosRemotos : CURSOS_DEMO;
+      const propias = Array.isArray(asignacionesRemotas) ? asignacionesRemotas : [];
+      setAsignaciones(propias);
+      // El docente solo elige entre las materias y cursos que tiene asignados
+      const cursosPropios = propias.length > 0 ? cursosRemotos.filter((c) => propias.some((a) => a.cursoId === c.id)) : cursosRemotos;
+      const materiasPropias = propias.length > 0 ? materiasRemotas.filter((m) => propias.some((a) => a.materiaId === m.id)) : materiasRemotas;
+      const listaCursos = cursosPropios.length > 0 ? cursosPropios : CURSOS_DEMO;
       const listaMaterias =
-        materiasRemotas.length > 0 ? materiasRemotas : MATERIAS_DEMO;
+        materiasPropias.length > 0 ? materiasPropias : MATERIAS_DEMO;
       setCursos(listaCursos);
       setMaterias(listaMaterias);
 
@@ -458,6 +483,7 @@ export function PantallaPlanificacion({
         setEstadoAutoguardado('INACTIVO');
       } else {
         setPlanificaciones(planificacionesIniciales);
+        setPlanSeleccionadoId(planificacionesIniciales[0]?.id ?? null);
         setModoDemo(true);
       }
     } catch (error) {
@@ -468,6 +494,7 @@ export function PantallaPlanificacion({
         setMensajeError(error.message);
       } else {
         setPlanificaciones(planificacionesIniciales);
+        setPlanSeleccionadoId(planificacionesIniciales[0]?.id ?? null);
         setModoDemo(true);
       }
     }
@@ -476,6 +503,8 @@ export function PantallaPlanificacion({
     planificacionesIniciales,
     servicioAcademico,
     servicioPlanificaciones,
+    servicioAsignaciones,
+    rolActivo,
   ]);
 
   useEffect(() => {
@@ -487,9 +516,17 @@ export function PantallaPlanificacion({
     [planificaciones, planSeleccionadoId],
   );
 
-  const soloLectura = planSeleccionado
-    ? !esPlanificacionEditable(planSeleccionado.estado)
-    : false;
+  // Solo el docente redacta; el Vicerrectorado revisa y observa, nunca edita el contenido
+  const esRevisor = rolActivo !== 'DOCENTE';
+  const soloLectura = esRevisor
+    ? true
+    : planSeleccionado
+      ? !esPlanificacionEditable(planSeleccionado.estado)
+      : false;
+  const docenteResponsable =
+    planSeleccionado && typeof planSeleccionado.datosInformativos.docenteNombre === 'string'
+      ? planSeleccionado.datosInformativos.docenteNombre
+      : nombreDocente;
 
   const planificacionesFiltradas = useMemo(() => {
     if (filtroEstado === 'TODAS') {
@@ -684,7 +721,13 @@ export function PantallaPlanificacion({
       return;
     }
 
-    const asignacionId = `${formulario.cursoId}-${formulario.materiaId}`;
+    // Con asignaciones cargadas se usa el id real; sin ellas (vista de ejemplo) se conserva el identificador local
+    const asignacionReal = asignaciones.find((a) => a.cursoId === formulario.cursoId && a.materiaId === formulario.materiaId);
+    if (asignaciones.length > 0 && !asignacionReal && !planSeleccionado) {
+      setMensajeError('No tienes asignada esa materia en ese curso. Elige una de tus materias.');
+      return;
+    }
+    const asignacionId = asignacionReal?.id ?? `${formulario.cursoId}-${formulario.materiaId}`;
     const datosInformativos = construirDatosInformativos();
 
     setGuardando(true);
@@ -738,12 +781,24 @@ export function PantallaPlanificacion({
               version: planSeleccionado.version,
             },
           )
-        : await servicioPlanificaciones.crearPlanificacion({
-            asignacionId,
-            unidad: Number(formulario.unidad),
-            titulo: formulario.titulo.trim(),
-            datosInformativos,
-          });
+        : await servicioPlanificaciones
+            .crearPlanificacion({
+              asignacionId,
+              unidad: Number(formulario.unidad),
+              titulo: formulario.titulo.trim(),
+              datosInformativos,
+            })
+            // El alta no lleva semanas: las semanas ERCA ya escritas se guardan enseguida sobre la unidad creada
+            .then((creada) =>
+              semanas.length > 0
+                ? servicioPlanificaciones.actualizarPlanificacion(creada.id, {
+                    titulo: creada.titulo,
+                    datosInformativos,
+                    semanas,
+                    version: creada.version,
+                  })
+                : creada,
+            );
 
       setPlanificaciones((prev) =>
         planSeleccionado
@@ -794,6 +849,24 @@ export function PantallaPlanificacion({
 
     setGuardando(true);
     try {
+      // Si hay cambios sin guardar (el autoguardado aún no corrió), se guardan antes de enviar a revisión
+      let vigente = planSeleccionado;
+      if (
+        destino === 'EN_REVISION' &&
+        cambiosPendientes &&
+        !modoDemo &&
+        esPlanificacionEditable(planSeleccionado.estado)
+      ) {
+        vigente = await servicioPlanificaciones.actualizarPlanificacion(
+          planSeleccionado.id,
+          {
+            titulo: formulario.titulo.trim(),
+            datosInformativos: construirDatosInformativos(),
+            semanas,
+            version: planSeleccionado.version,
+          },
+        );
+      }
       const ahora = new Date().toISOString();
       const actualizado: Planificacion =
         modoDemo || !servicioPlanificaciones.cambiarEstadoPlanificacion
@@ -812,7 +885,7 @@ export function PantallaPlanificacion({
               planSeleccionado.id,
               {
                 estado: destino,
-                version: planSeleccionado.version,
+                version: vigente.version,
               },
             );
 
@@ -882,6 +955,130 @@ export function PantallaPlanificacion({
     }
   };
 
+  const cargarHistorialPlanificacion = useCallback(
+    async (planId: string) => {
+      if (omitirCargaRemota || !servicioPlanificaciones.listarHistorialPlanificacion) {
+        setEventosHistorial([
+          {
+            id: `ev-demo-${planId}`,
+            entidad: 'PLANIFICACION',
+            entidadId: planId,
+            accion: 'CREATE',
+            valorAnterior: null,
+            valorNuevo: { estado: 'BORRADOR', version: 1 },
+            usuarioId: nombreDocente,
+            ocurridoEn: '2026-12-10T09:00:00Z',
+          },
+        ]);
+        return;
+      }
+
+      setCargandoHistorial(true);
+      try {
+        const lista =
+          await servicioPlanificaciones.listarHistorialPlanificacion(planId);
+        if (montadoRef.current && Array.isArray(lista)) {
+          setEventosHistorial(lista);
+        }
+      } catch {
+        if (montadoRef.current) {
+          setEventosHistorial([]);
+        }
+      } finally {
+        if (montadoRef.current) {
+          setCargandoHistorial(false);
+        }
+      }
+    },
+    [nombreDocente, omitirCargaRemota, servicioPlanificaciones],
+  );
+
+  useEffect(() => {
+    if (!planSeleccionadoId) {
+      setEventosHistorial([]);
+      return;
+    }
+    cargarHistorialPlanificacion(planSeleccionadoId).catch(() => undefined);
+  }, [cargarHistorialPlanificacion, planSeleccionadoId]);
+
+  const manejarAlternarResolucionObservacion = (observacionId: string) => {
+    if (!planSeleccionado) {
+      return;
+    }
+    const obsObjetivo = (planSeleccionado.observaciones ?? []).find(
+      (o) => o.id === observacionId,
+    );
+    setPlanificaciones((prev) =>
+      prev.map((p) =>
+        p.id === planSeleccionado.id
+          ? {
+              ...p,
+              observaciones: (p.observaciones ?? []).map((o) =>
+                o.id === observacionId ? { ...o, resuelta: !o.resuelta } : o,
+              ),
+            }
+          : p,
+      ),
+    );
+    if (obsObjetivo && !obsObjetivo.resuelta && campoEnfocado === obsObjetivo.campo) {
+      setCampoEnfocado(null);
+    }
+  };
+
+  const manejarExportarPlanificacion = async (
+    formato: FormatoExportacionPlanificacion,
+  ) => {
+    if (!planSeleccionado) {
+      return;
+    }
+    setMensajeExito(null);
+    setMensajeError(null);
+    setGuardando(true);
+    try {
+      const resultado =
+        modoDemo || !servicioPlanificaciones.exportarPlanificacion
+          ? {
+              blob: new Blob(
+                [`Planificacion ${planSeleccionado.titulo} (${formato})`],
+                { type: 'application/octet-stream' },
+              ),
+              nombreArchivo: `planificacion-unidad-${planSeleccionado.unidad}.${formato}`,
+              formato,
+            }
+          : await servicioPlanificaciones.exportarPlanificacion(
+              planSeleccionado.id,
+              formato,
+            );
+
+      if (
+        typeof URL !== 'undefined' &&
+        typeof URL.createObjectURL === 'function'
+      ) {
+        const url = URL.createObjectURL(resultado.blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = resultado.nombreArchivo;
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        URL.revokeObjectURL?.(url);
+      }
+
+      setMensajeExito(
+        `Documento exportado correctamente en ${formato.toUpperCase()}: ${resultado.nombreArchivo}.`,
+      );
+    } catch (error) {
+      setMensajeError(
+        extraerMensajeError(
+          error,
+          `No se pudo exportar la planificación a ${formato.toUpperCase()}.`,
+        ),
+      );
+    } finally {
+      setGuardando(false);
+    }
+  };
+
   const camposObservados = useMemo(
     () =>
       extraerCamposConObservacionesPendientes(
@@ -924,7 +1121,7 @@ export function PantallaPlanificacion({
         <div className="space-y-1">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent-light text-accent-dark">
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            RF-09 · Plantilla microcurricular oficial (Parte 1)
+            Plantilla oficial del Ministerio
           </span>
           <h2 className="font-display text-2xl font-bold text-primary">
             Planificación curricular — Datos informativos
@@ -936,15 +1133,17 @@ export function PantallaPlanificacion({
           </p>
         </div>
 
-        <button
-          type="button"
-          data-testid="btn-nueva-planificacion"
-          onClick={iniciarNuevaPlanificacion}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors motion-reduce:transition-none cursor-pointer shrink-0"
-        >
-          <FilePlus2 className="w-4 h-4" aria-hidden="true" />
-          Nueva planificación
-        </button>
+        {!esRevisor && (
+          <button
+            type="button"
+            data-testid="btn-nueva-planificacion"
+            onClick={iniciarNuevaPlanificacion}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors motion-reduce:transition-none cursor-pointer shrink-0"
+          >
+            <FilePlus2 className="w-4 h-4" aria-hidden="true" />
+            Nueva planificación
+          </button>
+        )}
       </section>
 
       {modoDemo && (
@@ -955,9 +1154,7 @@ export function PantallaPlanificacion({
         >
           <Info className="w-4 h-4 text-accent-dark shrink-0" aria-hidden="true" />
           <span>
-            Modo demostración activo mientras{' '}
-            <code className="font-mono">ms-academico</code> no responde para{' '}
-            <code className="font-mono">/planificaciones</code>.
+            Datos de ejemplo: no hay conexión con el servidor de planificaciones.
           </span>
         </div>
       )}
@@ -972,6 +1169,7 @@ export function PantallaPlanificacion({
         alSeleccionarPlan={seleccionarPlan}
         alEnfocarCampo={setCampoEnfocado}
         alCrearObservacion={manejarCrearObservacion}
+        alAlternarResolucionObservacion={manejarAlternarResolucionObservacion}
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -979,7 +1177,7 @@ export function PantallaPlanificacion({
         <aside className="xl:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-base font-bold text-primary">
-              Mis planificaciones
+              {esRevisor ? 'Planificaciones' : 'Mis planificaciones'}
             </h3>
             <select
               aria-label="Filtrar planificaciones por estado"
@@ -1061,7 +1259,7 @@ export function PantallaPlanificacion({
                   : 'Nueva planificación curricular'}
               </h3>
               <p className="text-xs text-slate-500">
-                Docente responsable: <strong>{nombreDocente}</strong>
+                Docente responsable: <strong>{docenteResponsable}</strong>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1110,14 +1308,21 @@ export function PantallaPlanificacion({
               className="bg-sky-50 border border-sky-200 rounded-xl p-3.5 flex items-center gap-2.5 text-xs sm:text-sm text-sky-900"
             >
               <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>
-                Esta planificación está en modo solo lectura porque su estado es{' '}
-                <strong>
-                  {planSeleccionado &&
-                    METADATOS_ESTADO[planSeleccionado.estado].etiqueta}
-                </strong>
-                .
-              </span>
+              {esRevisor ? (
+                <span>
+                  Vista de revisión: el contenido lo edita solo el docente. Registra tus
+                  observaciones por campo en la bandeja.
+                </span>
+              ) : (
+                <span>
+                  Esta planificación está en modo solo lectura porque su estado es{' '}
+                  <strong>
+                    {planSeleccionado &&
+                      METADATOS_ESTADO[planSeleccionado.estado].etiqueta}
+                  </strong>
+                  .
+                </span>
+              )}
             </div>
           )}
 
@@ -1346,7 +1551,7 @@ export function PantallaPlanificacion({
             alCambiarSemanas={manejarCambioSemanas}
           />
 
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100">
+          <div className={`${esRevisor ? 'hidden' : 'flex'} flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100`}>
             <button
               type="submit"
               data-testid="btn-guardar-planificacion"
@@ -1359,6 +1564,28 @@ export function PantallaPlanificacion({
           </div>
         </form>
       </div>
+
+      {planSeleccionado && (
+        <PanelExportacionPlanificacion
+          planificacion={planSeleccionado}
+          semanas={semanas}
+          exportando={guardando}
+          alExportar={manejarExportarPlanificacion}
+        />
+      )}
+
+      {planSeleccionado && (
+        <PanelHistorialPlanificacion
+          versionActual={planSeleccionado.version}
+          eventos={eventosHistorial}
+          cargando={cargandoHistorial}
+          alActualizar={() => {
+            cargarHistorialPlanificacion(planSeleccionado.id).catch(
+              () => undefined,
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

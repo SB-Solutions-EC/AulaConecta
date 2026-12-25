@@ -24,7 +24,8 @@ jobs:
     # así no queda ninguna contraseña escrita en el workflow (SonarQube secrets:S6698).
     services:
       postgres:
-        image: postgres:16.15-alpine3.24
+        # Desde el espejo: los services arrancan antes que el paso que configura mirror.gcr.io
+        image: mirror.gcr.io/library/postgres:16.15-alpine3.24
         env:
           POSTGRES_USER: usr_notificaciones
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -34,6 +35,20 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U usr_notificaciones -d db_notificaciones"
           --health-interval 5s --health-timeout 3s --health-retries 10
+
+      # RabbitMQ de prueba para el consumidor de eventos (T1223-A): reintentos, cola de errores e idempotencia.
+      # Efímero y solo accesible desde el runner. La cuenta guest solo entra desde localhost dentro del
+      # contenedor, así que se levanta esa restricción (lista vacía: con el átomo `none` el broker sigue rechazando a guest);
+      # no se escribe ninguna contraseña en el workflow.
+      rabbitmq:
+        image: mirror.gcr.io/library/rabbitmq:3.13-management-alpine
+        env:
+          RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit loopback_users []"
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 10s --health-timeout 10s --health-retries 10 --health-start-period 20s
 
     steps:
       - name: Checkout
@@ -60,13 +75,44 @@ jobs:
           alembic downgrade base
 
       - name: Pruebas y cobertura (pytest)
+        env:
+          # Sin credenciales en la URL: pika entra con la cuenta guest del RabbitMQ efímero
+          RABBITMQ_TEST_URL: amqp://localhost:5672/%2F
         run: |
-          python -m pytest --cov=app --cov-report=term --cov-report=xml:coverage.xml
+          python -m pytest --cov=app --cov-report=term --cov-report=xml:coverage.xml --junitxml=reporte-pytest.xml
           # Rutas relativas a la raíz del repositorio, como las espera SonarQube
           sed -i 's|<source>.*</source>|<source>.</source>|; s|filename="|filename="services/ms-notificaciones/app/|' coverage.xml
 
       - name: Auditar dependencias (falla con cualquier vulnerabilidad conocida)
         run: pip-audit -r requirements.txt
+
+      # Lo que se ve en el resumen del job es la evidencia de la cola de salida
+      - name: Reporte de la cola de salida en el resumen del job
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: >-
+          node .github/scripts/resumen_pytest.js services/ms-notificaciones/reporte-pytest.xml
+          "Cola de salida de ms-notificaciones (T1223-A)"
+          "Consumidor de RabbitMQ contra un broker real: cada evento se procesa una vez, los fallos esperan 10 s, 1 min y 5 min (aquí 1 s) y, agotados los 3 reintentos, van a la cola de errores con el motivo."
+          tests/test_consumidor.py tests/test_consumidor_rabbitmq.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Reporte de consentimiento en el resumen del job
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: >-
+          node .github/scripts/resumen_pytest.js services/ms-notificaciones/reporte-pytest.xml
+          "Consentimiento: no se envía a números sin autorización (T1224-A)"
+          "Cada prueba cuenta las llamadas al emisor de WhatsApp: a quien no autorizó, se dio de baja, no tiene fecha de autorización o tiene un número inválido no se le prepara ni se le envía nada, tampoco si la baja llega mientras el aviso espera."
+          tests/test_consentimiento.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Reporte de la prueba de aceptación 3 en el resumen del job
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: >-
+          node .github/scripts/resumen_pytest.js services/ms-notificaciones/reporte-pytest.xml
+          "Prueba de aceptación 3: aviso al representante de punta a punta (T1228-A)"
+          "Un evento de promedio bajo publicado en un RabbitMQ real llega al consumidor, avisa solo al representante autorizado, queda en el historial con su estado y no se duplica; un evento incompleto va a la cola de errores. Faltan el publicador de ms-academico y GET /notificaciones (docs/pruebas/aceptacion_03_aviso_representante.md)."
+          tests/test_aceptacion_3_aviso_representante.py >> "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar la cobertura
         if: ${{ !cancelled() }}
@@ -74,4 +120,6 @@ jobs:
         with:
           name: notificaciones-resultados
           retention-days: 7
-          path: services/ms-notificaciones/coverage.xml
+          path: |
+            services/ms-notificaciones/coverage.xml
+            services/ms-notificaciones/reporte-pytest.xml

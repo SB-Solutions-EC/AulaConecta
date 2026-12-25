@@ -238,7 +238,7 @@ describe('PantallaMatricula', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent(
-        /Matrícula registrada con representante y autorización de WhatsApp en ms-notificaciones/i,
+        /Matrícula registrada con su representante y la autorización de avisos por WhatsApp/i,
       );
       const lista = screen.getByTestId('lista-matriculas');
       expect(lista).toHaveTextContent('Salazar Gómez Mateo Andrés');

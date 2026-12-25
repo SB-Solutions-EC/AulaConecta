@@ -23,33 +23,33 @@ export interface MetadatosRol {
 export const METADATOS_ROLES: Record<CodigoRol, MetadatosRol> = {
   ADMIN: {
     codigo: 'ADMIN',
-    etiqueta: 'Administrador (Vicerrector)',
+    etiqueta: 'Vicerrectorado',
     resumen:
-      'Configuración lectiva, supervisión institucional, revisión de planificaciones ERCA y auditoría de accesos.',
+      'Supervisa el año lectivo, revisa las planificaciones y sigue el rendimiento de todo el colegio.',
   },
   SECRETARIA: {
     codigo: 'SECRETARIA',
     etiqueta: 'Secretaría',
     resumen:
-      'Matrícula estudiantil con autorización de WhatsApp e importación masiva de nóminas.',
+      'Matricula estudiantes, registra a sus representantes y administra las cuentas del personal.',
   },
   DOCENTE: {
     codigo: 'DOCENTE',
     etiqueta: 'Docente',
     resumen:
-      'Planificación microcurricular ERCA, registro de asistencia, tareas y libro de calificaciones con soporte offline.',
+      'Tus materias, planificaciones, libreta de calificaciones, asistencia y tareas.',
   },
   ESTUDIANTE: {
     codigo: 'ESTUDIANTE',
     etiqueta: 'Estudiante',
     resumen:
-      'Consulta de promedio general, asistencia, avance por asignatura y entregas próximas.',
+      'Tus notas, tareas, horario y asistencia de cada materia.',
   },
   REPRESENTANTE: {
     codigo: 'REPRESENTANTE',
     etiqueta: 'Representante',
     resumen:
-      'Seguimiento de calificaciones, inasistencias del representado y avisos oportunos por Web Push y WhatsApp.',
+      'Las notas, la asistencia y los avisos de tus representados.',
   },
 };
 
@@ -65,7 +65,7 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
   {
     id: 'panel-general',
     ruta: '/panel',
-    etiqueta: 'Panel principal',
+    etiqueta: 'Inicio',
     descripcion:
       'Resumen operativo por rol y estado en tiempo real de los microservicios a través del API Gateway.',
     rolesPermitidos: [
@@ -82,135 +82,151 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     ruta: '/tablero-administrador',
     etiqueta: 'Tablero del Administrador',
     descripcion:
-      'Indicadores institucionales, rendimiento promedio por curso, estudiantes en riesgo y planificaciones pendientes.',
+      'Promedios por curso, estudiantes en riesgo y planificaciones pendientes de revisión.',
     rolesPermitidos: ['ADMIN'],
-    sprintObjetivo: 'Sprint 6 (RF-25)',
+    sprintObjetivo: 'Sprint 6',
   },
   {
     id: 'configuracion-academica',
     ruta: '/configuracion-academica',
     etiqueta: 'Configuración académica',
     descripcion:
-      'Año lectivo, trimestres, escala cualitativa (DA, AA, PA, NA), cursos, paralelos y distributivo.',
+      'Año lectivo, trimestres, cursos, paralelos y materias.',
     rolesPermitidos: ['ADMIN'],
-    sprintObjetivo: 'Sprint 4 (RF-04 a RF-07)',
+    sprintObjetivo: 'Sprint 4',
   },
   {
     id: 'personal-docente',
     ruta: '/docentes',
-    etiqueta: 'Personal docente y cuentas',
+    etiqueta: 'Docentes',
     descripcion:
-      'Alta de docentes, generación automática de usuario y desbloqueo de cuentas tras intentos fallidos.',
+      'Registra docentes, entrega sus claves temporales y asigna sus materias.',
     rolesPermitidos: ['ADMIN', 'SECRETARIA'],
-    sprintObjetivo: 'Sprint 4 (RF-02, RF-08)',
+    sprintObjetivo: 'Sprint 4',
   },
   {
     id: 'matriculas',
     ruta: '/matriculas',
     etiqueta: 'Matrícula y representantes',
     descripcion:
-      'Registro de estudiantes, vínculo con representante legal y consentimiento expreso de WhatsApp.',
+      'Matricula estudiantes y registra a su representante y la autorización de avisos.',
     rolesPermitidos: ['ADMIN', 'SECRETARIA'],
-    sprintObjetivo: 'Sprint 4 (RF-09, RF-32)',
+    sprintObjetivo: 'Sprint 4',
   },
   {
     id: 'importacion-nominas',
     ruta: '/importacion',
     etiqueta: 'Importación de nóminas',
     descripcion:
-      'Carga masiva de estudiantes y docentes mediante plantilla CSV/Excel con validación previa por fila.',
+      'Carga la nómina de un curso desde Excel y revisa los errores antes de guardar.',
     rolesPermitidos: ['ADMIN', 'SECRETARIA'],
-    sprintObjetivo: 'Sprint 4 (RF-10)',
+    sprintObjetivo: 'Sprint 4',
   },
   {
     id: 'planificaciones-erca',
     ruta: '/planificaciones',
     etiqueta: 'Planificación ERCA',
     descripcion:
-      'Elaboración docente, envío a revisión digital y aprobación u observación por el Vicerrectorado.',
+      'Elabora tu planificación, envíala a revisión y atiende las observaciones.',
     rolesPermitidos: ['ADMIN', 'DOCENTE'],
-    sprintObjetivo: 'Sprint 7 (RF-09 a RF-16)',
+    sprintObjetivo: 'Sprint 7',
   },
   {
     id: 'calificaciones-asistencia',
     ruta: '/calificaciones',
-    etiqueta: 'Calificaciones y asistencia',
+    etiqueta: 'Libreta de calificaciones',
     descripcion:
-      'Registro de aportes (70 % / 30 %), equivalencia cualitativa e inasistencias con cola local sin conexión.',
+      'Registra los aportes, el proyecto y el examen; la nota final se calcula sola.',
     rolesPermitidos: ['DOCENTE'],
-    sprintObjetivo: 'Sprint 5 (RF-17 a RF-27)',
+    sprintObjetivo: 'Sprint 5',
   },
   {
     id: 'importador-calificaciones',
     ruta: '/importar-calificaciones',
     etiqueta: 'Importar calificaciones',
     descripcion:
-      'Carga masiva de calificaciones desde Excel (.xlsx) con vista previa, validación por fila y exportación segura.',
+      'Carga las notas desde Excel con vista previa antes de guardarlas.',
     rolesPermitidos: ['ADMIN', 'DOCENTE'],
-    sprintObjetivo: 'Sprint 6 (RF-26, RF-27)',
+    sprintObjetivo: 'Sprint 6',
   },
   {
     id: 'asistencia-materia',
     ruta: '/asistencia',
     etiqueta: 'Asistencia por materia',
     descripcion:
-      'Toma rápida de asistencia móvil por curso y materia, registro de atrasos y aprobación de justificaciones.',
+      'Toma la asistencia de la clase en segundos, también desde el celular.',
     rolesPermitidos: ['DOCENTE'],
-    sprintObjetivo: 'Sprint 5 (RF-21)',
+    sprintObjetivo: 'Sprint 5',
   },
   {
     id: 'comportamiento-estudiantil',
     ruta: '/comportamiento',
     etiqueta: 'Comportamiento',
     descripcion:
-      'Evaluación trimestral de los 9 indicadores cognitivos y sociales con cálculo automático del cualitativo.',
+      'Evalúa los indicadores de comportamiento de cada trimestre.',
     rolesPermitidos: ['DOCENTE'],
-    sprintObjetivo: 'Sprint 5 (RF-22)',
+    sprintObjetivo: 'Sprint 5',
   },
   {
     id: 'tareas-evaluaciones',
     ruta: '/tareas',
     etiqueta: 'Tareas, pruebas y proyectos',
     descripcion:
-      'Publicación de tareas, pruebas y proyectos por curso, entrega estudiantil y consulta de notas con retroalimentación.',
+      'Tareas, pruebas y proyectos con su fecha de entrega, su nota y la retroalimentación del docente.',
     rolesPermitidos: ['DOCENTE', 'ESTUDIANTE'],
-    sprintObjetivo: 'Sprint 5 (RF-19, RF-20)',
+    sprintObjetivo: 'Sprint 5',
+  },
+  {
+    id: 'calificar-tareas',
+    ruta: '/calificar-tareas',
+    etiqueta: 'Actividades y notas',
+    descripcion: 'Crea tareas, pruebas y proyectos y registra la nota y la retroalimentación de cada estudiante en tus tareas, pruebas y proyectos.',
+    rolesPermitidos: ['DOCENTE'],
+    sprintObjetivo: 'Sprint 5',
   },
   {
     id: 'hoja-estandares',
     ruta: '/estandares',
     etiqueta: 'Hoja de estándares',
     descripcion:
-      'Distribución automática de estándares DA, AA, PA y NA por asignatura, curso y trimestre.',
+      'Cuántos estudiantes dominan, alcanzan o están próximos a alcanzar los aprendizajes.',
     rolesPermitidos: ['ADMIN', 'DOCENTE'],
-    sprintObjetivo: 'Sprint 6 (RF-23)',
+    sprintObjetivo: 'Sprint 6',
   },
   {
     id: 'valoracion-logros',
     ruta: '/valoracion-logros',
     etiqueta: 'Valoración de logros',
     descripcion:
-      'Consolidado trimestral por nivel de logro (Dominan, Alcanzan, Iniciado, No iniciado y sin nota), refuerzo y promedio.',
+      'Resumen del trimestre por curso: promedio, refuerzo y estudiantes en riesgo.',
     rolesPermitidos: ['ADMIN', 'DOCENTE'],
-    sprintObjetivo: 'Sprint 6 (RF-24)',
+    sprintObjetivo: 'Sprint 6',
   },
   {
     id: 'seguimiento-estudiantil',
     ruta: '/seguimiento',
-    etiqueta: 'Tablero y horario',
+    etiqueta: 'Mi tablero',
     descripcion:
-      'Promedio general, asistencia, alertas tempranas (< 7,00), horario semanal y calendario de actividades.',
+      'Tu promedio, tus alertas y lo que tienes pendiente.',
     rolesPermitidos: ['ESTUDIANTE', 'REPRESENTANTE'],
-    sprintObjetivo: 'Sprint 6 (RF-28, RF-37, RF-38)',
+    sprintObjetivo: 'Sprint 6',
+  },
+  {
+    id: 'horario-estudiante',
+    ruta: '/horario',
+    etiqueta: 'Horario',
+    descripcion: 'Tu horario semanal de clases, de lunes a viernes.',
+    rolesPermitidos: ['ESTUDIANTE'],
+    sprintObjetivo: 'Sprint 6',
   },
   {
     id: 'vista-representante',
     ruta: '/representante',
-    etiqueta: 'Vista del representante',
+    etiqueta: 'Mis representados',
     descripcion:
-      'Consulta consolidada de notas, asistencia, alertas tempranas (< 7,00) y calendario de sus representados.',
+      'Notas, asistencia y alertas de cada uno de tus representados.',
     rolesPermitidos: ['REPRESENTANTE'],
-    sprintObjetivo: 'Sprint 6 (RF-38)',
+    sprintObjetivo: 'Sprint 6',
   },
   {
     id: 'avisos-notificaciones',
@@ -219,7 +235,7 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     descripcion:
       'Historial de notificaciones enviadas por Web Push y WhatsApp sobre tareas, notas e inasistencias.',
     rolesPermitidos: ['ADMIN', 'DOCENTE', 'REPRESENTANTE'],
-    sprintObjetivo: 'Sprint 6 (RF-32 a RF-36)',
+    sprintObjetivo: 'Sprint 6',
   },
   {
     id: 'auditoria-seguridad',
@@ -228,24 +244,27 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     descripcion:
       'Bitácora inmutable de inicios de sesión, bloqueos temporales, cambios de clave y asignación de roles.',
     rolesPermitidos: ['ADMIN'],
-    sprintObjetivo: 'Sprint 4 (RNF-09, RNF-12)',
+    sprintObjetivo: 'Sprint 4',
   },
   {
     id: 'parametros-colegio',
     ruta: '/parametros',
     etiqueta: 'Parámetros del colegio',
     descripcion:
-      'Ponderaciones de calificación, escalas cualitativas y textos oficiales de comportamiento.',
+      'Ponderaciones de las notas, escalas y textos oficiales del colegio.',
     rolesPermitidos: ['ADMIN'],
-    sprintObjetivo: 'Sprint 5 (RNF-10)',
+    sprintObjetivo: 'Sprint 5',
   },
 ];
+
+/** Módulos del catálogo que todavía no tienen pantalla: no se muestran en el menú. */
+export const MODULOS_SIN_PANTALLA = new Set(['avisos-notificaciones', 'auditoria-seguridad']);
 
 export function obtenerModulosPorRol(
   rol: CodigoRol,
 ): DefinicionModuloNavegacion[] {
-  return CATALOGO_MODULOS.filter((modulo) =>
-    modulo.rolesPermitidos.includes(rol),
+  return CATALOGO_MODULOS.filter(
+    (modulo) => modulo.rolesPermitidos.includes(rol) && !MODULOS_SIN_PANTALLA.has(modulo.id),
   );
 }
 
@@ -284,7 +303,7 @@ export function RutaProtegida({
   rolActivo,
   rolesPermitidos,
   tituloModulo,
-  nombreUsuario = 'ana.perez',
+  nombreUsuario = '',
   motivoCierreSesion = null,
   alAutenticarSesion,
   alSolicitarInicioSesion,
@@ -337,7 +356,7 @@ export function RutaProtegida({
           </div>
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-rose-700">
-              403 · Acceso restringido (RF-01)
+              Acceso restringido
             </span>
             <h2 className="font-display text-lg sm:text-xl font-bold text-primary">
               Sin permisos para {tituloModulo}
@@ -345,9 +364,8 @@ export function RutaProtegida({
           </div>
         </div>
         <p className="text-sm text-slate-600 leading-relaxed">
-          El rol activo <strong>{metadatosRolActual.etiqueta}</strong> no tiene
-          autorización para consultar esta ruta. Este módulo está reservado
-          para: <strong>{etiquetasAutorizadas}</strong>.
+          Con el rol <strong>{metadatosRolActual.etiqueta}</strong> no puedes
+          abrir esta sección. Está disponible para: <strong>{etiquetasAutorizadas}</strong>.
         </p>
         {alVolverAlPanel && (
           <div className="pt-2">
@@ -356,7 +374,7 @@ export function RutaProtegida({
               onClick={alVolverAlPanel}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors cursor-pointer"
             >
-              Volver al panel principal
+              Volver al inicio
             </button>
           </div>
         )}

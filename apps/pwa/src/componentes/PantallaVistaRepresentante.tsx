@@ -485,7 +485,7 @@ export function PantallaVistaRepresentante({
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent-light text-accent-dark">
               <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              RF-38 · Portal del Representante
+              Portal del representante
             </span>
             <h2 className="font-display text-2xl font-bold text-primary">
               Vista del representante
@@ -589,9 +589,7 @@ export function PantallaVistaRepresentante({
         >
           <Info className="w-4 h-4 text-accent-dark shrink-0" aria-hidden="true" />
           <span>
-            Mostrando datos de demostración mientras{' '}
-            <code className="font-mono">ms-academico</code> no está conectado en
-            esta vista.
+            Datos de ejemplo: la información real aparecerá cuando el servidor la publique.
           </span>
         </div>
       )}

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AlertasModule } from './alertas/alertas.module';
 import { AsignacionesModule } from './asignaciones/asignaciones.module';
 import { CacheModule } from './cache/cache.module';
 import { CalificacionesModule } from './calificaciones/calificaciones.module';
@@ -7,8 +8,10 @@ import { MatriculasModule } from './matriculas/matriculas.module';
 import { MetricasModule } from './metricas/metricas.module';
 import { NucleoModule } from './nucleo.module';
 import { PersonasModule } from './personas/personas.module';
+import { PlanificacionesModule } from './planificaciones/planificaciones.module';
+import { TareasModule } from './tareas/tareas.module';
 
 @Module({
-  imports: [NucleoModule, MetricasModule, CacheModule, ConfiguracionAcademicaModule, PersonasModule, AsignacionesModule, CalificacionesModule, MatriculasModule],
+  imports: [NucleoModule, MetricasModule, CacheModule, ConfiguracionAcademicaModule, PersonasModule, AsignacionesModule, CalificacionesModule, MatriculasModule, TareasModule, AlertasModule, PlanificacionesModule],
 })
 export class AppModule {}

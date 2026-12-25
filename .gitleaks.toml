@@ -21,6 +21,12 @@ description = "Posible número celular de Ecuador (09XXXXXXXX o +593 9XXXXXXXX)"
 regex = '''(?:\+593[ -]?|\b0)9\d{8}\b'''
 tags = ["datos-personales"]
 
+[[rules]]
+id = "whatsapp-secreto-asignado"
+description = "Secreto de WhatsApp Cloud API con valor escrito (token, secreto de la app o token de verificación)"
+regex = '''(?i)\bWHATSAPP_(?:ACCESS_TOKEN|APP_SECRET|WEBHOOK_VERIFY_TOKEN)\b["']?[ \t]*[:=][ \t]*["']?[A-Za-z0-9_\-]{16,}'''
+tags = ["secretos", "whatsapp"]
+
 # Los documentos binarios (Word, Excel, PDF, imágenes) no se pueden leer como texto;
 # se revisan a mano antes de subirlos (ver docs/seguridad/datos_sensibles.md).
 [[allowlists]]

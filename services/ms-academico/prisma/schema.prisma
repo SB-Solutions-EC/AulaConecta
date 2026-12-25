@@ -4,9 +4,12 @@
 // La URL de conexión está en prisma.config.ts (Prisma 7).
 
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generado/prisma"
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generado/prisma"
+  moduleFormat        = "cjs"
+  // Fijo: en la imagen Docker, prisma generate corre en npm ci, antes de copiar tsconfig.json, y sin él
+  // Prisma pone imports "./internal/class.ts" que node no encuentra en dist/ (el servicio no arrancaba)
+  importFileExtension = ""
 }
 
 datasource db {
@@ -44,6 +47,7 @@ model Periodo {
 
   anioLectivo    AnioLectivo    @relation(fields: [anioLectivoId], references: [id], onDelete: Restrict)
   calificaciones Calificacion[]
+  tareas         Tarea[]
 
   @@unique([anioLectivoId, numero])
   @@map("periodo")
@@ -72,9 +76,9 @@ model Persona {
   creadoEn        DateTime    @default(now()) @map("creado_en")
   actualizadoEn   DateTime?   @updatedAt @map("actualizado_en")
 
-  cursosTutor  Curso[]      @relation("TutorCurso")
-  matriculas   Matricula[]
-  asignaciones Asignacion[]
+  cursosTutor      Curso[]          @relation("TutorCurso")
+  matriculas       Matricula[]
+  asignaciones     Asignacion[]
   /// Como estudiante: quiénes lo representan (T1111-M)
   representantesDe Representacion[] @relation("RepresentacionEstudiante")
   /// Como representante: a quiénes representa (T1111-M)
@@ -160,6 +164,8 @@ model Matricula {
   curso          Curso          @relation(fields: [cursoId], references: [id], onDelete: Restrict)
   calificaciones Calificacion[]
 
+  entregas Entrega[]
+
   @@unique([estudianteId, cursoId])
   @@index([cursoId])
   @@map("matricula")
@@ -184,10 +190,12 @@ model Asignacion {
   creadoEn       DateTime  @default(now()) @map("creado_en")
   actualizadoEn  DateTime? @updatedAt @map("actualizado_en")
 
-  docente        Persona        @relation(fields: [docenteId], references: [id], onDelete: Restrict)
-  materia        Materia        @relation(fields: [materiaId], references: [id], onDelete: Restrict)
-  curso          Curso          @relation(fields: [cursoId], references: [id], onDelete: Restrict)
-  calificaciones Calificacion[]
+  docente         Persona         @relation(fields: [docenteId], references: [id], onDelete: Restrict)
+  materia         Materia         @relation(fields: [materiaId], references: [id], onDelete: Restrict)
+  curso           Curso           @relation(fields: [cursoId], references: [id], onDelete: Restrict)
+  calificaciones  Calificacion[]
+  tareas          Tarea[]
+  planificaciones Planificacion[]
 
   @@unique([materiaId, cursoId])
   @@index([docenteId])
@@ -224,4 +232,142 @@ model Calificacion {
   @@unique([matriculaId, asignacionId, periodoId])
   @@index([asignacionId, periodoId])
   @@map("calificacion")
+}
+
+/// Registro inmutable de cambios académicos (RNF-09), incluidos la aprobación y los cambios
+/// posteriores de una planificación. No usa FK para desacoplarlo de la tabla de planificación,
+/// que aún no está disponible en este servicio.
+model Auditoria {
+  id            String   @id @db.Uuid
+  usuarioId     String?  @map("id_usuario") @db.Uuid
+  entidad       String   @db.VarChar(40)
+  registroId    String?  @map("id_registro") @db.Uuid
+  accion        String   @db.VarChar(15)
+  valorAnterior Json?    @map("valor_anterior") @db.JsonB
+  valorNuevo    Json?    @map("valor_nuevo") @db.JsonB
+  ocurridoEn    DateTime @default(now()) @map("ocurrido_en") @db.Timestamptz(3)
+
+  @@index([entidad, registroId, ocurridoEn])
+  @@index([usuarioId, ocurridoEn])
+  @@map("auditoria")
+}
+
+/// Actividad evaluable con fecha de entrega (RF-19, T1119-M). Si tiene bloque, cuenta como aporte del trimestre (RF-17).
+/// El título y la descripción se guardan literales: la PWA los muestra como texto, nunca como HTML.
+model Tarea {
+  id            String    @id @db.Uuid
+  asignacionId  String    @map("id_asignacion") @db.Uuid
+  periodoId     String    @map("id_periodo") @db.Uuid
+  tipo          TipoTarea
+  /// 1 o 2 (CHECK en la migración); nulo si no es aporte
+  bloque        Int?      @db.SmallInt
+  titulo        String    @db.VarChar(150)
+  descripcion   String?
+  fechaEntrega  DateTime  @map("fecha_entrega") @db.Date
+  /// Solo http(s) (se valida en la API)
+  enlaceRecurso String?   @map("enlace_recurso") @db.VarChar(255)
+  version       Int       @default(1)
+  creadoEn      DateTime  @default(now()) @map("creado_en")
+  actualizadoEn DateTime? @updatedAt @map("actualizado_en")
+
+  asignacion Asignacion @relation(fields: [asignacionId], references: [id], onDelete: Restrict)
+  periodo    Periodo    @relation(fields: [periodoId], references: [id], onDelete: Restrict)
+
+  entregas Entrega[]
+
+  @@index([asignacionId, fechaEntrega])
+  @@map("tarea")
+}
+
+/// Nota y retroalimentación del docente para una tarea de un estudiante (RF-20, T1120-M). El estudiante no
+/// sube archivos (fuera de alcance del SRS): solo se registra la nota. Una por tarea y matrícula.
+model Entrega {
+  id                String   @id @db.Uuid
+  tareaId           String   @map("id_tarea") @db.Uuid
+  matriculaId       String   @map("id_matricula") @db.Uuid
+  /// 0 a 10 con dos decimales (CHECK en la migración)
+  nota              Decimal  @db.Decimal(4, 2)
+  /// Texto literal del docente; la PWA lo muestra como texto
+  retroalimentacion String?
+  version           Int      @default(1)
+  calificadoEn      DateTime @default(now()) @map("calificado_en") @db.Timestamptz(3)
+
+  tarea     Tarea     @relation(fields: [tareaId], references: [id], onDelete: Cascade)
+  matricula Matricula @relation(fields: [matriculaId], references: [id], onDelete: Restrict)
+
+  @@unique([tareaId, matriculaId])
+  @@index([matriculaId, calificadoEn])
+  @@map("entrega")
+}
+
+enum TipoTarea {
+  TAREA
+  PRUEBA
+  PROYECTO
+}
+
+/// Planificación microcurricular ERCA de una unidad (RF-09 a RF-14, T1209-M/T1211-M). La edita el docente de
+/// la asignación en BORRADOR o CON_OBSERVACIONES; la revisa el vicerrectorado (ADMIN).
+model Planificacion {
+  id                String              @id @db.Uuid
+  asignacionId      String              @map("id_asignacion") @db.Uuid
+  unidad            Int                 @db.SmallInt
+  titulo            String              @db.VarChar(150)
+  estado            EstadoPlanificacion @default(BORRADOR)
+  /// Objetivos, ejes transversales, estándar y adaptaciones DUA; texto literal
+  datosInformativos Json                @map("datos_informativos") @db.JsonB
+  enviadaEn         DateTime?           @map("enviada_en") @db.Timestamptz(3)
+  revisadaEn        DateTime?           @map("revisada_en") @db.Timestamptz(3)
+  version           Int                 @default(1)
+  creadoEn          DateTime            @default(now()) @map("creado_en")
+  actualizadoEn     DateTime?           @updatedAt @map("actualizado_en")
+
+  asignacion    Asignacion                 @relation(fields: [asignacionId], references: [id], onDelete: Restrict)
+  semanas       SemanaPlanificacion[]
+  observaciones ObservacionPlanificacion[]
+
+  @@unique([asignacionId, unidad])
+  @@index([estado])
+  @@map("planificacion")
+}
+
+/// Semana de la planificación con sus momentos ERCA (T1210-M).
+model SemanaPlanificacion {
+  id              String   @id @db.Uuid
+  planificacionId String   @map("id_planificacion") @db.Uuid
+  numero          Int      @db.SmallInt
+  inicio          DateTime @db.Date
+  fin             DateTime @db.Date
+  /// Destrezas, Experiencia, Reflexión, Conceptualización, Aplicación, recursos, DUA e indicadores
+  contenido       Json     @db.JsonB
+  version         Int      @default(1)
+
+  planificacion Planificacion @relation(fields: [planificacionId], references: [id], onDelete: Cascade)
+
+  @@unique([planificacionId, numero])
+  @@map("semana_planificacion")
+}
+
+/// Observación del vicerrectorado sobre un campo o una semana (RF-13, T1214-M).
+model ObservacionPlanificacion {
+  id              String   @id @db.Uuid
+  planificacionId String   @map("id_planificacion") @db.Uuid
+  autorUsuarioId  String   @map("id_autor_usuario") @db.Uuid
+  campo           String   @db.VarChar(80)
+  texto           String
+  resuelta        Boolean  @default(false)
+  version         Int      @default(1)
+  creadoEn        DateTime @default(now()) @map("creado_en") @db.Timestamptz(3)
+
+  planificacion Planificacion @relation(fields: [planificacionId], references: [id], onDelete: Cascade)
+
+  @@index([planificacionId, creadoEn])
+  @@map("observacion_planificacion")
+}
+
+enum EstadoPlanificacion {
+  BORRADOR
+  EN_REVISION
+  APROBADA
+  CON_OBSERVACIONES
 }

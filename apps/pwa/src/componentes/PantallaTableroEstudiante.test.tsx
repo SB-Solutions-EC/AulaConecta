@@ -93,9 +93,8 @@ describe('PantallaTableroEstudiante (RF-28, RF-37)', () => {
     expect(screen.getByTestId('kpi-est-promedio')).toHaveTextContent('8.12');
     expect(screen.getByTestId('kpi-est-asistencia')).toHaveTextContent('95.5%');
     expect(screen.getByTestId('kpi-est-alertas')).toHaveTextContent('1');
-    expect(
-      screen.getByTestId('horario-semanal-estudiante'),
-    ).toHaveTextContent('Matemática');
+    // El horario es una sección aparte (RF-37): no se repite en el tablero
+    expect(screen.queryByTestId('horario-semanal-estudiante')).not.toBeInTheDocument();
     expect(
       screen.getByTestId('calendario-actividades-estudiante'),
     ).toHaveTextContent('Taller de ecuaciones lineales');
@@ -156,5 +155,12 @@ describe('PantallaTableroEstudiante (RF-28, RF-37)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('aviso-modo-demo-est')).toBeInTheDocument();
     });
+  });
+
+  it('muestra el horario semanal en su propia sección (RF-37)', () => {
+    render(<PantallaTableroEstudiante omitirCargaRemota seccion="horario" />);
+
+    expect(screen.getByTestId('horario-semanal-estudiante')).toHaveTextContent('Matemática');
+    expect(screen.queryByTestId('calendario-actividades-estudiante')).not.toBeInTheDocument();
   });
 });

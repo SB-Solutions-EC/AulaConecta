@@ -1,0 +1,43 @@
+Prueba de aceptación 3 — aviso al representante de punta a punta (T1228-A)
+Ejecutada (UTC): 2026-12-25T19:50:51Z
+Commit: 5024e41 · rama feature/T1228-A-prueba-aceptacion-3
+Broker: RabbitMQ 3.13 real (Docker, contenedor efímero) · base: SQLite migrada con Alembic 0001→0004
+Comando: pytest -s -v tests/test_aceptacion_3_aviso_representante.py
+======================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-8.3.4, pluggy-1.7.0
+configfile: pyproject.toml
+collected 3 items
+
+tests\test_aceptacion_3_aviso_representante.py 
+
+  DADO que Camila tiene 3 representantes: uno autorizó los avisos, uno nunca los autorizó y uno se dio de baja,
+
+        y que otro estudiante tiene su propio representante autorizado
+
+  CUANDO ms-academico publica «promedio bajo» de Camila en RabbitMQ
+
+  ENTONCES el consumidor procesó el evento una vez y no quedó nada en la cola de errores
+
+  Y el representante autorizado tiene su aviso PREPARADA en el historial, con fecha, destinatario, motivo y canal
+
+  Y a quien no autorizó o se dio de baja no se le prepara ningún mensaje: queda SIN_AUTORIZACION, con el motivo
+
+  Y el representante de otro estudiante no recibe nada
+.
+
+  DADO que el aviso de Camila del periodo 2026-T1 ya se registró
+
+  CUANDO RabbitMQ entrega otra vez el mismo mensaje y llega otro evento del mismo periodo
+
+  ENTONCES sigue habiendo un solo aviso por representante (RF-34), pero otro periodo sí avisa de nuevo
+.
+
+  CUANDO llega un evento sin la materia (no se puede armar el mensaje)
+
+  ENTONCES va a la cola de errores con su motivo y el historial queda vacío
+.
+
+============================== 3 passed in 9.98s ==============================
+======================================================================
+Código de salida de pytest: 0

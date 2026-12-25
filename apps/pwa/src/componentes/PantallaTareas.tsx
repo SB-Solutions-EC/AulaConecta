@@ -635,7 +635,7 @@ export function PantallaTareas({
       <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <span className="inline-block text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full mb-2">
-            Tareas, pruebas y proyectos · RF-19 · RF-20 ·{' '}
+            Tareas, pruebas y proyectos ·{' '}
             {esDocente ? 'Vista Docente' : 'Vista Estudiante'}
           </span>
           <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
@@ -647,7 +647,7 @@ export function PantallaTareas({
           <p className="text-sm text-slate-500 mt-1">
             {esDocente
               ? 'Publica actividades académicas por curso y asignatura, revisa las entregas estudiantiles y asigna calificaciones.'
-              : 'Consulta tus actividades asignadas, envía tus entregas y revisa tus calificaciones y observaciones.'}
+              : 'Consulta tus actividades, sus fechas de entrega y la nota y retroalimentación que registra tu docente.'}
           </p>
         </div>
 
@@ -698,7 +698,7 @@ export function PantallaTareas({
           >
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
               <Plus className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-              Publicar nueva actividad (RF-19)
+              Publicar nueva actividad
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1000,12 +1000,6 @@ export function PantallaTareas({
           alCambiarFiltroTipo={setFiltroTipo}
           alCambiarFiltroEstado={setFiltroEstadoEstudiante}
           alCambiarFiltroMateria={setFiltroMateriaEstudiante}
-          alAbrirEntrega={(tarea, entrega) => {
-            setTareaEntregaId(tarea.id);
-            setComentarioEntrega(entrega?.comentario ?? '');
-            setEnlaceEntrega(entrega?.enlaceAdjunto ?? '');
-            setMensajeError(null);
-          }}
         />
       )}
 

@@ -21,7 +21,8 @@ jobs:
     # así no queda ninguna contraseña escrita en el workflow (SonarQube secrets:S6698).
     services:
       postgres:
-        image: postgres:16.15-alpine3.24
+        # Desde el espejo: los services arrancan antes que el paso que configura mirror.gcr.io
+        image: mirror.gcr.io/library/postgres:16.15-alpine3.24
         env:
           POSTGRES_USER: usr_academico
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -38,6 +39,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Espejo de Docker Hub
+        uses: ./.github/actions/espejo-docker-hub
 
       - name: Instalar Node.js 24 (la misma versión del Dockerfile)
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -277,6 +281,21 @@ jobs:
           );
           for (const grupo of new Set([...expRef.keys(), ...expReal.keys()])) {
             lineas.push(`| ${grupo} | ${celda(expRef.get(grupo) ?? [])} | ${celda(expReal.get(grupo) ?? [])} |`);
+          }
+          // Sincronización sin conexión (RNF-01, T1231-A): pruebas de seguridad de POST /sync/push y GET /sync/pull por categoría
+          const syncRef = porGrupo(/^test\/seguridad\/referencia-sincronizacion\./, 'Escenario');
+          const syncReal = porGrupo(/^test\/seguridad\/sincronizacion\.e2e\./, 'Escenario');
+          lineas.push(
+            '',
+            '### Sincronización sin conexión: seguridad de /sync/push y /sync/pull (RNF-01)',
+            '',
+            `Pruebas de **403** (escribir o leer lo ajeno): **${cuenta(todas403(syncRef), 'passed')} de ${todas403(syncRef).length}** en la referencia y **${cuenta(todas403(syncReal), 'passed')}** en los endpoints reales (${cuenta(todas403(syncReal), 'skipped')} omitidas hasta que existan). Cubre autenticación, autorización por asignación, idempotencia por operationId, conflictos de versión, validación de entradas, cursor y fugas.`,
+            '',
+            '| Categoría | Referencia | Endpoints reales |',
+            '|---|---|---|',
+          );
+          for (const grupo of new Set([...syncRef.keys(), ...syncReal.keys()])) {
+            lineas.push(`| ${grupo} | ${celda(syncRef.get(grupo) ?? [])} | ${celda(syncReal.get(grupo) ?? [])} |`);
           }
           const fallidas = r.testResults.flatMap((t) => t.assertionResults.filter((p) => p.status === 'failed').map((p) => p.fullName));
           if (fallidas.length) {

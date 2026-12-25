@@ -257,7 +257,7 @@ export function ModalHistorialNota({
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full mb-1.5">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              Registro inalterable · RNF-09
+              Registro inalterable
             </span>
             <h3
               id="titulo-modal-historial-nota"

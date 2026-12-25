@@ -8,6 +8,12 @@ import { FiltroAsignaciones, Hora, SolicitudAsignacion } from './solicitudes.dto
 
 // Asignación docente–materia–curso con sus bloques horarios (RF-05, RF-37, T1110-M).
 
+/** Estudiante con matrícula activa en el curso de una asignación (lista para calificar, RF-20). */
+export interface EstudianteAsignacion {
+  matriculaId: string;
+  estudiante: { id: string; nombres: string; apellidos: string };
+}
+
 export interface Bloque {
   id: string;
   dia: number;
@@ -116,5 +122,21 @@ export class ServicioAsignaciones {
     }
     const filas = await this.prisma.asignacion.findMany({ where: { AND: condiciones }, orderBy: [{ cursoId: 'asc' }, { materiaId: 'asc' }], take: 500 });
     return filas.map(aRespuesta);
+  }
+
+  /** Estudiantes del curso de la asignación: los ve su docente (para calificar) y el administrador. */
+  async estudiantes(id: string, usuario: UsuarioToken): Promise<EstudianteAsignacion[]> {
+    const asignacion = await this.prisma.asignacion.findUnique({ where: { id }, select: { cursoId: true, docente: { select: { usuarioId: true } } } });
+    const esSuDocente = usuario.roles.includes('DOCENTE') && asignacion?.docente.usuarioId === usuario.id;
+    // El mismo 403 para una asignación ajena y una inexistente
+    if (!asignacion || !(esSuDocente || usuario.roles.includes('ADMIN'))) {
+      throw new ExcepcionApi(403, 'ACCESO_DENEGADO', 'No tienes permiso para esta acción.');
+    }
+    const filas = await this.prisma.matricula.findMany({
+      where: { cursoId: asignacion.cursoId, estado: 'ACTIVA', estudiante: { activo: true } },
+      select: { id: true, estudiante: { select: { id: true, nombres: true, apellidos: true } } },
+      orderBy: [{ estudiante: { apellidos: 'asc' } }, { estudiante: { nombres: 'asc' } }],
+    });
+    return filas.map((f) => ({ matriculaId: f.id, estudiante: f.estudiante }));
   }
 }

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { reservarAnios } from '../anios-lectivos';
 import { TipoCampo } from './entradas-maliciosas';
 
 // Endpoints de RF-06 (cursos, paralelos y materias) y RF-07 (fechas del año lectivo y de sus trimestres)
@@ -46,10 +47,12 @@ export interface EndpointListado {
 // Valores únicos en cada ejecución para no chocar con datos que ya existan
 let secuencia = 0;
 const siguiente = (): number => ++secuencia;
-const anioBase = 2100 + Math.floor(Math.random() * 5000);
+// Años propios de este archivo (test/anios-lectivos.ts): se reservan al primer uso, ya dentro de una prueba
+let siguienteAnio: (() => number) | undefined;
 
 function anioLectivoValido(): Cuerpo {
-  const anio = anioBase + siguiente();
+  siguienteAnio ??= reservarAnios();
+  const anio = siguienteAnio();
   return { id: randomUUID(), nombre: `${anio}-${anio + 1}`, inicio: `${anio}-09-01`, fin: `${anio + 1}-07-15`, activo: true };
 }
 
@@ -122,8 +125,10 @@ export const MATERIAS: EndpointCreacion = {
   ],
   rutaListado: '/materias',
   cuerpoValido: async () => {
-    const n = siguiente();
-    return { id: randomUUID(), codigo: `M${n}`, nombre: `Materia ${n}`, area: 'Ciencias Naturales' };
+    // El contador se reinicia en cada archivo de pruebas y la base es compartida: el sufijo evita los 409
+    const id = randomUUID();
+    const sufijo = id.slice(0, 8).toUpperCase();
+    return { id, codigo: `M${sufijo}`, nombre: `Materia ${siguiente()} ${sufijo}`, area: 'Ciencias Naturales' };
   },
   reglas: [
     { nombre: 'la materia ya existe', estados: [400, 409], cuerpo: (crear, valido) => duplicado(crear, valido, '/materias') },

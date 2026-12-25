@@ -98,6 +98,67 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
     ).toBeNull();
   });
 
+  it('rechaza unidades inválidas, fechas incompletas y campos obligatorios en blanco', () => {
+    const valoresValidos = {
+      cursoId: 'c1',
+      materiaId: 'm1',
+      trimestre: 1 as const,
+      unidad: '1',
+      titulo: 'Unidad válida',
+      fechaInicio: '2026-09-07',
+      fechaFin: '2026-10-16',
+      objetivoAprendizaje: 'Comprender polígonos.',
+      ejesTransversales: 'Creatividad',
+      estandarAprendizaje: 'E.M.4.2',
+      adaptacionesDua: '',
+    };
+
+    expect(
+      validarFormularioPlanificacionParte1({ ...valoresValidos, unidad: '0' }),
+    ).toMatch(/número entero entre 1 y 12/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        unidad: '1.5',
+      }),
+    ).toMatch(/número entero entre 1 y 12/i);
+    expect(
+      validarFormularioPlanificacionParte1({ ...valoresValidos, unidad: '13' }),
+    ).toMatch(/número entero entre 1 y 12/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        fechaInicio: '',
+      }),
+    ).toMatch(/fechas de inicio y finalización/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        objetivoAprendizaje: '  ',
+      }),
+    ).toMatch(/objetivo de aprendizaje es obligatorio/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        ejesTransversales: '\t ',
+      }),
+    ).toMatch(/ejes transversales son obligatorios/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        estandarAprendizaje: ' ',
+      }),
+    ).toMatch(/estándar de aprendizaje ministerial es obligatorio/i);
+    expect(
+      validarFormularioPlanificacionParte1({
+        ...valoresValidos,
+        unidad: '12',
+        fechaInicio: '2026-10-16',
+        fechaFin: '2026-10-16',
+      }),
+    ).toBeNull();
+  });
+
   it('crea una nueva planificación en borrador, bloquea edición si está APROBADA y maneja conflicto 409', async () => {
     const listarMock = vi
       .fn()
@@ -120,7 +181,14 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       .fn()
       .mockRejectedValueOnce(
         new ErrorHttpApi(409, 'CONFLICTO_VERSION', 'Versión obsoleta'),
-      );
+      )
+      // Tras crear, las semanas ERCA se guardan sobre la unidad nueva
+      .mockImplementation(async (id: string, cuerpo: { semanas?: unknown[] }) => ({
+        ...(await crearMock.mock.results[0].value),
+        id,
+        semanas: cuerpo.semanas ?? [],
+        version: 2,
+      }));
 
     render(
       <PantallaPlanificacion
@@ -184,6 +252,10 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
         /Proporcionalidad directa/,
       );
     });
+    expect(actualizarMock).toHaveBeenLastCalledWith(
+      'plan-3',
+      expect.objectContaining({ version: 1, semanas: expect.any(Array) }),
+    );
   });
 
   it('muestra aviso de modo demo ante fallo de red y permite crear en vista local', async () => {
@@ -347,6 +419,48 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       });
       expect(screen.getByTestId('aviso-plan-solo-lectura')).toBeInTheDocument();
     });
+
+    expect(screen.getByTestId('btn-guardar-planificacion')).toBeDisabled();
+    expect(screen.getByTestId('textarea-plan-objetivo')).toBeDisabled();
+    expect(
+      screen.queryByTestId('btn-transicion-EN_REVISION'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('no envía a revisión una planificación incompleta', async () => {
+    const cambiarEstadoMock = vi.fn().mockResolvedValue(PLAN_BORRADOR);
+
+    render(
+      <PantallaPlanificacion
+        rolActivo="DOCENTE"
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi.fn().mockResolvedValue([PLAN_BORRADOR]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: vi.fn(),
+          cambiarEstadoPlanificacion: cambiarEstadoMock,
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('btn-transicion-EN_REVISION'),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('btn-transicion-EN_REVISION'));
+    fireEvent.click(screen.getByTestId('btn-confirmar-cambio-estado'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('error-planificacion')).toHaveTextContent(
+        /Registra al menos una actividad en las fases ERCA/i,
+      );
+    });
+    expect(cambiarEstadoMock).not.toHaveBeenCalled();
   });
 
   it('permite al Administrador registrar observación sobre un campo y resaltarlo', async () => {
@@ -403,6 +517,183 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       expect(
         screen.getByTestId('badge-observado-objetivoAprendizaje'),
       ).toBeInTheDocument();
+    });
+    // El Vicerrectorado revisa pero no redacta: sin alta, sin guardado y en solo lectura
+    expect(screen.queryByTestId('btn-nueva-planificacion')).not.toBeInTheDocument();
+    expect(screen.getByTestId('btn-guardar-planificacion')).toBeDisabled();
+    expect(screen.getByTestId('aviso-plan-solo-lectura')).toHaveTextContent(/Vista de revisión/);
+  });
+
+  it('muestra historial inalterable de cambios y permite resolver observaciones resaltadas', async () => {
+    const planObservado: Planificacion = {
+      ...PLAN_BORRADOR,
+      estado: 'CON_OBSERVACIONES',
+      version: 3,
+      observaciones: [
+        {
+          id: 'obs-10',
+          planificacionId: 'plan-1',
+          autorUsuarioId: 'admin-1',
+          campo: 'objetivoAprendizaje',
+          texto: 'Incluir criterio medible.',
+          resuelta: false,
+          version: 1,
+        },
+      ],
+    };
+
+    const listarHistorialMock = vi.fn().mockResolvedValue([
+      {
+        id: 'aud-1',
+        entidad: 'PLANIFICACION',
+        entidadId: 'plan-1',
+        accion: 'APROBACION',
+        valorAnterior: { estado: 'EN_REVISION', version: 1 },
+        valorNuevo: { estado: 'APROBADA', version: 2 },
+        usuarioId: 'vicerrector.perez',
+        ocurridoEn: '2026-12-14T15:00:00Z',
+      },
+      {
+        id: 'aud-2',
+        entidad: 'PLANIFICACION',
+        entidadId: 'plan-1',
+        accion: 'CAMBIO_APROBADA',
+        valorAnterior: {
+          estado: 'APROBADA',
+          version: 2,
+          documento: { titulo: 'Ecuaciones v2' },
+        },
+        valorNuevo: {
+          estado: 'APROBADA',
+          version: 3,
+          documento: { titulo: 'Ecuaciones de primer grado' },
+        },
+        usuarioId: 'hugo.arias',
+        ocurridoEn: '2026-12-15T10:30:00Z',
+      },
+    ]);
+
+    render(
+      <PantallaPlanificacion
+        rolActivo="DOCENTE"
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi.fn().mockResolvedValue([planObservado]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: vi.fn(),
+          listarHistorialPlanificacion: listarHistorialMock,
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('panel-historial-planificacion'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByTestId('lista-eventos-historial-plan'),
+      ).toHaveTextContent('Aprobación oficial');
+    });
+
+    expect(
+      screen.getByTestId('badge-observado-objetivoAprendizaje'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('resumen-observaciones-pendientes'),
+    ).toHaveTextContent('1 pendientes · 0 resueltas');
+
+    fireEvent.click(screen.getByTestId('btn-resolver-observacion-obs-10'));
+    expect(
+      screen.queryByTestId('badge-observado-objetivoAprendizaje'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId('resumen-observaciones-pendientes'),
+    ).toHaveTextContent('0 pendientes · 1 resueltas');
+  });
+
+  it('verifica criterios oficiales y exporta a Word y PDF cuando la planificación está APROBADA', async () => {
+    vi.stubGlobal('URL', {
+      createObjectURL: vi.fn().mockReturnValue('blob:mock-doc'),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+      () => undefined,
+    );
+
+    const planLista: Planificacion = {
+      ...PLAN_APROBADA,
+      semanas: [
+        {
+          id: 'sem-1',
+          planificacionId: 'plan-2',
+          numero: 1,
+          inicio: '2026-10-19',
+          fin: '2026-10-23',
+          contenido: {
+            destrezas: 'M.4.1.12',
+            experiencia: 'Situación problema',
+            reflexion: 'Preguntas guía',
+            conceptualizacion: 'Definición formal',
+            aplicacion: 'Ejercicios de práctica',
+            recursos: 'Texto y pizarra',
+            indicadoresEvaluacion: 'Aplica funciones lineales',
+          },
+          version: 1,
+        },
+      ],
+    };
+
+    const exportarMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        blob: new Blob(['PK'], { type: 'application/octet-stream' }),
+        nombreArchivo: 'plan-unidad2.docx',
+        formato: 'docx',
+      })
+      .mockResolvedValueOnce({
+        blob: new Blob(['%PDF'], { type: 'application/pdf' }),
+        nombreArchivo: 'plan-unidad2.pdf',
+        formato: 'pdf',
+      });
+
+    render(
+      <PantallaPlanificacion
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi.fn().mockResolvedValue([planLista]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: vi.fn(),
+          exportarPlanificacion: exportarMock,
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('verificacion-formato-oficial'),
+      ).toHaveTextContent('5/5 criterios cumplidos');
+    });
+
+    fireEvent.click(screen.getByTestId('btn-exportar-plan-docx'));
+    await waitFor(() => {
+      expect(exportarMock).toHaveBeenCalledWith('plan-2', 'docx');
+      expect(screen.getByTestId('exito-planificacion')).toHaveTextContent(
+        'plan-unidad2.docx',
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('btn-exportar-plan-pdf'));
+    await waitFor(() => {
+      expect(exportarMock).toHaveBeenCalledWith('plan-2', 'pdf');
+      expect(screen.getByTestId('exito-planificacion')).toHaveTextContent(
+        'plan-unidad2.pdf',
+      );
     });
   });
 });

@@ -16,7 +16,9 @@ from sqlalchemy import (
     Uuid,
     func,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, validates
+
+from app.telefono import normalizar_whatsapp
 
 FK_CONTACTO_ID = "contacto.id"
 
@@ -29,6 +31,13 @@ class Contacto(Base):
     """Contacto del representante con consentimiento para avisos (RF-29, RNF-05)."""
 
     __tablename__ = "contacto"
+    __table_args__ = (
+        CheckConstraint(
+            # Formato E.164 mínimo, válido en PostgreSQL y SQLite (migración 0003_contacto_whatsapp_e164)
+            "whatsapp LIKE '+%' AND length(whatsapp) BETWEEN 9 AND 16",
+            name="ck_contacto_whatsapp",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -59,6 +68,11 @@ class Contacto(Base):
         Uuid(as_uuid=True), nullable=True
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    @validates("whatsapp")
+    def _validar_whatsapp(self, _campo: str, numero: str) -> str:
+        # Se guarda siempre en E.164; un número inválido nunca llega a la base
+        return normalizar_whatsapp(numero)
 
 
 class SuscripcionPush(Base):
@@ -131,8 +145,8 @@ class Notificacion(Base):
             name="ck_notificacion_motivo",
         ),
         CheckConstraint(
-            # Estados del Taller 2 y RF-35 (migración 0002_estados_taller2)
-            "estado IN ('EN_COLA', 'PREPARADA', 'ENVIADA', 'ENTREGADA', 'FALLIDA', "
+            # Estados del Taller 2 y RF-35 (migraciones 0002_estados_taller2 y 0004_estado_enviando)
+            "estado IN ('EN_COLA', 'PREPARADA', 'ENVIANDO', 'ENVIADA', 'ENTREGADA', 'FALLIDA', "
             "'POR_REVISAR', 'SIN_AUTORIZACION')",
             name="ck_notificacion_estado",
         ),

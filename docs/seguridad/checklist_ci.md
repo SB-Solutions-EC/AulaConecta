@@ -49,7 +49,7 @@ El PR también tenía pendiente la aprobación humana, que es otro requisito de 
 | ✅ | Sin `pull_request_target` | Disparadores: `push` y `pull_request` |
 | ✅ | Sin inyección de comandos desde la rama o el PR | Valores por `env`, nunca `${{ }}` dentro de `run` |
 | ✅ | El código de los PR corre en runners de GitHub | `gitleaks` y `ms-identidad` en `ubuntu-latest` |
-| ✅ | PR de forks fuera del runner propio y con aprobación | Condición en `quality`; política `first_time_contributors` |
+| ✅ | PR de forks sin acceso a los secretos de SonarQube Cloud y con aprobación | Condición en `quality`; política `first_time_contributors` |
 | ✅ | Tiempo máximo por job | `timeout-minutes` en todos los jobs |
 | ⚠️ | Runner propio con una cuenta sin privilegios | Hoy corre como Administrador (acción 2) |
 
@@ -86,7 +86,7 @@ El PR también tenía pendiente la aprobación humana, que es otro requisito de 
 | # | Acción | Responsable | Por qué |
 |---|---|---|---|
 | 1 | Activar secret scanning y push protection | Abner | Son gratuitos en repositorios públicos y bloquean el secreto antes de que llegue a GitHub |
-| 2 | Ejecutar el servicio del runner con una cuenta sin privilegios | Dueño del equipo | Amenaza E-03: SonarQube todavía corre en esa máquina |
+| 2 | ~~Ejecutar el servicio del runner con una cuenta sin privilegios~~ | — | Ya no hace falta: SonarQube pasó a SonarQube Cloud (25/12) y no queda runner propio (amenaza E-03 cerrada) |
 | 3 | Activar `sha_pinning_required` | Abner | Convierte la práctica actual en una regla; conviene hacerlo cuando todos los workflows de servicio ya estén fijados |
 | 4 | Decidir si `dev` exige el CI | Equipo | Bloquearía también los push directos que hoy permite el README; hasta decidirlo, el bloqueo efectivo está en `test` y `main` |
 

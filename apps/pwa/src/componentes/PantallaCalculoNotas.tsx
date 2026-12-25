@@ -11,9 +11,10 @@ import {
   CAMPOS_BLOQUE_2,
   calcularCalificacionInmediata,
   calcularResumenEstandares,
-  normalizarNotaEntrada,
   type EstandarLogro,
 } from '@aulaconecta/calculo-notas';
+// Lectura estricta: rechaza 1e1, 0x8 o 7.555, que Number() aceptaba
+import { leerNota as normalizarNotaEntrada } from '../utilidades/notas';
 
 export interface FilaEstudianteNotas {
   id: string;
@@ -188,7 +189,7 @@ export function PantallaCalculoNotas({
       <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <span className="inline-block text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full mb-2">
-            Cálculo oficial inmediato · T1117-C · RF-17, RF-18, RNF-02
+            Cálculo oficial inmediato · T1117-C
           </span>
           <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
             <Calculator className="w-6 h-6 text-indigo-600" aria-hidden="true" />
@@ -316,7 +317,7 @@ export function PantallaCalculoNotas({
                       className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-800"
                     >
                       <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                      Promedio &lt; 7,00 (RF-30)
+                      Promedio &lt; 7,00
                     </span>
                   ) : null}
 

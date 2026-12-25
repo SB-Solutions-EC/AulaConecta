@@ -2,7 +2,7 @@
 
 | Workflow | Etapas | Desde |
 |---|---|---|
-| `ci.yml` | Gitleaks · llama a cada servicio · validación del repositorio · SonarQube multilenguaje · avisos en Telegram | `dev`, `test`, `main` y sus PR |
+| `ci.yml` | Gitleaks · llama a cada servicio · validación del repositorio · SonarQube Cloud multilenguaje · avisos en Telegram | `dev`, `test`, `main` y sus PR |
 | `ci-identidad.yml` | JUnit 5 · cobertura con JaCoCo · Dependency-Check (falla con CVSS 7 o mayor) | Lo llama `ci.yml` |
 | `ci-academico.yml` | PostgreSQL de prueba: valida el esquema de Prisma, aplica las migraciones y falla si no coinciden con el esquema · verificación de tipos · Vitest con cobertura LCOV · compilación · `npm audit` (falla con HIGH o CRITICAL) | Lo llama `ci.yml` |
 | `ci-notificaciones.yml` | PostgreSQL de prueba: `alembic upgrade head`, `alembic check` (falla si los modelos no coinciden con las migraciones) y `alembic downgrade base` · pytest con cobertura · `pip-audit` (falla con cualquier vulnerabilidad conocida) | Lo llama `ci.yml` |
@@ -11,8 +11,8 @@
 
 | Job | Dónde corre | Por qué |
 |---|---|---|
-| `gitleaks`, `ms-identidad`, `ms-academico`, `ms-notificaciones`, `pwa`, `imagen-*`, `telegram-*` | GitHub (`ubuntu-latest`) | Ejecutan código del PR: así no corre en una máquina del equipo (modelo de amenazas E-03) y no dependen de que el runner propio esté encendido |
-| `quality-pr` | Runner propio | El servidor de SonarQube es local. Si el runner está apagado, este job queda en cola y el aviso de Telegram se queda con SonarQube en ⏳ |
+| `gitleaks`, `ms-identidad`, `ms-academico`, `ms-notificaciones`, `pwa`, `imagen-*`, `telegram-*` | GitHub (`ubuntu-latest`) | Ejecutan código del PR: así no corre en una máquina del equipo (modelo de amenazas E-03) y no dependen de que ninguna máquina esté encendida |
+| `quality-pr` | GitHub (`ubuntu-latest`) | SonarQube Cloud lo aloja SonarSource: el job solo envía el análisis y espera el quality gate. Ya no hay ningún runner propio |
 
 Gitleaks se instala desde su release con checksum verificado porque la acción oficial exige licencia a las organizaciones. Las acciones están fijadas por SHA para evitar que un cambio en una etiqueta altere el pipeline (T-06). Dependency-Check usa los archivos públicos de la NVD, que no requieren clave, y los guarda en caché por día.
 
@@ -47,4 +47,18 @@ El workflow no fusiona ramas automáticamente. El flujo manual es:
 2. Cierre del sprint: `dev` → `test` mediante PR aprobado.
 3. Control o versión estable: `test` → `main` mediante PR aprobado.
 
-`test` y `main` exigen `quality-pr`, `gitleaks`, las pruebas de cada componente (`identidad / ms-identidad`, `academico / ms-academico`, `notificaciones / ms-notificaciones`, `web / pwa`) y el escaneo de cada imagen (`imagen-<componente> / escanear`), además de una aprobación humana ([proteccion-main-test.json](../rulesets/proteccion-main-test.json)). El nombre del check es el del job, sin el prefijo `CI /` que muestra la interfaz. Los tokens van en GitHub Secrets (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SONAR_TOKEN`, `SONAR_PROJECT_KEY`, `SONAR_HOST_URL`), nunca en el código.
+`test` y `main` exigen `quality-pr`, `gitleaks`, las pruebas de cada componente (`identidad / ms-identidad`, `academico / ms-academico`, `notificaciones / ms-notificaciones`, `web / pwa`) y el escaneo de cada imagen (`imagen-<componente> / escanear`), además de una aprobación humana ([proteccion-main-test.json](../rulesets/proteccion-main-test.json)). El nombre del check es el del job, sin el prefijo `CI /` que muestra la interfaz. Los tokens van en GitHub Secrets (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SONAR_TOKEN`, `SONAR_ORGANIZATION`, `SONAR_PROJECT_KEY`), nunca en el código.
+
+### SonarQube Cloud
+
+El plan gratuito (repositorio público) analiza la rama `main` y los pull requests, pero no `dev` ni `test`; por eso `quality-pr` corre en los PR (también hacia `dev`) y en los push a `main`, y se omite en los push a `dev` y `test`. Los PR desde forks no lo ejecutan porque no reciben los secretos.
+
+Puesta en marcha (una vez, por el dueño de la organización de GitHub):
+
+1. Entrar en <https://sonarcloud.io> con la cuenta de GitHub, importar la organización `SB-Solutions-EC` (instala la app de SonarQube Cloud) y crear el proyecto `AulaConecta`.
+2. En *Administration → Analysis Method* **desactivar «Automatic Analysis»**: con análisis automático no se puede subir la cobertura que genera este CI.
+3. En *My Account → Security* crear un token de análisis. La clave de la organización y la del proyecto están en *Information* del proyecto.
+4. Guardar los tres valores como secretos del repositorio: `gh secret set SONAR_TOKEN`, `gh secret set SONAR_ORGANIZATION` y `gh secret set SONAR_PROJECT_KEY` (sin escribirlos en el terminal con el valor a la vista: `gh` los pide por entrada estándar). Borrar el secreto obsoleto: `gh secret delete SONAR_HOST_URL`.
+5. Si la cuenta se creó en la región de EE. UU., cambiar `SONAR_HOST_URL` en el job `quality` de `ci.yml` por `https://sonarqube.us`.
+
+El detalle de condiciones y problemas se consulta en SonarQube Cloud (enlace en el resumen del job) y como comentarios en el PR.

@@ -44,7 +44,9 @@ services:
       - ./traefik/dinamico.yml:/etc/traefik/dinamico.yml:ro
       - certificados:/certificados:ro
     healthcheck:
-      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      # El comando no lee traefik.yml: hay que decirle el punto de entrada de /ping (salud, puerto 8082).
+      # Solo con --ping consulta el puerto 8080 (web) y recibe 404, y el contenedor quedaba unhealthy.
+      test: ["CMD", "traefik", "healthcheck", "--ping", "--ping.entrypoint=salud", "--entryPoints.salud.address=:8082"]
       interval: 10s
       timeout: 3s
       retries: 5

@@ -1,0 +1,84 @@
+# Datos de prueba ficticios para el stack local (infra/datos-prueba, T1116-M). Se aplica sobre docker-compose.yml:
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.datos-prueba.yml --profile datos-prueba run --rm --no-deps semilla-identidad
+# (y lo mismo con semilla-academico y semilla-notificaciones; infra/README.md tiene el bucle completo).
+# Primero hay que levantar el stack: las bases y sus migraciones los crea `up`. Cada script se puede repetir.
+# Necesita CLAVE_DATOS_PRUEBA en infra/.env: es la clave de las 24 cuentas ficticias y solo sirve en local.
+# Los tres scripts se niegan a correr con NODE_ENV=production o ENTORNO=production.
+
+services:
+  semilla-identidad:
+    profiles: [datos-prueba]
+    # La misma base que ms-notificaciones
+    image: python:3.12-alpine3.24
+    # Sin root; las dependencias van a un /tmp temporal que sí permite cargar la librería de PostgreSQL
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp:exec
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        pip install --quiet --no-cache-dir --disable-pip-version-check --target /tmp/dependencias
+        "psycopg[binary]==3.2.3" "argon2-cffi==23.1.0"
+        && PYTHONPATH=/tmp/dependencias python /datos/sembrar_identidad.py
+    environment:
+      DATABASE_URL: postgresql://usr_identidad:${POSTGRES_IDENTIDAD_PASSWORD:?Copia infra/.env.example a infra/.env}@postgres:5432/db_identidad
+      CLAVE_DATOS_PRUEBA: ${CLAVE_DATOS_PRUEBA:?Define CLAVE_DATOS_PRUEBA en infra/.env (al menos 12 caracteres)}
+      HOME: /tmp
+    volumes:
+      - ./datos-prueba:/datos:ro
+    networks:
+      - interna
+      # pip descarga las dos dependencias; la red interna no tiene salida a Internet
+      - salida
+
+  # Misma imagen que ms-academico: el build es idéntico, así que se reutiliza la caché y no se compila dos veces
+  semilla-academico:
+    profiles: [datos-prueba]
+    build:
+      context: ../services/ms-academico
+      additional_contexts:
+        calculo-notas: ../packages/calculo-notas
+    image: aulaconecta-ms-academico
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["node", "dist/semilla/sembrar.js"]
+    environment:
+      # El script se niega a correr con NODE_ENV=production
+      NODE_ENV: pruebas
+      DATABASE_URL: postgresql://usr_academico:${POSTGRES_ACADEMICO_PASSWORD:?Copia infra/.env.example a infra/.env}@postgres:5432/db_academico
+      DATOS_PRUEBA_ARCHIVO: /datos/datos.json
+    volumes:
+      - ./datos-prueba:/datos:ro
+    networks:
+      - interna
+
+  semilla-notificaciones:
+    profiles: [datos-prueba]
+    build: ../services/ms-notificaciones
+    image: aulaconecta-ms-notificaciones
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["python", "-m", "app.semilla"]
+    environment:
+      ENTORNO: pruebas
+      DATABASE_URL: postgresql+psycopg://usr_notificaciones:${POSTGRES_NOTIFICACIONES_PASSWORD:?Copia infra/.env.example a infra/.env}@postgres:5432/db_notificaciones
+      DATOS_PRUEBA_ARCHIVO: /datos/datos.json
+    volumes:
+      - ./datos-prueba:/datos:ro
+    networks:
+      - interna
+
+networks:
+  salida:

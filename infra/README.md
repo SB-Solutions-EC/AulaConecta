@@ -5,6 +5,7 @@ Archivos para levantar y desplegar AulaConecta.
 | Archivo | Para qué |
 |---|---|
 | `docker-compose.yml` | Levanta en local el gateway, los microservicios, la PWA, RabbitMQ y PostgreSQL (sprint 3) |
+| `docker-compose.datos-prueba.yml` | Opcional: carga las 24 cuentas y los datos ficticios en el stack local (ver más abajo) |
 | `traefik/` | Configuración del gateway: TLS, rutas y límite de peticiones (sprint 3) |
 | `postgres/init.sql` | Crea las tres bases y un usuario por servicio |
 | `gotenberg` en `docker-compose.yml` | Convierte documentos Word a PDF para RF-15; solo accesible por la red interna |
@@ -26,6 +27,22 @@ docker compose -f infra/docker-compose.yml down
 ```
 
 Usa los puertos 80 y 443 del equipo; si otro programa los ocupa, hay que cerrarlo. El certificado de `localhost` es autofirmado: `curl` necesita `-k` y el navegador muestra una advertencia. Lo genera el servicio `certificados` al arrancar y queda en un volumen de Docker, nunca en el repositorio.
+
+## Entrar a la aplicación con datos de prueba
+
+El stack levanta todo: la PWA (frontend) y los tres microservicios detrás del gateway. Con las bases vacías no hay cuentas, así que para probar la aplicación se cargan los datos ficticios de [datos-prueba](datos-prueba/README.md), solo en local:
+
+```bash
+# CLAVE_DATOS_PRUEBA va en infra/.env (al menos 12 caracteres): es la clave de las 24 cuentas ficticias
+F="-f infra/docker-compose.yml -f infra/docker-compose.datos-prueba.yml --profile datos-prueba"
+for s in semilla-identidad semilla-academico semilla-notificaciones; do
+  docker compose $F run --rm --no-deps $s
+done
+```
+
+Después abre `https://localhost` (el navegador avisa del certificado autofirmado) y entra con `rosa.prueba` (administrador), `marta.ficticia` (docente) o `diego.inventado` (representante) y la clave `CLAVE_DATOS_PRUEBA`. Con `camila.inventado` o su representante `diego.inventado` aparece la alerta de promedio menor a 7. Los scripts se pueden repetir y se niegan a correr con `NODE_ENV=production` o `ENTORNO=production`. Las demás cuentas están en [datos-prueba](datos-prueba/README.md).
+
+Para comprobar el stack con un navegador real: `E2E_BASE_URL=https://localhost E2E_CLAVE_PRUEBA=<la clave> npx playwright test e2e/login.spec.ts` desde `apps/pwa`. Con el stack levantado, el servidor de desarrollo de la PWA reenvía `/api` a este gateway: para las pruebas con mocks de Playwright sin esa conexión, usa `AULACONECTA_GATEWAY=http://127.0.0.1:9`.
 
 La clave RSA con la que ms-identidad firma los tokens la genera el servicio `clave-jwt` (`identidad/generar_clave_jwt.sh`) del mismo modo: 3072 bits, en un volumen de Docker y legible solo por el usuario de ms-identidad. Se conserva entre reinicios; `down -v` la borra y los tokens anteriores dejan de valer. En los ambientes desplegados llega como secreto.
 

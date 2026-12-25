@@ -105,6 +105,15 @@ jobs:
           "Cada prueba cuenta las llamadas al emisor de WhatsApp: a quien no autorizó, se dio de baja, no tiene fecha de autorización o tiene un número inválido no se le prepara ni se le envía nada, tampoco si la baja llega mientras el aviso espera."
           tests/test_consentimiento.py >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Reporte de la prueba de aceptación 3 en el resumen del job
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: >-
+          node .github/scripts/resumen_pytest.js services/ms-notificaciones/reporte-pytest.xml
+          "Prueba de aceptación 3: aviso al representante de punta a punta (T1228-A)"
+          "Un evento de promedio bajo publicado en un RabbitMQ real llega al consumidor, avisa solo al representante autorizado, queda en el historial con su estado y no se duplica; un evento incompleto va a la cola de errores. Faltan el publicador de ms-academico y GET /notificaciones (docs/pruebas/aceptacion_03_aviso_representante.md)."
+          tests/test_aceptacion_3_aviso_representante.py >> "$GITHUB_STEP_SUMMARY"
+
       - name: Guardar la cobertura
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -2400,8 +2400,13 @@ components:
       allOf:
         - $ref: "#/components/schemas/Tarea"
         - type: object
-          required: [materia, curso, estudiante, entrega]
+          required: [trimestre, materia, curso, estudiante, entrega]
           properties:
+            trimestre:
+              type: integer
+              minimum: 1
+              maximum: 3
+              description: Número del trimestre de la actividad.
             materia:
               type: object
               required: [id, nombre]

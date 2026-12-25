@@ -5,6 +5,8 @@ export interface TareaDelEstudiante {
   id: string;
   asignacionId: string;
   periodoId: string;
+  /** Número del trimestre (1 a 3) */
+  trimestre: number;
   tipo: 'TAREA' | 'PRUEBA' | 'PROYECTO';
   bloque: number | null;
   titulo: string;

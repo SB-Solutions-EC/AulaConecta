@@ -229,6 +229,15 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     sprintObjetivo: 'Sprint 6',
   },
   {
+    id: 'consentimiento-representante',
+    ruta: '/consentimiento',
+    etiqueta: 'Consentimiento de avisos',
+    descripcion:
+      'Registra tu número de WhatsApp, autoriza avisos académicos o date de baja en cualquier momento.',
+    rolesPermitidos: ['ADMIN', 'SECRETARIA', 'REPRESENTANTE'],
+    sprintObjetivo: 'Sprint 8',
+  },
+  {
     id: 'avisos-notificaciones',
     ruta: '/avisos',
     etiqueta: 'Avisos y notificaciones',

@@ -22,6 +22,7 @@ from typing import Any, Protocol
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.antiduplicado import clave_antiduplicado_aviso
 from app.consentimiento import evaluar
 from app.consumidor import ErrorPermanente, nombre_error
 from app.db import Contacto, EventoRecibido, Notificacion, Plantilla
@@ -120,9 +121,19 @@ def registrar_avisos(sesion: Session, evento: EventoRecibido, canales: Sequence[
     if plantilla is None:
         raise LookupError(f"No hay plantilla activa para {motivo}")
     creados = 0
+    materia = str(evento.datos.get("materia", ""))
+    dia = evento.datos.get("dia") or evento.datos.get("fecha")
     for contacto in sesion.scalars(select(Contacto).where(Contacto.estudiante_id == datos.estudiante_id)):
         for canal in canales:
-            clave = f"{contacto.id}:{motivo}:{canal}:{datos.periodo}"
+            clave = clave_antiduplicado_aviso(
+                contacto.id,
+                canal,
+                motivo,
+                estudiante_id=datos.estudiante_id,
+                materia=materia,
+                periodo=datos.periodo,
+                dia=dia,
+            )
             if sesion.scalar(select(Notificacion.id).where(Notificacion.clave_antiduplicado == clave)) is not None:
                 continue
             estado, razon = _estado_inicial(contacto, canal)

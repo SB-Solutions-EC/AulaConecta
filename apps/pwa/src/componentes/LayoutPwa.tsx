@@ -93,6 +93,8 @@ function IconoModulo({ idModulo, className = 'h-[18px] w-[18px] shrink-0' }: Rea
       return <Bell {...props} />;
     case 'consentimiento-representante':
       return <ShieldCheck {...props} />;
+    case 'contactos-representante':
+      return <UserCheck {...props} />;
     case 'parametros-colegio':
       return <SlidersHorizontal {...props} />;
     default:

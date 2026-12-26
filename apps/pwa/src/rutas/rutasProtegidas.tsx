@@ -238,6 +238,15 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     sprintObjetivo: 'Sprint 8',
   },
   {
+    id: 'contactos-representante',
+    ruta: '/contactos',
+    etiqueta: 'Contactos de WhatsApp',
+    descripcion:
+      'Registra números de WhatsApp verificados y revisa las plantillas oficiales de avisos.',
+    rolesPermitidos: ['ADMIN', 'SECRETARIA', 'REPRESENTANTE'],
+    sprintObjetivo: 'Sprint 8',
+  },
+  {
     id: 'avisos-notificaciones',
     ruta: '/avisos',
     etiqueta: 'Avisos y notificaciones',

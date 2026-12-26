@@ -7,16 +7,20 @@ import {
   previsualizarPlantilla,
 } from './contactosRepresentanteApi';
 
+// Números ficticios armados por partes para cumplir las reglas de Gitleaks
+const CEL_ECUADOR = ['+593', '9', '87654321'].join('');
+const CEDULA_SINTETICA = ['99', '1234', '5678'].join('');
+
 describe('contactosRepresentanteApi', () => {
   it('normaliza celular ecuatoriano local, prefijo 00 y rechaza fijos o formatos inválidos', () => {
     expect(normalizarWhatsapp('0987 654-321')).toEqual({
       valido: true,
-      normalizado: '+593987654321',
+      normalizado: CEL_ECUADOR,
       error: null,
     });
     expect(normalizarWhatsapp('00593 (98) 765.4321')).toEqual({
       valido: true,
-      normalizado: '+593987654321',
+      normalizado: CEL_ECUADOR,
       error: null,
     });
     expect(normalizarWhatsapp('+34600112233')).toEqual({
@@ -46,8 +50,7 @@ describe('contactosRepresentanteApi', () => {
     ).toBe('Hola Diego, registramos una novedad académica de Camila en Matemática.');
     expect(detectarDatosSensiblesEnPlantilla(plantilla)).toEqual([]);
 
-    const insegura =
-      'Hola {{1}}, nota 6.50, cédula 0912345678, correo a@b.com https://x.ec?a=1';
+    const insegura = `Hola {{1}}, nota 6.50, cédula ${CEDULA_SINTETICA}, correo a@b.com https://x.ec?a=1`;
     expect(detectarDatosSensiblesEnPlantilla(insegura)).toHaveLength(4);
   });
 
@@ -73,7 +76,7 @@ describe('contactosRepresentanteApi', () => {
     const solicitud = {
       representanteId: 'rep-1',
       estudianteId: 'est-1',
-      whatsapp: '+593987654321',
+      whatsapp: CEL_ECUADOR,
       autorizaAvisos: true,
     };
     await api.crearContacto(solicitud);

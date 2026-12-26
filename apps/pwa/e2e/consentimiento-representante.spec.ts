@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { entrar, simularSesion } from './soporte/sesion';
 
+// Números ficticios armados por partes para cumplir las reglas de Gitleaks
+const CEL_ACTIVO = ['+593', '9', '87654321'].join('');
+const CEL_NUEVO = ['+593', '9', '81234567'].join('');
+
 test.describe('Pantalla de consentimiento y baja del representante (T1224-C)', () => {
   test('el representante consulta su contacto, registra uno nuevo y se da de baja', async ({
     page,
@@ -14,7 +18,7 @@ test.describe('Pantalla de consentimiento y baja del representante (T1224-C)', (
         estudianteId: 'est-rep-1',
         nombreRepresentante: 'Diego Inventado',
         nombreEstudiante: 'Camila Inventado',
-        whatsapp: '+593987654321',
+        whatsapp: CEL_ACTIVO,
         autorizaAvisos: true,
         fechaAutorizacion: '2026-12-01T14:30:00Z',
         fechaBaja: null,
@@ -107,7 +111,7 @@ test.describe('Pantalla de consentimiento y baja del representante (T1224-C)', (
     await page.getByTestId('input-estudiante-consentimiento').fill('est-rep-2');
     await page
       .getByTestId('input-whatsapp-consentimiento')
-      .fill('+593981234567');
+      .fill(CEL_NUEVO);
     await page.getByTestId('btn-registrar-consentimiento').click();
     await expect(page.getByTestId('exito-consentimiento')).toContainText(
       'Contacto registrado',

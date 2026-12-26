@@ -44,7 +44,7 @@ export function normalizarTelefonoE164(valor: string): string {
 }
 
 /**
- * Valida que el número cumpla formato internacional E.164 (ej. +593987654321).
+ * Valida que el número cumpla formato internacional E.164 (ej. +593 9XXXXXXXX).
  */
 export function esTelefonoE164Valido(valor: string): boolean {
   return REGEX_E164.test(normalizarTelefonoE164(valor));

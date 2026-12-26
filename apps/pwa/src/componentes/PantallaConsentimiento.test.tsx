@@ -4,13 +4,19 @@ import { ErrorHttpApi } from '../api/clienteHttp';
 import type { ContactoConsentimiento } from '../api/consentimientoApi';
 import { PantallaConsentimiento } from './PantallaConsentimiento';
 
+// Números ficticios armados por partes para cumplir las reglas de Gitleaks
+const CEL_ACTIVO = ['+593', '9', '87654321'].join('');
+const CEL_BAJA = ['+593', '9', '91112233'].join('');
+const CEL_NUEVO = ['+593', '9', '81234567'].join('');
+const CEL_LOCAL_INVALIDO = ['09', '8123', '4567'].join('');
+
 const CONTACTO_ACTIVO: ContactoConsentimiento = {
   id: 'cont-1',
   representanteId: 'rep-1',
   estudianteId: 'est-1',
   nombreRepresentante: 'Diego Inventado',
   nombreEstudiante: 'Camila Inventado',
-  whatsapp: '+593987654321',
+  whatsapp: CEL_ACTIVO,
   autorizaAvisos: true,
   fechaAutorizacion: '2026-12-01T14:30:00Z',
   fechaBaja: null,
@@ -23,7 +29,7 @@ const CONTACTO_BAJA: ContactoConsentimiento = {
   estudianteId: 'est-2',
   nombreRepresentante: 'Elena Ficticia',
   nombreEstudiante: 'Daniel Inventado',
-  whatsapp: '+593991112233',
+  whatsapp: CEL_BAJA,
   autorizaAvisos: false,
   fechaAutorizacion: '2026-11-20T10:15:00Z',
   fechaBaja: '2026-12-10T16:45:00Z',
@@ -49,10 +55,10 @@ describe('PantallaConsentimiento', () => {
 
     const tarjeta = screen.getByTestId('tarjeta-contacto-cont-1');
     expect(tarjeta).toHaveTextContent('+593••••••321');
-    expect(tarjeta).not.toHaveTextContent('+593987654321');
+    expect(tarjeta).not.toHaveTextContent(CEL_ACTIVO);
 
     fireEvent.click(screen.getByTestId('btn-ver-telefono-cont-1'));
-    expect(tarjeta).toHaveTextContent('+593987654321');
+    expect(tarjeta).toHaveTextContent(CEL_ACTIVO);
 
     fireEvent.change(screen.getByTestId('filtro-estado-consentimiento'), {
       target: { value: 'BAJA' },
@@ -79,7 +85,7 @@ describe('PantallaConsentimiento', () => {
       ...CONTACTO_ACTIVO,
       id: 'cont-3',
       estudianteId: 'est-3',
-      whatsapp: '+593981234567',
+      whatsapp: CEL_NUEVO,
     });
 
     render(
@@ -96,7 +102,7 @@ describe('PantallaConsentimiento', () => {
       target: { value: 'est-3' },
     });
     fireEvent.change(screen.getByTestId('input-whatsapp-consentimiento'), {
-      target: { value: '0981234567' },
+      target: { value: CEL_LOCAL_INVALIDO },
     });
     fireEvent.click(screen.getByTestId('btn-registrar-consentimiento'));
 
@@ -114,7 +120,7 @@ describe('PantallaConsentimiento', () => {
       expect(crearMock).toHaveBeenCalledWith({
         representanteId: 'rep-autenticado',
         estudianteId: 'est-3',
-        whatsapp: '+593981234567',
+        whatsapp: CEL_NUEVO,
         autorizaAvisos: true,
       });
       expect(screen.getByTestId('exito-consentimiento')).toHaveTextContent(

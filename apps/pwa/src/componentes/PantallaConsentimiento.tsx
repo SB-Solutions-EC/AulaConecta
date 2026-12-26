@@ -242,7 +242,7 @@ export function PantallaConsentimiento({
     const telefonoNormalizado = normalizarTelefonoE164(whatsapp);
     if (!esTelefonoE164Valido(telefonoNormalizado)) {
       setErrorWhatsapp(
-        'Ingresa un número válido en formato internacional, por ejemplo +593987654321.',
+        'Ingresa un número válido en formato internacional, por ejemplo +593 9XXXXXXXX.',
       );
       return;
     }
@@ -503,7 +503,7 @@ export function PantallaConsentimiento({
                   setErrorWhatsapp(null);
                 }
               }}
-              placeholder="+593987654321"
+              placeholder="+593 9XXXXXXXX"
               className={`px-3 py-2 rounded-xl border text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${
                 errorWhatsapp
                   ? 'border-rose-400 bg-rose-50/40'

@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   BookOpen,
+  Calendar,
   CheckCircle2,
   Clock,
   FilePlus2,
@@ -45,6 +46,7 @@ import {
 } from './FlujoEstadosPlanificacion';
 import { PanelExportacionPlanificacion } from './PanelExportacionPlanificacion';
 import { PanelHistorialPlanificacion } from './PanelHistorialPlanificacion';
+import { VistaCalendarioPlanificacion } from './VistaCalendarioPlanificacion';
 import {
   TablaSemanasErca,
   crearSemanaErcaVacia,
@@ -393,6 +395,9 @@ export function PantallaPlanificacion({
   const [filtroEstado, setFiltroEstado] = useState<
     'TODAS' | EstadoPlanificacion
   >('TODAS');
+  const [vistaActiva, setVistaActiva] = useState<'editor' | 'calendario'>(
+    'editor',
+  );
   const [planSeleccionadoId, setPlanSeleccionadoId] = useState<string | null>(
     omitirCargaRemota ? planificacionesIniciales[0]?.id ?? null : null,
   );
@@ -1133,17 +1138,59 @@ export function PantallaPlanificacion({
           </p>
         </div>
 
-        {!esRevisor && (
-          <button
-            type="button"
-            data-testid="btn-nueva-planificacion"
-            onClick={iniciarNuevaPlanificacion}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors motion-reduce:transition-none cursor-pointer shrink-0"
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            role="tablist"
+            aria-label="Vistas de planificación"
+            className="inline-flex rounded-xl bg-surface p-1 border border-slate-200"
           >
-            <FilePlus2 className="w-4 h-4" aria-hidden="true" />
-            Nueva planificación
-          </button>
-        )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vistaActiva === 'editor'}
+              data-testid="tab-editor-planificacion"
+              onClick={() => setVistaActiva('editor')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                vistaActiva === 'editor'
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-slate-600 hover:text-primary'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              Planificaciones
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vistaActiva === 'calendario'}
+              data-testid="tab-calendario-planificacion"
+              onClick={() => setVistaActiva('calendario')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                vistaActiva === 'calendario'
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-slate-600 hover:text-primary'
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+              Vista de calendario
+            </button>
+          </div>
+
+          {!esRevisor && (
+            <button
+              type="button"
+              data-testid="btn-nueva-planificacion"
+              onClick={() => {
+                setVistaActiva('editor');
+                iniciarNuevaPlanificacion();
+              }}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors motion-reduce:transition-none cursor-pointer shrink-0"
+            >
+              <FilePlus2 className="w-4 h-4" aria-hidden="true" />
+              Nueva planificación
+            </button>
+          )}
+        </div>
       </section>
 
       {modoDemo && (
@@ -1159,6 +1206,18 @@ export function PantallaPlanificacion({
         </div>
       )}
 
+      {vistaActiva === 'calendario' ? (
+        <section
+          data-testid="calendario-planificacion-docente"
+          className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80"
+        >
+          <VistaCalendarioPlanificacion
+            modo="docente"
+            planificaciones={planificaciones}
+          />
+        </section>
+      ) : (
+      <>
       <BandejaRevisionPlanificaciones
         rolActivo={rolActivo}
         planificaciones={planificaciones}
@@ -1585,6 +1644,8 @@ export function PantallaPlanificacion({
             );
           }}
         />
+      )}
+      </>
       )}
     </div>
   );

@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Award,
   BookOpen,
-  Calendar,
   CheckCircle2,
   Clock,
   Info,
@@ -13,13 +12,13 @@ import {
 import { ErrorHttpApi, type CodigoRol } from '../api/clienteHttp';
 import {
   servicioTableroEstudianteApi,
-  type ActividadCalendarioEstudiante,
   type AlertaPromedioBajo,
   type BloqueHorarioEstudiante,
   type CodigoHoraClase,
   type ServicioTableroEstudianteApi,
   type TableroEstudiante,
 } from '../api/tableroEstudianteApi';
+import { VistaCalendarioPlanificacion } from './VistaCalendarioPlanificacion';
 
 export interface DefinicionDiaSemana {
   numero: 1 | 2 | 3 | 4 | 5;
@@ -186,15 +185,6 @@ const TABLERO_ESTUDIANTE_DEMO: TableroEstudiante = {
       entregada: true,
     },
   ],
-};
-
-const CLASE_TIPO_ACTIVIDAD: Record<
-  ActividadCalendarioEstudiante['tipo'],
-  string
-> = {
-  TAREA: 'bg-sky-100 text-sky-800 border-sky-200',
-  PRUEBA: 'bg-rose-100 text-rose-800 border-rose-200',
-  PROYECTO: 'bg-accent-light text-accent-dark border-amber-200',
 };
 
 /**
@@ -730,55 +720,12 @@ export function PantallaTableroEstudiante({
 
         <section
           data-testid="calendario-actividades-estudiante"
-          className="xl:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-4"
+          className="xl:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80"
         >
-          <div className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-accent-dark" aria-hidden="true" />
-            <h3 className="font-display text-lg font-bold text-primary">
-              Calendario de actividades próximas
-            </h3>
-          </div>
-
-          {actividadesOrdenadas.length === 0 ? (
-            <p className="text-sm text-slate-500 py-4">
-              No hay entregas próximas registradas en el calendario.
-            </p>
-          ) : (
-            <ul className="space-y-3">
-              {actividadesOrdenadas.map((act) => (
-                <li
-                  key={act.id}
-                  className="rounded-xl bg-surface p-3.5 border border-slate-200/70 flex items-start justify-between gap-3"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${CLASE_TIPO_ACTIVIDAD[act.tipo]}`}
-                      >
-                        {act.tipo}
-                      </span>
-                      <span className="text-xs font-semibold text-slate-600">
-                        {act.materia}
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-primary">
-                      {act.titulo}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0 space-y-1">
-                    <span className="block text-xs font-mono font-semibold text-slate-600">
-                      {act.fechaEntrega}
-                    </span>
-                    {act.entregada && (
-                      <span className="inline-block text-[11px] font-semibold text-emerald-700">
-                        Entregada
-                      </span>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          <VistaCalendarioPlanificacion
+            modo="estudiante"
+            actividadesEstudiante={actividadesOrdenadas}
+          />
         </section>
       </div>
         </>

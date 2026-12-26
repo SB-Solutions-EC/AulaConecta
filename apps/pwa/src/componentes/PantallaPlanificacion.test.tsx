@@ -696,4 +696,70 @@ describe('PantallaPlanificacion — Parte 1 (RF-09)', () => {
       );
     });
   });
+
+  it('alterna a la vista de calendario del docente mostrando semanas aprobadas y permitiendo incluir borradores', async () => {
+    const planAprobadaConSemana: Planificacion = {
+      ...PLAN_APROBADA,
+      datosInformativos: {
+        ...PLAN_APROBADA.datosInformativos,
+        materiaNombre: 'Matemática',
+        cursoNombre: '9no EGB A',
+      },
+      semanas: [
+        {
+          id: 'sem-cal-1',
+          planificacionId: PLAN_APROBADA.id,
+          numero: 1,
+          inicio: '2026-10-19',
+          fin: '2026-10-23',
+          contenido: {
+            destrezas: 'Graficar funciones lineales',
+            experiencia: 'Tabla de valores',
+            reflexion: 'Preguntas guía',
+            conceptualizacion: 'Ecuación de la recta',
+            aplicacion: 'Taller de gráficas',
+            recursos: 'Cuaderno',
+            indicadoresEvaluacion: 'Traza rectas con precisión',
+          },
+          version: 1,
+        },
+      ],
+    };
+
+    render(
+      <PantallaPlanificacion
+        servicioPlanificaciones={{
+          listarPlanificaciones: vi
+            .fn()
+            .mockResolvedValue([PLAN_BORRADOR, planAprobadaConSemana]),
+          crearPlanificacion: vi.fn(),
+          actualizarPlanificacion: vi.fn(),
+        }}
+        servicioAcademico={{
+          listarCursos: vi.fn().mockResolvedValue([]),
+          listarMaterias: vi.fn().mockResolvedValue([]),
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lista-planificaciones')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('tab-calendario-planificacion'));
+
+    const calendarioDocente = screen.getByTestId(
+      'calendario-planificacion-docente',
+    );
+    expect(calendarioDocente).toHaveTextContent(
+      `Semana 1 — ${PLAN_APROBADA.titulo}`,
+    );
+    expect(calendarioDocente).not.toHaveTextContent(PLAN_BORRADOR.titulo);
+
+    fireEvent.click(screen.getByTestId('toggle-solo-aprobadas-calendario'));
+    expect(calendarioDocente).toHaveTextContent(PLAN_BORRADOR.titulo);
+
+    fireEvent.click(screen.getByTestId('tab-editor-planificacion'));
+    expect(screen.getByTestId('lista-planificaciones')).toBeInTheDocument();
+  });
 });

@@ -33,6 +33,7 @@ import { PantallaTareas } from './componentes/PantallaTareas';
 import { PantallaCalificarTareas } from './componentes/PantallaCalificarTareas';
 import { PantallaMisTareas } from './componentes/PantallaMisTareas';
 import { PantallaVistaRepresentante } from './componentes/PantallaVistaRepresentante';
+import { PantallaConsentimiento } from './componentes/PantallaConsentimiento';
 import { PanelRepresentante } from './componentes/PanelRepresentante';
 import {
   CATALOGO_MODULOS,
@@ -410,6 +411,8 @@ function ContenidoModulo({ ruta, rolActivo, nombreUsuario, alertas, planesPendie
       return <PantallaTableroEstudiante rolActivo={rolActivo} seccion="horario" />;
     case '/representante':
       return <PantallaVistaRepresentante />;
+    case '/consentimiento':
+      return <PantallaConsentimiento rolActivo={rolActivo} />;
     default:
       return <VistaInicio rolActivo={rolActivo} nombreUsuario={nombreUsuario} alertas={alertas} alNavegar={alNavegar} alVerAlertas={alVerAlertas} />;
   }

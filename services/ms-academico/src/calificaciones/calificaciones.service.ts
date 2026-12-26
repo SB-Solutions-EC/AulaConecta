@@ -6,6 +6,7 @@ import { UsuarioToken } from '../autenticacion/verificador-jwt';
 import { calcularCalificacionInmediata, truncarADosDecimales } from '../generado/calculo-notas';
 import { Prisma } from '../generado/prisma/client';
 import { circuloDe } from '../personas/circulo';
+import { ServicioParametros } from '../parametros/parametros.service';
 import { FiltroCalificaciones, SolicitudCalificacion } from './solicitudes.dto';
 
 // Calificaciones (RF-17, RF-18, T1118-M). La nota final la calcula SIEMPRE el servidor con
@@ -56,7 +57,7 @@ const sinAccesoLectura = (): ExcepcionApi => new ExcepcionApi(403, 'ACCESO_DENEG
 
 @Injectable()
 export class ServicioCalificaciones {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly parametros: ServicioParametros) {}
 
   /** Registra o actualiza la calificación trimestral y la recalcula en el servidor. */
   async guardar(solicitud: SolicitudCalificacion, usuario: UsuarioToken): Promise<Calificacion> {
@@ -83,7 +84,7 @@ export class ServicioCalificaciones {
       throw new ExcepcionApi(409, 'TRIMESTRE_CERRADO', 'El trimestre está cerrado: sus notas ya no se pueden cambiar.');
     }
 
-    const resultado = calcularCalificacionInmediata(solicitud);
+    const resultado = calcularCalificacionInmediata(solicitud, await this.parametros.ponderaciones());
     const datos = {
       aportesBloque1: solicitud.aportesBloque1,
       aportesBloque2: solicitud.aportesBloque2,

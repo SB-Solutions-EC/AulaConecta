@@ -8,6 +8,9 @@ export default defineConfig({
     include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
     // PostgreSQL real con Testcontainers para las pruebas que usan la base (T1104-M); necesita Docker
     globalSetup: ['./test/postgres-global.ts'],
+    // Todos los archivos comparten una sola base de pruebas: en serie, una prueba que cambia un parámetro global
+    // (ponderaciones, T1125-M) no afecta a las notas que calculan otros archivos al mismo tiempo.
+    fileParallelism: false,
     hookTimeout: 120_000,
     // En el CI también se guardan los resultados (JUnit y JSON) para el reporte de pruebas
     reporters: process.env.CI ? ['default', 'junit', 'json'] : ['default'],

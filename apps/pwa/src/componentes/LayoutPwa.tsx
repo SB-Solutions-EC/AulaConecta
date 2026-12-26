@@ -16,6 +16,7 @@ import {
   Home,
   LogOut,
   Menu,
+  MoreHorizontal,
   PenLine,
   ShieldCheck,
   SlidersHorizontal,
@@ -124,6 +125,36 @@ function fechaDeHoy(): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+/** Módulos visibles en la barra inferior del celular. Con más de cinco, se muestran cuatro y un botón «Más». */
+const MAXIMO_BARRA_MOVIL = 4;
+
+interface ElementoBarra {
+  clave: string;
+  etiqueta: string;
+  activo: boolean;
+  contador: number;
+}
+
+function barraMovil(
+  modulos: readonly DefinicionModuloNavegacion[],
+  rutaActiva: string,
+  contadores: Readonly<Record<string, number>>,
+): ElementoBarra[] {
+  const visibles = modulos.length > MAXIMO_BARRA_MOVIL + 1 ? modulos.slice(0, MAXIMO_BARRA_MOVIL) : modulos;
+  const elementos: ElementoBarra[] = visibles.map((modulo) => ({
+    clave: modulo.id,
+    etiqueta: modulo.etiqueta,
+    activo: modulo.ruta === rutaActiva,
+    contador: contadores[modulo.id] ?? 0,
+  }));
+  if (visibles.length < modulos.length) {
+    // Si el módulo activo está escondido en «Más», la píldora queda sobre «Más»
+    const contadorOcultos = modulos.slice(visibles.length).reduce((total, modulo) => total + (contadores[modulo.id] ?? 0), 0);
+    elementos.push({ clave: 'mas', etiqueta: 'Más', activo: !elementos.some((e) => e.activo), contador: contadorOcultos });
+  }
+  return elementos;
+}
+
 export function LayoutPwa({
   rolActivo,
   rolesAsignados = ORDEN_ROLES,
@@ -159,6 +190,13 @@ export function LayoutPwa({
     alNavegar(modulo.ruta);
     setMenuMovilAbierto(false);
   };
+
+  // Barra inferior del celular: hasta cuatro módulos y, si hay más, un botón «Más» que abre el menú completo
+  const elementosBarra = barraMovil(modulosDelRol, rutaActiva, contadoresMenu);
+  const indiceActivo = Math.max(
+    0,
+    elementosBarra.findIndex((elemento) => elemento.activo),
+  );
 
   return (
     <div className="min-h-screen bg-surface text-slate-800">
@@ -211,7 +249,7 @@ export function LayoutPwa({
                     data-testid={`nav-item-${modulo.id}`}
                     aria-current={seleccionado ? 'page' : undefined}
                     onClick={() => manejarSeleccionRuta(modulo)}
-                    className={`group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
+                    className={`group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-[background-color,color,transform] duration-200 ease-expo active:scale-[0.97] cursor-pointer ${
                       seleccionado ? 'bg-white/[0.08] text-white' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'
                     }`}
                   >
@@ -271,7 +309,7 @@ export function LayoutPwa({
               type="button"
               data-testid="boton-cerrar-sesion"
               onClick={alCerrarSesion}
-              className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition-colors hover:bg-white/[0.04] hover:text-white cursor-pointer"
+              className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition-[background-color,color,transform] duration-200 ease-expo hover:bg-white/[0.04] hover:text-white active:scale-[0.97] cursor-pointer"
             >
               <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
               Cerrar sesión
@@ -335,8 +373,67 @@ export function LayoutPwa({
           </div>
         </header>
 
-        <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-8 lg:py-8">
+          {/* Cada sección entra con una subida suave al cambiar de ruta; con reducción de movimiento solo se desvanece */}
+          <div key={rutaActiva} className="motion-safe:animate-entrada-suave motion-reduce:animate-fundido">
+            {children}
+          </div>
+        </main>
       </div>
+
+      {/* Barra inferior del celular: la píldora se desliza hasta la pestaña activa */}
+      <nav
+        aria-label="Navegación principal"
+        data-testid="barra-navegacion-movil"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      >
+        <div className="relative mx-auto grid h-16 max-w-md px-2" style={{ gridTemplateColumns: `repeat(${elementosBarra.length}, minmax(0, 1fr))` }}>
+          <span
+            aria-hidden="true"
+            data-testid="pildora-navegacion-movil"
+            className="pointer-events-none absolute inset-y-2 left-2 rounded-2xl bg-indigo-50 transition-transform duration-500 ease-expo motion-reduce:transition-none"
+            style={{ width: `calc((100% - 1rem) / ${elementosBarra.length})`, transform: `translateX(${indiceActivo * 100}%)` }}
+          />
+          {elementosBarra.map((elemento) => (
+            <button
+              key={elemento.clave}
+              type="button"
+              data-testid={`nav-movil-${elemento.clave}`}
+              aria-current={elemento.activo ? 'page' : undefined}
+              onClick={() => {
+                if (elemento.clave === 'mas') {
+                  setMenuMovilAbierto(true);
+                  return;
+                }
+                const modulo = modulosDelRol.find((m) => m.id === elemento.clave);
+                if (modulo) {
+                  manejarSeleccionRuta(modulo);
+                }
+              }}
+              className={`relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium transition-colors duration-200 active:scale-[0.94] cursor-pointer ${
+                elemento.activo ? 'text-indigo-700' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <span className="relative">
+                {elemento.clave === 'mas' ? (
+                  <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <IconoModulo idModulo={elemento.clave} className="h-5 w-5 shrink-0" />
+                )}
+                {elemento.contador > 0 && (
+                  <span
+                    data-testid={`contador-movil-${elemento.clave}`}
+                    className="absolute -right-2.5 -top-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold leading-[18px] text-white ring-2 ring-white"
+                  >
+                    {elemento.contador}
+                  </span>
+                )}
+              </span>
+              <span className="max-w-full truncate px-1">{elemento.etiqueta}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

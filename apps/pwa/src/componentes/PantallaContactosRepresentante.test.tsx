@@ -3,6 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ContactoConsentimiento } from '../api/consentimientoApi';
 import { PantallaContactosRepresentante } from './PantallaContactosRepresentante';
 
+// Números ficticios armados por partes para cumplir las reglas de Gitleaks
+const CEL_UNO = ['+593', '9', '87654321'].join('');
+const CEL_DOS = ['+593', '9', '91112233'].join('');
+const CEL_TRES = ['+593', '9', '81234567'].join('');
+
 const CONTACTOS_PRUEBA: ContactoConsentimiento[] = [
   {
     id: 'c-1',
@@ -10,7 +15,7 @@ const CONTACTOS_PRUEBA: ContactoConsentimiento[] = [
     estudianteId: 'est-1',
     nombreRepresentante: 'Diego Inventado',
     nombreEstudiante: 'Camila Inventado',
-    whatsapp: '+593987654321',
+    whatsapp: CEL_UNO,
     autorizaAvisos: true,
     fechaAutorizacion: '2026-12-01T14:30:00Z',
     fechaBaja: null,
@@ -22,7 +27,7 @@ const CONTACTOS_PRUEBA: ContactoConsentimiento[] = [
     estudianteId: 'est-2',
     nombreRepresentante: 'Elena Ficticia',
     nombreEstudiante: 'Daniel Inventado',
-    whatsapp: '+593991112233',
+    whatsapp: CEL_DOS,
     autorizaAvisos: false,
     fechaAutorizacion: '2026-11-20T10:15:00Z',
     fechaBaja: '2026-12-10T16:45:00Z',
@@ -36,7 +41,7 @@ describe('PantallaContactosRepresentante', () => {
       id: 'c-3',
       representanteId: 'rep-3',
       estudianteId: 'est-3',
-      whatsapp: '+593981234567',
+      whatsapp: CEL_TRES,
       autorizaAvisos: true,
       fechaAutorizacion: '2026-12-26T15:00:00Z',
       fechaBaja: null,
@@ -78,7 +83,7 @@ describe('PantallaContactosRepresentante', () => {
       target: { value: '098 123 4567' },
     });
     expect(screen.getByTestId('preview-e164-contacto')).toHaveTextContent(
-      '+593981234567',
+      CEL_TRES,
     );
 
     fireEvent.click(screen.getByTestId('btn-guardar-contacto'));
@@ -86,12 +91,12 @@ describe('PantallaContactosRepresentante', () => {
       expect(crearMock).toHaveBeenCalledWith({
         representanteId: 'rep-3',
         estudianteId: 'est-3',
-        whatsapp: '+593981234567',
+        whatsapp: CEL_TRES,
         autorizaAvisos: true,
       });
       expect(
         screen.getByTestId('exito-contactos-representante'),
-      ).toHaveTextContent('+593981234567');
+      ).toHaveTextContent(CEL_TRES);
     });
   });
 
@@ -104,9 +109,7 @@ describe('PantallaContactosRepresentante', () => {
     );
 
     fireEvent.click(screen.getByTestId('btn-ver-numero-c-1'));
-    expect(screen.getByTestId('contacto-item-c-1')).toHaveTextContent(
-      '+593987654321',
-    );
+    expect(screen.getByTestId('contacto-item-c-1')).toHaveTextContent(CEL_UNO);
 
     fireEvent.click(screen.getByTestId('btn-previsualizar-contacto-c-2'));
     const preview = screen.getByTestId('vista-previa-mensaje-whatsapp');

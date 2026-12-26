@@ -164,7 +164,8 @@ model Matricula {
   curso          Curso          @relation(fields: [cursoId], references: [id], onDelete: Restrict)
   calificaciones Calificacion[]
 
-  entregas Entrega[]
+  entregas    Entrega[]
+  asistencias Asistencia[]
 
   @@unique([estudianteId, cursoId])
   @@index([cursoId])
@@ -196,6 +197,7 @@ model Asignacion {
   calificaciones  Calificacion[]
   tareas          Tarea[]
   planificaciones Planificacion[]
+  asistencias     Asistencia[]
 
   @@unique([materiaId, cursoId])
   @@index([docenteId])
@@ -370,4 +372,50 @@ enum EstadoPlanificacion {
   EN_REVISION
   APROBADA
   CON_OBSERVACIONES
+}
+
+/// Asistencia de un estudiante a una materia en un día (RF-21). El docente de la asignación la registra y es el único
+/// que aprueba una justificación; el estudiante solo la solicita (CU-19).
+model Asistencia {
+  id                  String               @id @db.Uuid
+  asignacionId        String               @map("id_asignacion") @db.Uuid
+  matriculaId         String               @map("id_matricula") @db.Uuid
+  fecha               DateTime             @db.Date
+  estado              EstadoAsistencia
+  justificacion       String?              @db.VarChar(255)
+  estadoJustificacion EstadoJustificacion? @map("estado_justificacion")
+  version             Int                  @default(1)
+  creadoEn            DateTime             @default(now()) @map("creado_en")
+  actualizadoEn       DateTime?            @updatedAt @map("actualizado_en")
+
+  asignacion Asignacion @relation(fields: [asignacionId], references: [id], onDelete: Restrict)
+  matricula  Matricula  @relation(fields: [matriculaId], references: [id], onDelete: Restrict)
+
+  @@unique([asignacionId, matriculaId, fecha])
+  @@index([matriculaId])
+  @@map("asistencia")
+}
+
+enum EstadoAsistencia {
+  PRESENTE
+  FALTA
+  ATRASO
+  JUSTIFICADA
+}
+
+enum EstadoJustificacion {
+  SOLICITADA
+  APROBADA
+}
+
+/// Eventos pendientes de publicar en RabbitMQ (RF-30, RF-31, RF-35). Se escriben en la misma transacción que el cambio.
+model Outbox {
+  id           String    @id @default(uuid()) @db.Uuid
+  tipo         String    @db.VarChar(60)
+  payload      Json
+  creadoEn     DateTime  @default(now()) @map("creado_en")
+  publicadoEn  DateTime? @map("publicado_en")
+
+  @@index([publicadoEn])
+  @@map("outbox")
 }

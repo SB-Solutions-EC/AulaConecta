@@ -47,6 +47,7 @@ model Periodo {
 
   anioLectivo    AnioLectivo    @relation(fields: [anioLectivoId], references: [id], onDelete: Restrict)
   calificaciones Calificacion[]
+  comportamientos Comportamiento[]
   tareas         Tarea[]
 
   @@unique([anioLectivoId, numero])
@@ -166,6 +167,7 @@ model Matricula {
 
   entregas    Entrega[]
   asistencias Asistencia[]
+  comportamientos Comportamiento[]
 
   @@unique([estudianteId, cursoId])
   @@index([cursoId])
@@ -418,4 +420,27 @@ model Outbox {
 
   @@index([publicadoEn])
   @@map("outbox")
+}
+
+/// Evaluación de comportamiento de un estudiante en un trimestre (RF-22): los nueve indicadores
+/// (cuatro cognitivos y cinco sociales) y la nota y el cualitativo que calcula el servidor con packages/calculo-notas.
+model Comportamiento {
+  id            String    @id @db.Uuid
+  matriculaId   String    @map("id_matricula") @db.Uuid
+  periodoId     String    @map("id_periodo") @db.Uuid
+  /// { cog1..cog4, soc1..soc5 } con SIEMPRE, FRECUENTEMENTE, OCASIONALMENTE o NUNCA
+  indicadores   Json
+  nota          Decimal   @db.Decimal(4, 2)
+  cualitativo   String    @db.Char(1)
+  descripcion   String    @db.VarChar(255)
+  actualizadoPor String?  @map("actualizado_por") @db.Uuid
+  version       Int       @default(1)
+  creadoEn      DateTime  @default(now()) @map("creado_en")
+  actualizadoEn DateTime? @updatedAt @map("actualizado_en")
+
+  matricula Matricula @relation(fields: [matriculaId], references: [id], onDelete: Restrict)
+  periodo   Periodo   @relation(fields: [periodoId], references: [id], onDelete: Restrict)
+
+  @@unique([matriculaId, periodoId])
+  @@map("comportamiento")
 }

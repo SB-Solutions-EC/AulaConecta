@@ -424,6 +424,10 @@ components:
           type: string
           format: uuid
           description: Referencia UUID a `PERSONA` en `ms-academico`
+        representanteUsuarioId:
+          type: [string, "null"]
+          format: uuid
+          description: Cuenta del representante en `ms-identidad` (`sub` del token); nula en contactos antiguos, que el REPRESENTANTE no ve
         estudianteId:
           type: string
           format: uuid
@@ -448,7 +452,7 @@ components:
 
     SolicitudContacto:
       type: object
-      required: [representanteId, estudianteId, whatsapp, autorizaAvisos]
+      required: [representanteId, representanteUsuarioId, estudianteId, whatsapp, autorizaAvisos]
       properties:
         id:
           type: string
@@ -456,6 +460,10 @@ components:
         representanteId:
           type: string
           format: uuid
+        representanteUsuarioId:
+          type: string
+          format: uuid
+          description: Cuenta del representante en `ms-identidad` (`usuarioId` de su `PERSONA` en `ms-academico`)
         estudianteId:
           type: string
           format: uuid

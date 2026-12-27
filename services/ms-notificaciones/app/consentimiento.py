@@ -16,7 +16,7 @@ class Veredicto(NamedTuple):
     motivo: str | None = None
 
 
-def _utc(momento: datetime) -> datetime:
+def en_utc(momento: datetime) -> datetime:
     return momento if momento.tzinfo else momento.replace(tzinfo=timezone.utc)
 
 
@@ -27,6 +27,6 @@ def evaluar(contacto: Contacto) -> Veredicto:
     if contacto.fecha_autorizacion is None:
         return Veredicto(False, "La autorización no tiene fecha de registro")
     baja = contacto.fecha_baja
-    if baja is not None and _utc(baja) >= _utc(contacto.fecha_autorizacion):
+    if baja is not None and en_utc(baja) >= en_utc(contacto.fecha_autorizacion):
         return Veredicto(False, "El representante se dio de baja")
     return Veredicto(True)

@@ -43,12 +43,14 @@ def leer_datos(ruta: Path | None = None) -> dict[str, Any]:
 def sembrar(sesion: Session, datos: dict[str, Any]) -> int:
     """Crea o actualiza los contactos; devuelve cuántos quedaron."""
     whatsapp = {r["id"]: r["whatsapp"] for r in datos["representantes"]}
+    cuenta = {r["id"]: uuid.UUID(r["usuarioId"]) for r in datos["representantes"]}
     autorizado_en = datetime(2026, 9, 7, 8, 0, tzinfo=timezone.utc)
     for estudiante in datos["estudiantes"]:
         sesion.merge(
             Contacto(
                 id=uuid.UUID(estudiante["contactoId"]),
                 representante_id=uuid.UUID(estudiante["representanteId"]),
+                representante_usuario_id=cuenta[estudiante["representanteId"]],
                 estudiante_id=uuid.UUID(estudiante["id"]),
                 whatsapp=whatsapp[estudiante["representanteId"]],
                 autoriza_avisos=True,

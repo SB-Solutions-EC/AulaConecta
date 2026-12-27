@@ -39,6 +39,7 @@ MOTIVO_POR_EVENTO = {
     "academico.promedio_bajo": "PROMEDIO_BAJO",
     "academico.falta_registrada": "FALTA_SIN_JUSTIFICAR",
 }
+CONFIRMACION = "CONFIRMACION_AUTORIZACION"
 MAXIMO_INTENTOS_DE_ENVIO = 3
 LIMITE_POR_PASADA = 50
 _PERIODO = re.compile(r"^[A-Za-z0-9._-]{1,40}$")
@@ -143,6 +144,34 @@ def registrar_avisos(sesion: Session, evento: EventoRecibido, canales: Sequence[
             ))
             creados += 1
     return creados
+
+
+def registrar_confirmacion(sesion: Session, contacto: Contacto, canales: Sequence[str] = CANALES_ACTIVOS) -> None:
+    """Deja el aviso inicial de una autorización (RF-29): uno por canal y por cada vez que se autoriza."""
+    plantilla = sesion.scalar(select(Plantilla).where(Plantilla.codigo == CONFIRMACION, Plantilla.activa.is_(True)))
+    if plantilla is None:
+        raise LookupError(f"No hay plantilla activa para {CONFIRMACION}")
+    for canal in canales:
+        # La versión del contacto hace de periodo: volver a autorizar tras una baja genera otra confirmación
+        clave = clave_antiduplicado_aviso(
+            contacto.id, canal, CONFIRMACION,
+            estudiante_id=contacto.estudiante_id, materia="consentimiento", periodo=f"v{contacto.version}",
+        )
+        estado, razon = _estado_inicial(contacto, canal)
+        sesion.add(Notificacion(
+            contacto_id=contacto.id, plantilla_id=plantilla.id, canal=canal, motivo=CONFIRMACION,
+            clave_antiduplicado=clave, estado=estado, motivo_fallo=razon,
+        ))
+
+
+def detener_pendientes(sesion: Session, contacto: Contacto) -> None:
+    """Al darse de baja, lo que aún no salió queda SIN_AUTORIZACION. Lo que está ENVIANDO ya no se puede detener."""
+    sesion.execute(
+        update(Notificacion)
+        .where(Notificacion.contacto_id == contacto.id, Notificacion.estado.in_(("PREPARADA", "EN_COLA")))
+        .values(estado="SIN_AUTORIZACION", motivo_fallo=evaluar(contacto).motivo, version=Notificacion.version + 1)
+        .execution_options(synchronize_session=False)
+    )
 
 
 def manejar_evento(sesion: Session, evento: EventoRecibido) -> None:

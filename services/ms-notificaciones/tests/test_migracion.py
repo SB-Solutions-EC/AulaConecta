@@ -123,3 +123,32 @@ def test_estados_del_aviso_siguen_el_taller_2(tmp_path: Path) -> None:
     with engine.connect() as conn:
         with pytest.raises(IntegrityError):
             insertar(conn, 9, "ENVIADA_MANUAL")
+
+
+def test_la_cuenta_del_representante_conserva_los_contactos_anteriores(tmp_path: Path) -> None:
+    """La migración 0005 agrega la columna y su índice sin perder ni inventar datos, y se puede revertir."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'test_cuenta.db'}")
+    cfg = Config(str(RUTA_INI))
+    cfg.set_main_option("script_location", str(RUTA_INI.parent / "alembic"))
+    contacto = "33333333-3333-4333-8333-333333333333"
+    indice = "ix_contacto_representante_usuario_id"
+
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "0004_estado_enviando")
+        conn.execute(
+            text(
+                "INSERT INTO contacto (id, representante_id, estudiante_id, whatsapp, autoriza_avisos, version) "
+                "VALUES (:id, :id, :id, '+593000000000', 1, 0)"
+            ),
+            {"id": contacto},
+        )
+        command.upgrade(cfg, "head")
+        assert conn.execute(text("SELECT id, representante_usuario_id FROM contacto")).all() == [(contacto, None)]
+    assert indice in {i["name"] for i in inspect(engine).get_indexes("contacto")}
+
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.downgrade(cfg, "0004_estado_enviando")
+        assert conn.execute(text("SELECT id FROM contacto")).all() == [(contacto,)]
+    assert "representante_usuario_id" not in {c["name"] for c in inspect(engine).get_columns("contacto")}

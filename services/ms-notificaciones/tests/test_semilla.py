@@ -36,6 +36,8 @@ def test_crea_un_contacto_autorizado_por_estudiante(tmp_path: Path) -> None:
 
     assert len(contactos) == 12
     assert all(c.autoriza_avisos and c.fecha_autorizacion for c in contactos)
+    cuentas = {r["id"]: r["usuarioId"] for r in datos["representantes"]}
+    assert all(str(c.representante_usuario_id) == cuentas[str(c.representante_id)] for c in contactos)
 
 
 def test_se_puede_ejecutar_otra_vez_sin_duplicar(tmp_path: Path) -> None:

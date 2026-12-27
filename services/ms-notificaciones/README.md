@@ -29,6 +29,13 @@ Solo se acepta RS256 con un kid del JWKS de ms-identidad (`AULACONECTA_JWKS_URL`
 | Endpoint | Roles |
 |---|---|
 | `GET /plantillas` | ADMIN, SECRETARIA, DOCENTE |
+| `GET /contactos` | ADMIN y SECRETARIA (todos); REPRESENTANTE (solo los suyos) |
+| `POST /contactos` | ADMIN, SECRETARIA |
+| `PATCH /contactos/{id}/consentimiento` | ADMIN y SECRETARIA (todos); REPRESENTANTE (solo los suyos; uno ajeno responde 404) |
+
+**De quién es un contacto.** "Los suyos" compara `representante_usuario_id` (la cuenta de ms-identidad, `persona.usuario_id` en ms-academico) con el `sub` del token. `representante_id` es la `PERSONA` de ms-academico y no da acceso. `POST /contactos` exige `representanteUsuarioId`; el servicio guarda el que envía el personal, sin comprobarlo contra ms-identidad.
+
+**Límites conocidos.** Los contactos anteriores a la migración `0005_contacto_repr_usuario` no tienen `representante_usuario_id`: solo los ven ADMIN y SECRETARIA hasta que se complete ese dato. DOCENTE no tiene acceso: este servicio no puede comprobar quiénes son sus estudiantes.
 
 Las pruebas ([tests/test_autorizacion.py](tests/test_autorizacion.py)) generan llaves RSA en cada ejecución y publican el JWKS en un servidor local.
 
@@ -61,6 +68,8 @@ Los registros llevan el id y el tipo del evento, nunca su contenido (trae nombre
 
 1. **Al registrar el aviso** ([app/avisos.py](app/avisos.py), dentro de la transacción del consumidor): sin autorización el aviso queda `SIN_AUTORIZACION` con el motivo y no se prepara ningún mensaje. Con número inválido queda `FALLIDA`. Para el nivel 2 (WhatsApp asistido) el aviso queda `PREPARADA`.
 2. **Justo antes de enviar** (`enviar_pendientes`, fuera de la transacción): el representante pudo darse de baja mientras el aviso esperaba. Solo entonces se llama al `Emisor`; la reserva pasa el aviso a `ENVIANDO` con un `UPDATE` condicional por versión, así que dos instancias no lo envían dos veces y el cierre (`ENVIADA`, `EN_COLA` para reintentar o `FALLIDA`) solo se escribe si el aviso sigue `ENVIANDO`. Un fallo del proveedor reintenta hasta 3 veces y queda `FALLIDA`.
+
+**Autorizar y revocar** ([app/contactos.py](app/contactos.py)). Autorizar registra `fecha_autorizacion` y deja un aviso `CONFIRMACION_AUTORIZACION` en estado `PREPARADA`; revocar registra `fecha_baja` y pasa a `SIN_AUTORIZACION` los avisos `PREPARADA` y `EN_COLA` del contacto. El cambio es condicional por `version` (409 si no coincide). La confirmación no guarda los nombres que pide la plantilla: el contacto no los tiene.
 
 **Contrato del evento.** El cuerpo trae `estudianteId` (UUID), `periodo` (por ejemplo `2026-T1`) y una cadena por cada variable de la plantilla: `representante`, `estudiante`, `materia` y, en la falta, `fecha` (sin notas exactas, RNF-05; ver [plantillas_whatsapp.md](../../docs/arquitectura/plantillas_whatsapp.md)). Si falta algo, el evento va a la cola de errores sin reintentos. El aviso es único por contacto, motivo, canal y periodo (RF-34).
 

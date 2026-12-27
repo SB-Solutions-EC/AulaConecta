@@ -28,6 +28,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.avisos import manejar_evento
 from app.consumidor import Consumidor
+from app.contactos import enrutador as enrutador_contactos
 from app.db import Plantilla
 from app.metricas import iniciar_servidor_metricas, puerto_metricas, registrar_metricas
 from app.seguridad import UsuarioToken, requiere_roles
@@ -65,6 +66,7 @@ CODIGOS_POR_ESTADO = {
     403: "ACCESO_DENEGADO",
     404: "NO_ENCONTRADO",
     405: "METODO_NO_PERMITIDO",
+    409: "CONFLICTO",
 }
 
 
@@ -188,6 +190,7 @@ def crear_aplicacion() -> FastAPI:
             for f in filas
         ]
 
+    aplicacion.include_router(enrutador_contactos)
     registrar_manejadores(aplicacion)
     registrar_metricas(aplicacion)
 

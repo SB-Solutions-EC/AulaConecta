@@ -45,6 +45,11 @@ class Contacto(Base):
     representante_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), nullable=False, index=True
     )
+    # Cuenta de ms-identidad (el `sub` del token); representante_id es la PERSONA de ms-academico.
+    # Nula en los contactos anteriores a la migración 0005_contacto_repr_usuario
+    representante_usuario_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), nullable=True, index=True
+    )
     estudiante_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), nullable=False, index=True
     )

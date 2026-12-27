@@ -121,9 +121,13 @@ export class ServicioAsistencias {
     if (!asignacion || asignacion.docente.usuarioId !== usuario.id) {
       throw denegado();
     }
-    const matricula = await this.prisma.matricula.findUnique({ where: { id: solicitud.matriculaId }, select: { id: true, cursoId: true } });
+    const matricula = await this.prisma.matricula.findUnique({ where: { id: solicitud.matriculaId }, select: { id: true, cursoId: true, estudiante: { select: { activo: true } } } });
     if (!matricula || matricula.cursoId !== asignacion.cursoId) {
       throw new ExcepcionApi(400, 'MATRICULA_FUERA_DEL_CURSO', 'El estudiante no está matriculado en el curso de esta asignación.');
+    }
+    if (!matricula.estudiante.activo) {
+      // Persona dada de baja: no se le registran faltas ni asistencias
+      throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El estudiante no está activo.');
     }
     const anio = asignacion.curso.anioLectivo;
     if (solicitud.fecha < aIso(anio.fechaInicio) || solicitud.fecha > aIso(anio.fechaFin)) {

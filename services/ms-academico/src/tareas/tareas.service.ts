@@ -61,6 +61,9 @@ export class ServicioTareas {
     if (!periodo || periodo.anioLectivoId !== asignacion.curso.anioLectivoId) {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El trimestre no es del año lectivo del curso.');
     }
+    if (periodo.cerrado) {
+      throw new ExcepcionApi(409, 'TRIMESTRE_CERRADO', 'El trimestre está cerrado: no se pueden crear tareas en él.');
+    }
     const entrega = aFecha(solicitud.fechaEntrega);
     if (entrega < periodo.fechaInicio || entrega > periodo.fechaFin) {
       throw new ExcepcionApi(400, 'FUERA_DEL_TRIMESTRE', 'La fecha de entrega debe estar dentro del trimestre.');

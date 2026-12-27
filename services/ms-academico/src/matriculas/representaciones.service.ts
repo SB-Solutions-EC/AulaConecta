@@ -25,8 +25,8 @@ export class ServicioRepresentaciones {
   async crear(solicitud: SolicitudRepresentacion): Promise<Representacion> {
     const { estudianteId, representanteId } = solicitud;
     const [estudiante, representante] = await Promise.all([
-      this.prisma.persona.findUnique({ where: { id: estudianteId }, select: { tipo: true } }),
-      this.prisma.persona.findUnique({ where: { id: representanteId }, select: { tipo: true } }),
+      this.prisma.persona.findFirst({ where: { id: estudianteId, activo: true }, select: { tipo: true } }),
+      this.prisma.persona.findFirst({ where: { id: representanteId, activo: true }, select: { tipo: true } }),
     ]);
     if (estudiante?.tipo !== 'ESTUDIANTE' || representante?.tipo !== 'REPRESENTANTE') {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El estudiante o el representante no existen.');

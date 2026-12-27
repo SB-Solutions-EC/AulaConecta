@@ -70,8 +70,8 @@ export class ServicioCalificaciones {
     if (!asignacion || asignacion.docente.usuarioId !== usuario.id) {
       throw accesoDenegado();
     }
-    const matricula = await this.prisma.matricula.findUnique({ where: { id: solicitud.matriculaId } });
-    if (!matricula || matricula.cursoId !== asignacion.cursoId || matricula.estado !== 'ACTIVA') {
+    const matricula = await this.prisma.matricula.findUnique({ where: { id: solicitud.matriculaId }, include: { estudiante: { select: { activo: true } } } });
+    if (!matricula || matricula.cursoId !== asignacion.cursoId || matricula.estado !== 'ACTIVA' || !matricula.estudiante.activo) {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El estudiante no tiene una matrícula activa en el curso de la asignación.');
     }
     const periodo = await this.prisma.periodo.findUnique({

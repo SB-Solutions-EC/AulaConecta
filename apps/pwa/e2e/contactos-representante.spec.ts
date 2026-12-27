@@ -15,6 +15,7 @@ test.describe('Pantalla de contactos del representante y plantillas (T1222-C)', 
       {
         id: 'cont-1',
         representanteId: 'rep-1',
+        representanteUsuarioId: 'usr-rep-1',
         estudianteId: 'est-1',
         nombreRepresentante: 'Diego Inventado',
         nombreEstudiante: 'Camila Inventado',
@@ -67,6 +68,14 @@ test.describe('Pantalla de contactos del representante y plantillas (T1222-C)', 
       });
     });
 
+    await page.route('**/api/academico/personas**', (route) =>
+      route.fulfill({
+        json: [
+          { id: 'rep-2', usuarioId: 'usr-rep-2', tipo: 'REPRESENTANTE', nombres: 'Elena', apellidos: 'Ficticia', version: 1 },
+        ],
+      }),
+    );
+
     await page.route('**/api/notificaciones/contactos**', async (route) => {
       if (route.request().method() === 'GET') {
         await route.fulfill({
@@ -100,7 +109,7 @@ test.describe('Pantalla de contactos del representante y plantillas (T1222-C)', 
       page.getByTestId('pantalla-contactos-representante'),
     ).toBeVisible();
 
-    await page.getByTestId('input-contacto-representante').fill('rep-2');
+    await page.getByTestId('input-contacto-representante').selectOption('rep-2');
     await page.getByTestId('input-contacto-estudiante').fill('est-2');
     await page.getByTestId('input-whatsapp-contacto').fill(CEL_LOCAL);
     await expect(page.getByTestId('preview-e164-contacto')).toContainText(
@@ -110,6 +119,10 @@ test.describe('Pantalla de contactos del representante y plantillas (T1222-C)', 
     await expect(
       page.getByTestId('exito-contactos-representante'),
     ).toContainText(CEL_E164);
+    expect(contactos[0]).toMatchObject({
+      representanteId: 'rep-2',
+      representanteUsuarioId: 'usr-rep-2',
+    });
 
     await page.getByTestId('tab-plantilla-PROMEDIO_BAJO').click();
     await expect(

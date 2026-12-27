@@ -6,15 +6,16 @@ const CEL_ACTIVO = ['+593', '9', '87654321'].join('');
 const CEL_NUEVO = ['+593', '9', '81234567'].join('');
 
 test.describe('Pantalla de consentimiento y baja del representante (T1224-C)', () => {
-  test('el representante consulta su contacto, registra uno nuevo y se da de baja', async ({
+  test('la secretaría registra un contacto con la cuenta del representante y lo da de baja', async ({
     page,
   }) => {
-    await simularSesion(page, ['REPRESENTANTE']);
+    await simularSesion(page, ['SECRETARIA']);
 
     const contactos = [
       {
         id: 'cont-1',
-        representanteId: 'rep-autenticado',
+        representanteId: 'rep-1',
+        representanteUsuarioId: 'usr-rep-1',
         estudianteId: 'est-rep-1',
         nombreRepresentante: 'Diego Inventado',
         nombreEstudiante: 'Camila Inventado',
@@ -34,6 +35,14 @@ test.describe('Pantalla de consentimiento y baja del representante (T1224-C)', (
       });
     });
 
+    await page.route('**/api/academico/personas**', (route) =>
+      route.fulfill({
+        json: [
+          { id: 'rep-2', usuarioId: 'usr-rep-2', tipo: 'REPRESENTANTE', nombres: 'Elena', apellidos: 'Ficticia', version: 1 },
+        ],
+      }),
+    );
+
     await page.route('**/api/notificaciones/contactos**', async (route) => {
       const metodo = route.request().method();
       const url = route.request().url();
@@ -50,6 +59,7 @@ test.describe('Pantalla de consentimiento y baja del representante (T1224-C)', (
       if (metodo === 'POST') {
         const body = route.request().postDataJSON() as {
           representanteId: string;
+          representanteUsuarioId: string;
           estudianteId: string;
           whatsapp: string;
           autorizaAvisos: boolean;
@@ -57,6 +67,8 @@ test.describe('Pantalla de consentimiento y baja del representante (T1224-C)', (
         const nuevo = {
           id: 'cont-2',
           ...body,
+          nombreRepresentante: 'Elena Ficticia',
+          nombreEstudiante: 'Daniel Inventado',
           fechaAutorizacion: body.autorizaAvisos
             ? '2026-12-26T15:00:00Z'
             : null,
@@ -108,6 +120,9 @@ test.describe('Pantalla de consentimiento y baja del representante (T1224-C)', (
     );
 
     // Registra un nuevo contacto en formato E.164
+    await page
+      .getByTestId('input-representante-consentimiento')
+      .selectOption('rep-2');
     await page.getByTestId('input-estudiante-consentimiento').fill('est-rep-2');
     await page
       .getByTestId('input-whatsapp-consentimiento')
@@ -116,8 +131,45 @@ test.describe('Pantalla de consentimiento y baja del representante (T1224-C)', (
     await expect(page.getByTestId('exito-consentimiento')).toContainText(
       'Contacto registrado',
     );
+    expect(contactos[0].representanteUsuarioId).toBe('usr-rep-2');
 
     // Baja de avisos con confirmación explícita
+    await page.getByTestId('btn-baja-consentimiento-cont-1').click();
+    await page.getByTestId('btn-confirmar-baja-cont-1').click();
+    await expect(page.getByTestId('tarjeta-contacto-cont-1')).toHaveAttribute(
+      'data-estado',
+      'BAJA',
+    );
+  });
+
+  test('el representante ve su contacto y se da de baja, sin formulario de alta', async ({
+    page,
+  }) => {
+    await simularSesion(page, ['REPRESENTANTE']);
+    const contacto = {
+      id: 'cont-1',
+      representanteId: 'rep-1',
+      representanteUsuarioId: 'usuario-e2e',
+      estudianteId: 'est-1',
+      whatsapp: CEL_ACTIVO,
+      autorizaAvisos: true,
+      fechaAutorizacion: '2026-12-01T14:30:00Z',
+      fechaBaja: null,
+      version: 1,
+    };
+    await page.route('**/api/notificaciones/contactos**', (route) =>
+      route.request().method() === 'PATCH'
+        ? route.fulfill({
+            json: { ...contacto, autorizaAvisos: false, fechaBaja: '2026-12-26T15:10:00Z', version: 2 },
+          })
+        : route.fulfill({ json: [contacto] }),
+    );
+
+    await entrar(page);
+    await page.getByTestId('nav-item-consentimiento-representante').click();
+    await expect(page.getByTestId('aviso-alta-solo-personal')).toBeVisible();
+    await expect(page.getByTestId('form-nuevo-consentimiento')).toHaveCount(0);
+
     await page.getByTestId('btn-baja-consentimiento-cont-1').click();
     await page.getByTestId('btn-confirmar-baja-cont-1').click();
     await expect(page.getByTestId('tarjeta-contacto-cont-1')).toHaveAttribute(

@@ -5,6 +5,8 @@ export type EstadoConsentimiento = 'AUTORIZADO' | 'BAJA' | 'SIN_AUTORIZAR';
 export interface ContactoConsentimiento {
   id: string;
   representanteId: string;
+  /** Cuenta del representante; null en contactos anteriores a este campo. */
+  representanteUsuarioId: string | null;
   estudianteId: string;
   nombreRepresentante?: string;
   nombreEstudiante?: string;
@@ -18,6 +20,8 @@ export interface ContactoConsentimiento {
 export interface SolicitudCrearContactoConsentimiento {
   id?: string;
   representanteId: string;
+  /** Cuenta del representante en ms-identidad (usuarioId de su persona). */
+  representanteUsuarioId: string;
   estudianteId: string;
   whatsapp: string;
   autorizaAvisos: boolean;

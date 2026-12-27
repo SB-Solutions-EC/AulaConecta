@@ -56,6 +56,14 @@ test.describe('Prueba real de aviso con número de prueba (RF-30, RF-31, RF-35)'
       });
     });
 
+    await page.route('**/api/academico/personas**', (route) =>
+      route.fulfill({
+        json: [
+          { id: 'rep-prueba-1', usuarioId: 'usr-prueba-1', tipo: 'REPRESENTANTE', nombres: 'Rosa', apellidos: 'Prueba', version: 1 },
+        ],
+      }),
+    );
+
     await page.route('**/api/notificaciones/contactos**', async (route) => {
       const metodo = route.request().method();
       const url = route.request().url();
@@ -117,7 +125,7 @@ test.describe('Prueba real de aviso con número de prueba (RF-30, RF-31, RF-35)'
 
     await page
       .getByTestId('input-contacto-representante')
-      .fill('rep-prueba-1');
+      .selectOption('rep-prueba-1');
     await page.getByTestId('input-contacto-estudiante').fill('est-prueba-1');
     await page.getByTestId('input-whatsapp-contacto').fill(NUMERO_LOCAL_PRUEBA);
     await expect(page.getByTestId('preview-e164-contacto')).toContainText(

@@ -15,6 +15,7 @@ import {
 } from '../api/academicoConfigApi';
 import { ErrorHttpApi } from '../api/clienteHttp';
 import type { CredencialesTemporales, ServicioCuentasApi } from '../api/cuentasApi';
+import { explicarFallo } from '../utilidades/erroresApi';
 import { BotonClaveTemporal, TarjetaClaveTemporal } from './ClaveTemporal';
 import {
   servicioMatriculasApi,
@@ -79,6 +80,10 @@ export function PantallaMatricula({
   const [matriculas, setMatriculas] = useState<Matricula[]>([]);
   const [contactos, setContactos] = useState<ContactoNotificacion[]>([]);
 
+  // Los contactos son de otro servicio (ms-notificaciones): si falla, la matrícula sigue funcionando
+  const [errorContactos, setErrorContactos] = useState<string | null>(null);
+  const [avisoContacto, setAvisoContacto] = useState<string | null>(null);
+
   const [cargando, setCargando] = useState(true);
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
@@ -121,20 +126,30 @@ export function PantallaMatricula({
         listaRepresentantes,
         listaCursos,
         listaMatriculas,
-        listaContactos,
+        consultaContactos,
       ] = await Promise.all([
         servicioMatriculas.listarEstudiantes(),
         servicioMatriculas.listarRepresentantes(),
         servicioAcademico.listarCursos(),
         servicioMatriculas.listarMatriculas(),
-        servicioMatriculas.listarContactos(),
+        servicioMatriculas.listarContactos().then(
+          (lista) => ({ lista, error: null }),
+          (error: unknown) => ({
+            lista: [] as ContactoNotificacion[],
+            error: explicarFallo(
+              error,
+              'No se pudieron consultar los contactos de WhatsApp.',
+            ),
+          }),
+        ),
       ]);
 
       setEstudiantes(listaEstudiantes);
       setRepresentantes(listaRepresentantes);
       setCursos(listaCursos);
       setMatriculas(listaMatriculas);
-      setContactos(listaContactos);
+      setContactos(consultaContactos.lista);
+      setErrorContactos(consultaContactos.error);
 
       if (listaEstudiantes.length > 0) {
         setEstudianteSeleccionadoId((actual) => actual || listaEstudiantes[0].id);
@@ -205,13 +220,20 @@ export function PantallaMatricula({
     return creado.id;
   };
 
-  const resolverRepresentanteId = async (): Promise<string | null> => {
+  const resolverRepresentante = async (): Promise<Pick<
+    PersonaAcademica,
+    'id' | 'usuarioId'
+  > | null> => {
     if (modoRepresentante === 'existente') {
       if (!representanteSeleccionadoId) {
         setErrorGlobal('Selecciona un representante existente.');
         return null;
       }
-      return representanteSeleccionadoId;
+      return {
+        id: representanteSeleccionadoId,
+        usuarioId:
+          obtenerUsuarioId(representantes, representanteSeleccionadoId) ?? null,
+      };
     }
 
     const nombres = representanteNombres.trim();
@@ -244,13 +266,14 @@ export function PantallaMatricula({
         { titulo: `Clave temporal del representante ${nombres} ${apellidos}`, credenciales },
       ]);
     }
-    return creado.id;
+    return { id: creado.id, usuarioId: creado.usuarioId };
   };
 
   const manejarRegistrarMatricula = async (evento: FormEvent) => {
     evento.preventDefault();
     setMensajeExito(null);
     setErrorGlobal(null);
+    setAvisoContacto(null);
     setCredencialesNuevas([]);
 
     if (!cursoSeleccionadoId) {
@@ -279,10 +302,11 @@ export function PantallaMatricula({
         return;
       }
 
-      const representanteId = await resolverRepresentanteId();
-      if (!representanteId) {
+      const representante = await resolverRepresentante();
+      if (!representante) {
         return;
       }
+      const representanteId = representante.id;
 
       await servicioMatriculas.crearRepresentacion({
         estudianteId,
@@ -295,12 +319,24 @@ export function PantallaMatricula({
         cursoId: cursoSeleccionadoId,
       });
 
-      await servicioMatriculas.crearContacto({
-        representanteId,
-        estudianteId,
-        whatsapp: whatsappLimpio,
-        autorizaAvisos,
-      });
+      // La matrícula ya quedó guardada: si falla solo el contacto, se dice eso y no que falló la matrícula
+      const contactoNoGuardado = `La matrícula se guardó, pero el WhatsApp ${whatsappLimpio} y la autorización de avisos no.`;
+      let falloContacto: string | null = null;
+      if (representante.usuarioId) {
+        try {
+          await servicioMatriculas.crearContacto({
+            representanteId,
+            representanteUsuarioId: representante.usuarioId,
+            estudianteId,
+            whatsapp: whatsappLimpio,
+            autorizaAvisos,
+          });
+        } catch (error) {
+          falloContacto = explicarFallo(error, contactoNoGuardado);
+        }
+      } else {
+        falloContacto = `${contactoNoGuardado} El representante no tiene una cuenta vinculada.`;
+      }
 
       setEstudianteNombres('');
       setEstudianteApellidos('');
@@ -310,10 +346,13 @@ export function PantallaMatricula({
       setRepresentanteCedula('');
       setWhatsapp('');
 
+      setAvisoContacto(falloContacto);
       setMensajeExito(
-        autorizaAvisos
-          ? 'Matrícula registrada con su representante y la autorización de avisos por WhatsApp.'
-          : 'Matrícula registrada con representante (avisos por WhatsApp desactivados).',
+        falloContacto
+          ? 'Matrícula registrada con su representante.'
+          : autorizaAvisos
+            ? 'Matrícula registrada con su representante y la autorización de avisos por WhatsApp.'
+            : 'Matrícula registrada con representante (avisos por WhatsApp desactivados).',
       );
 
       await cargarDatos();
@@ -380,7 +419,8 @@ export function PantallaMatricula({
   const obtenerUsuarioId = (
     lista: PersonaAcademica[],
     personaId: string,
-  ): string | undefined => lista.find((item) => item.id === personaId)?.usuarioId;
+  ): string | null | undefined =>
+    lista.find((item) => item.id === personaId)?.usuarioId;
 
   const obtenerContactoPorEstudiante = (
     estudianteId: string,
@@ -456,6 +496,17 @@ export function PantallaMatricula({
         >
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
           <span>{errorGlobal}</span>
+        </div>
+      ) : null}
+
+      {avisoContacto ? (
+        <div
+          role="alert"
+          data-testid="aviso-contacto-no-guardado"
+          className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
+          <span>{avisoContacto}</span>
         </div>
       ) : null}
 
@@ -819,6 +870,15 @@ export function PantallaMatricula({
               </select>
             </div>
 
+            {errorContactos ? (
+              <p
+                data-testid="aviso-contactos-no-disponibles"
+                className="text-xs text-amber-800"
+              >
+                Los datos de WhatsApp de los representantes no están disponibles en este momento.
+              </p>
+            ) : null}
+
             {matriculasFiltradas.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
                 No existen matrículas registradas para los criterios actuales.
@@ -881,7 +941,16 @@ export function PantallaMatricula({
             Contactos de WhatsApp y estado de consentimiento (ms-notificaciones)
           </h3>
 
-          {contactos.length === 0 ? (
+          {errorContactos ? (
+            <div
+              role="alert"
+              data-testid="error-contactos"
+              className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            >
+              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
+              <span>{errorContactos}</span>
+            </div>
+          ) : contactos.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
               Aún no hay contactos de representantes registrados.
             </div>

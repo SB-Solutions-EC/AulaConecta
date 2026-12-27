@@ -8,12 +8,12 @@ import {
   Save,
   SlidersHorizontal,
 } from 'lucide-react';
-import { ErrorHttpApi } from '../api/clienteHttp';
 import {
   servicioParametrosApi,
   type ParametroColegio,
 } from '../api/parametrosApi';
 import { calcularCalificacionInmediata } from '@aulaconecta/calculo-notas';
+import { explicarFallo } from '../utilidades/erroresApi';
 
 export type PestanaParametros = 'PONDERACIONES' | 'ESCALAS' | 'TEXTOS';
 
@@ -306,27 +306,17 @@ export function PantallaParametros({
     try {
       let nuevaVersion = versionActual + 1;
       if (!omitirCargaRemota) {
-        try {
-          const actualizado =
-            await servicioParametrosApi.actualizarParametro({
-              clave,
-              valor,
-              version: versionActual,
-            });
-          nuevaVersion = actualizado.version;
-        } catch (error) {
-          if (
-            error instanceof ErrorHttpApi &&
-            error.estado >= 400 &&
-            error.estado < 500
-          ) {
-            setMensajeError(error.message);
-            return;
-          }
-        }
+        const actualizado = await servicioParametrosApi.actualizarParametro({
+          clave,
+          valor,
+          version: versionActual,
+        });
+        nuevaVersion = actualizado.version;
       }
       setVersiones((prev) => ({ ...prev, [clave]: nuevaVersion }));
       setMensajeExito(mensajeOk);
+    } catch (error) {
+      setMensajeError(explicarFallo(error, 'No se guardaron los cambios.'));
     } finally {
       setGuardando(false);
     }

@@ -75,12 +75,14 @@ describe('ServicioMatriculasApi', () => {
 
     await api.crearContacto({
       representanteId: 'rep-1',
+      representanteUsuarioId: 'usr-rep-1',
       estudianteId: 'est-1',
       whatsapp: WHATSAPP_E164_SINTETICO,
       autorizaAvisos: true,
     });
     expect(httpMock.post).toHaveBeenCalledWith('/api/notificaciones/contactos', {
       representanteId: 'rep-1',
+      representanteUsuarioId: 'usr-rep-1',
       estudianteId: 'est-1',
       whatsapp: WHATSAPP_E164_SINTETICO,
       autorizaAvisos: true,
@@ -145,6 +147,7 @@ describe('PantallaMatricula', () => {
         const nuevo: ContactoNotificacion = {
           id: `cnt-${contactos.length + 1}`,
           representanteId: solicitud.representanteId,
+          representanteUsuarioId: solicitud.representanteUsuarioId,
           estudianteId: solicitud.estudianteId,
           whatsapp: solicitud.whatsapp,
           autorizaAvisos: solicitud.autorizaAvisos,
@@ -181,7 +184,7 @@ describe('PantallaMatricula', () => {
       ]),
     };
 
-    return { servicioMatriculas, servicioAcademico };
+    return { servicioMatriculas, servicioAcademico, estudiantes, representantes };
   }
 
   it('valida E.164, registra matrícula con representante y WhatsApp en ms-notificaciones, y permite revocar consentimiento', async () => {
@@ -250,6 +253,8 @@ describe('PantallaMatricula', () => {
     expect(servicioMatriculas.crearMatricula).toHaveBeenCalledTimes(1);
     expect(servicioMatriculas.crearContacto).toHaveBeenCalledWith(
       expect.objectContaining({
+        representanteId: 'representante-2',
+        representanteUsuarioId: 'usr-2',
         whatsapp: WHATSAPP_E164_SINTETICO,
         autorizaAvisos: true,
       }),
@@ -291,5 +296,51 @@ describe('PantallaMatricula', () => {
         'No se pudo consultar estudiantes',
       );
     });
+  });
+
+  async function matricularExistentes(usuarioId: string | null) {
+    const { servicioMatriculas, servicioAcademico, estudiantes, representantes } =
+      crearServiciosMock();
+    estudiantes.push({ id: 'est-9', usuarioId: 'usr-est-9', tipo: 'ESTUDIANTE', nombres: 'Mateo', apellidos: 'Simulado', version: 1 });
+    representantes.push({ id: 'rep-9', usuarioId, tipo: 'REPRESENTANTE', nombres: 'Elena', apellidos: 'Simulada', version: 1 });
+    render(
+      <PantallaMatricula
+        servicioMatriculas={servicioMatriculas}
+        servicioAcademico={servicioAcademico}
+      />,
+    );
+    await screen.findByRole('button', { name: /Registrar matrícula/i });
+    screen
+      .getAllByRole('button', { name: 'Existente' })
+      .forEach((boton) => fireEvent.click(boton));
+    fireEvent.change(screen.getByLabelText(/WhatsApp \(formato E\.164\)/i), {
+      target: { value: WHATSAPP_E164_SINTETICO },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Registrar matrícula/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(/Matrícula registrada/i),
+    );
+    return servicioMatriculas;
+  }
+
+  it('con un representante existente envía la cuenta de su persona al crear el contacto', async () => {
+    const servicio = await matricularExistentes('usr-rep-9');
+    expect(servicio.crearPersona).not.toHaveBeenCalled();
+    expect(servicio.crearContacto).toHaveBeenCalledWith({
+      representanteId: 'rep-9',
+      representanteUsuarioId: 'usr-rep-9',
+      estudianteId: 'est-9',
+      whatsapp: WHATSAPP_E164_SINTETICO,
+      autorizaAvisos: true,
+    });
+  });
+
+  it('si el representante no tiene cuenta, guarda la matrícula y avisa que el contacto no se registró', async () => {
+    const servicio = await matricularExistentes(null);
+    expect(servicio.crearMatricula).toHaveBeenCalledTimes(1);
+    expect(servicio.crearContacto).not.toHaveBeenCalled();
+    expect(screen.getByTestId('aviso-contacto-no-guardado')).toHaveTextContent(
+      /no tiene una cuenta vinculada/i,
+    );
   });
 });

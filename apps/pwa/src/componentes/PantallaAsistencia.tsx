@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -26,7 +26,12 @@ import {
   type EstadoJustificacion,
   type RegistroAsistencia,
 } from '../api/asistenciaApi';
-import { ErrorHttpApi } from '../api/clienteHttp';
+import {
+  calificarTareasApi,
+  type AsignacionDocente,
+  type EstudianteCurso,
+} from '../api/calificarTareasApi';
+import { explicarFallo } from '../utilidades/erroresApi';
 
 export interface FilaAsistencia {
   id?: string;
@@ -225,6 +230,60 @@ function mapearRegistroAFila(reg: RegistroAsistencia): FilaAsistencia {
   };
 }
 
+/** Lista de la clase: todos los estudiantes del curso, con su registro de ese día si ya lo tienen. */
+function armarFilasDelCurso(
+  asignacionId: string,
+  estudiantes: ReadonlyArray<EstudianteCurso>,
+  registros: ReadonlyArray<RegistroAsistencia>,
+): FilaAsistencia[] {
+  const porMatricula = new Map(registros.map((r) => [r.matriculaId, r]));
+  return estudiantes.map(({ matriculaId, estudiante }) => {
+    const nombreEstudiante = `${estudiante.apellidos} ${estudiante.nombres}`;
+    const registro = porMatricula.get(matriculaId);
+    if (registro) {
+      return {
+        ...mapearRegistroAFila(registro),
+        estudianteId: estudiante.id,
+        nombreEstudiante,
+      };
+    }
+    return {
+      asignacionId,
+      matriculaId,
+      estudianteId: estudiante.id,
+      nombreEstudiante,
+      estado: 'PRESENTE',
+      estadoPersistido: null,
+      justificacion: '',
+      estadoJustificacion: null,
+      confirmarCambio: false,
+      version: 0,
+      modificada: false,
+    };
+  });
+}
+
+/** Sin registro en el servidor y sin marcar todavía: no cuenta como presente. */
+function estaSinRegistrar(fila: FilaAsistencia): boolean {
+  return fila.estadoPersistido === null && !fila.modificada;
+}
+
+/** Hoy (hora local) si cae dentro del año lectivo; si no, el extremo más cercano del año. */
+export function fechaDentroDelAnio(
+  anio: Pick<AnioLectivo, 'inicio' | 'fin'> | null,
+  ahora: Date = new Date(),
+): string {
+  const dosDigitos = (n: number) => String(n).padStart(2, '0');
+  const hoy = `${ahora.getFullYear()}-${dosDigitos(ahora.getMonth() + 1)}-${dosDigitos(ahora.getDate())}`;
+  if (anio && hoy < anio.inicio) {
+    return anio.inicio;
+  }
+  if (anio && hoy > anio.fin) {
+    return anio.fin;
+  }
+  return hoy;
+}
+
 function etiquetaEstado(estado: EstadoAsistencia): string {
   switch (estado) {
     case 'PRESENTE':
@@ -252,16 +311,21 @@ function claseBadgeEstado(estado: EstadoAsistencia): string {
 }
 
 export function PantallaAsistencia({
-  filasIniciales = FILAS_DEMO_ASISTENCIA,
-  cursosIniciales = CATALOGO_DEMO_CURSOS,
-  materiasIniciales = CATALOGO_DEMO_MATERIAS,
-  aniosIniciales = CATALOGO_DEMO_ANIOS,
-  fechaInicial = '2026-05-15',
   omitirCargaRemota = false,
+  // Los datos de ejemplo solo se usan sin servidor: con él, nunca se muestran como si fueran reales
+  filasIniciales = omitirCargaRemota ? FILAS_DEMO_ASISTENCIA : [],
+  cursosIniciales = omitirCargaRemota ? CATALOGO_DEMO_CURSOS : [],
+  materiasIniciales = omitirCargaRemota ? CATALOGO_DEMO_MATERIAS : [],
+  aniosIniciales = omitirCargaRemota ? CATALOGO_DEMO_ANIOS : [],
+  fechaInicial,
 }: Readonly<PropiedadesPantallaAsistencia>) {
   const [anios, setAnios] = useState<AnioLectivo[]>(() => [...aniosIniciales]);
   const [cursos, setCursos] = useState<Curso[]>(() => [...cursosIniciales]);
   const [materias, setMaterias] = useState<Materia[]>(() => [...materiasIniciales]);
+  // null mientras no se hayan podido leer del servidor
+  const [asignaciones, setAsignaciones] = useState<AsignacionDocente[] | null>(
+    null,
+  );
 
   const [cursoId, setCursoId] = useState<string>(
     () => cursosIniciales[0]?.id ?? '',
@@ -269,7 +333,10 @@ export function PantallaAsistencia({
   const [materiaId, setMateriaId] = useState<string>(
     () => materiasIniciales[0]?.id ?? '',
   );
-  const [fecha, setFecha] = useState<string>(fechaInicial);
+  // null hasta que el docente elija una fecha: mientras tanto se usa la del año lectivo del curso
+  const [fechaElegida, setFechaElegida] = useState<string | null>(
+    fechaInicial ?? null,
+  );
 
   const [filas, setFilas] = useState<FilaAsistencia[]>(() =>
     clonarFilas(filasIniciales),
@@ -284,6 +351,9 @@ export function PantallaAsistencia({
   const [guardando, setGuardando] = useState<boolean>(false);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  // Solo se aplica la respuesta de la última lista pedida (al cambiar rápido de curso o fecha)
+  const consultaVigente = useRef(0);
 
   const cursoActual = useMemo(
     () => cursos.find((c) => c.id === cursoId) ?? null,
@@ -300,54 +370,104 @@ export function PantallaAsistencia({
     return anios.find((a) => a.activo) ?? anios[0] ?? null;
   }, [anios, cursoActual]);
 
-  const asignacionActivaId = useMemo(() => {
-    if (cursoId && materiaId) {
-      return `${cursoId}-${materiaId}`;
-    }
-    return filas[0]?.asignacionId ?? 'demo-asig-1';
-  }, [cursoId, filas, materiaId]);
+  const fecha = fechaElegida ?? fechaDentroDelAnio(anioActivo);
 
-  const cargarCatalogosYAsistencia = useCallback(async () => {
+  // La asignación real del servidor (UUID) para ese curso y esa materia
+  const asignacionActivaId = useMemo(
+    () =>
+      asignaciones?.find(
+        (a) => a.cursoId === cursoId && a.materiaId === materiaId,
+      )?.id ?? null,
+    [asignaciones, cursoId, materiaId],
+  );
+
+  const cargarCatalogos = useCallback(async () => {
     if (omitirCargaRemota) {
       return;
     }
     setCargando(true);
+    setErrorCarga(null);
     try {
-      const [aniosApi, cursosApi, materiasApi, asistenciasApi] =
+      const [aniosApi, cursosApi, materiasApi, asignacionesApi] =
         await Promise.all([
-          servicioAcademicoConfigApi.listarAniosLectivos().catch(() => []),
-          servicioAcademicoConfigApi.listarCursos().catch(() => []),
-          servicioAcademicoConfigApi.listarMaterias().catch(() => []),
-          servicioAsistenciaApi
-            .listarAsistencias({
-              asignacionId: asignacionActivaId,
-              fecha,
-            })
-            .catch(() => []),
+          servicioAcademicoConfigApi.listarAniosLectivos(),
+          servicioAcademicoConfigApi.listarCursos(),
+          servicioAcademicoConfigApi.listarMaterias(),
+          calificarTareasApi.asignaciones(),
         ]);
-
-      if (aniosApi.length > 0) {
-        setAnios(aniosApi);
-      }
-      if (cursosApi.length > 0) {
-        setCursos(cursosApi);
-        setCursoId((prev) => prev || cursosApi[0].id);
-      }
-      if (materiasApi.length > 0) {
-        setMaterias(materiasApi);
-        setMateriaId((prev) => prev || materiasApi[0].id);
-      }
-      if (asistenciasApi.length > 0) {
-        setFilas(asistenciasApi.map(mapearRegistroAFila));
-      }
+      setAnios(aniosApi);
+      setCursos(cursosApi);
+      setMaterias(materiasApi);
+      setAsignaciones(asignacionesApi);
+      // Se abre en la primera clase del docente
+      setCursoId(asignacionesApi[0]?.cursoId ?? cursosApi[0]?.id ?? '');
+      setMateriaId(asignacionesApi[0]?.materiaId ?? materiasApi[0]?.id ?? '');
+    } catch (error) {
+      setErrorCarga(
+        explicarFallo(error, 'No se pudieron cargar tus cursos y materias.'),
+      );
     } finally {
       setCargando(false);
     }
-  }, [asignacionActivaId, fecha, omitirCargaRemota]);
+  }, [omitirCargaRemota]);
+
+  const cargarLista = useCallback(async () => {
+    if (omitirCargaRemota || asignaciones === null) {
+      return;
+    }
+    const consulta = ++consultaVigente.current;
+    setErrorCarga(null);
+    if (!asignacionActivaId) {
+      setCargando(false);
+      setErrorCarga(
+        asignaciones.length === 0
+          ? 'No tienes materias asignadas.'
+          : 'No tienes asignada esa materia en ese curso.',
+      );
+      return;
+    }
+    if (!fecha) {
+      setCargando(false);
+      return;
+    }
+    setCargando(true);
+    try {
+      const [estudiantes, registros] = await Promise.all([
+        calificarTareasApi.estudiantes(asignacionActivaId),
+        servicioAsistenciaApi.listarAsistencias({
+          asignacionId: asignacionActivaId,
+          fecha,
+        }),
+      ]);
+      if (consulta === consultaVigente.current) {
+        setFilas(armarFilasDelCurso(asignacionActivaId, estudiantes, registros));
+      }
+    } catch (error) {
+      if (consulta === consultaVigente.current) {
+        setErrorCarga(
+          explicarFallo(error, 'No se pudo cargar la lista del curso.'),
+        );
+      }
+    } finally {
+      if (consulta === consultaVigente.current) {
+        setCargando(false);
+      }
+    }
+  }, [asignacionActivaId, asignaciones, fecha, omitirCargaRemota]);
 
   useEffect(() => {
-    cargarCatalogosYAsistencia().catch(() => undefined);
-  }, [cargarCatalogosYAsistencia]);
+    cargarCatalogos().catch(() => undefined);
+  }, [cargarCatalogos]);
+
+  useEffect(() => {
+    if (omitirCargaRemota || asignaciones === null) {
+      return;
+    }
+    // Otra clase u otra fecha: la lista anterior no debe quedar a la vista
+    setFilas([]);
+    setMatriculaPendienteConfirmar(null);
+    cargarLista().catch(() => undefined);
+  }, [asignaciones, cargarLista, omitirCargaRemota]);
 
   const contadores = useMemo(() => {
     let presentes = 0;
@@ -356,8 +476,13 @@ export function PantallaAsistencia({
     let justificadas = 0;
     let solicitudesPendientes = 0;
     let modificadas = 0;
+    let sinRegistrar = 0;
 
     for (const fila of filas) {
+      if (estaSinRegistrar(fila)) {
+        sinRegistrar += 1;
+        continue;
+      }
       if (fila.estado === 'PRESENTE') presentes += 1;
       else if (fila.estado === 'FALTA') faltas += 1;
       else if (fila.estado === 'ATRASO') atrasos += 1;
@@ -378,6 +503,7 @@ export function PantallaAsistencia({
       justificadas,
       solicitudesPendientes,
       modificadas,
+      sinRegistrar,
     };
   }, [filas]);
 
@@ -469,7 +595,10 @@ export function PantallaAsistencia({
 
     setFilas((prev) =>
       prev.map((fila) => {
-        if (!idsVisibles.has(fila.matriculaId) || fila.estado === 'PRESENTE') {
+        if (
+          !idsVisibles.has(fila.matriculaId) ||
+          (fila.estado === 'PRESENTE' && !estaSinRegistrar(fila))
+        ) {
           return fila;
         }
         return {
@@ -550,6 +679,7 @@ export function PantallaAsistencia({
     setGuardando(true);
     try {
       const actualizadas = new Map<string, FilaAsistencia>();
+      let fallo: string | null = null;
 
       for (const fila of filasModificadas) {
         const motivoLimpio = fila.justificacion.trim();
@@ -569,10 +699,15 @@ export function PantallaAsistencia({
             modificada: false,
           };
         } else {
+          const asignacionId = fila.asignacionId || asignacionActivaId;
+          if (!asignacionId) {
+            fallo = 'No tienes asignada esa materia en ese curso.';
+            break;
+          }
           try {
             const respuesta = await servicioAsistenciaApi.guardarAsistencia({
               id: fila.id,
-              asignacionId: fila.asignacionId || asignacionActivaId,
+              asignacionId,
               matriculaId: fila.matriculaId,
               fecha,
               estado: fila.estado,
@@ -581,28 +716,18 @@ export function PantallaAsistencia({
               confirmar: fila.confirmarCambio ? true : undefined,
               version: fila.version,
             });
-            persistida = mapearRegistroAFila(respuesta);
-          } catch (error) {
-            if (
-              error instanceof ErrorHttpApi &&
-              error.estado >= 400 &&
-              error.estado < 500
-            ) {
-              setMensajeError(error.message);
-              return;
-            }
+            // La respuesta no trae el nombre: se conserva el de la lista
             persistida = {
-              ...fila,
-              justificacion: fila.estado === 'JUSTIFICADA' ? motivoLimpio : '',
-              estadoPersistido: fila.estado,
-              estadoJustificacion:
-                fila.estado === 'JUSTIFICADA'
-                  ? 'APROBADA'
-                  : fila.estadoJustificacion,
-              confirmarCambio: false,
-              version: fila.version + 1,
-              modificada: false,
+              ...mapearRegistroAFila(respuesta),
+              estudianteId: fila.estudianteId,
+              nombreEstudiante: fila.nombreEstudiante,
             };
+          } catch (error) {
+            fallo = explicarFallo(
+              error,
+              `No se guardó la asistencia de ${fila.nombreEstudiante}.`,
+            );
+            break;
           }
         }
 
@@ -612,6 +737,15 @@ export function PantallaAsistencia({
       setFilas((prev) =>
         prev.map((fila) => actualizadas.get(fila.matriculaId) ?? fila),
       );
+      if (fallo) {
+        // Lo que falta sigue marcado como pendiente para volver a intentarlo
+        setMensajeError(
+          actualizadas.size > 0
+            ? `Se guardaron ${actualizadas.size} de ${filasModificadas.length} registros. ${fallo}`
+            : fallo,
+        );
+        return;
+      }
       setMensajeExito(
         `Asistencia guardada correctamente (${actualizadas.size} ${actualizadas.size === 1 ? 'registro actualizado' : 'registros actualizados'}).`,
       );
@@ -643,9 +777,11 @@ export function PantallaAsistencia({
         <button
           type="button"
           onClick={() => {
-            cargarCatalogosYAsistencia().catch(() => undefined);
+            (asignaciones === null ? cargarCatalogos() : cargarLista()).catch(
+              () => undefined,
+            );
           }}
-          disabled={cargando}
+          disabled={cargando || guardando}
           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
         >
           <RefreshCw
@@ -669,7 +805,12 @@ export function PantallaAsistencia({
             id="select-curso-asistencia"
             data-testid="select-curso-asistencia"
             value={cursoId}
-            onChange={(e) => setCursoId(e.target.value)}
+            disabled={guardando}
+            onChange={(e) => {
+              setCursoId(e.target.value);
+              setMensajeError(null);
+              setMensajeExito(null);
+            }}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 min-h-[44px] text-xs font-semibold text-slate-800"
           >
             {cursos.map((curso) => (
@@ -691,7 +832,12 @@ export function PantallaAsistencia({
             id="select-materia-asistencia"
             data-testid="select-materia-asistencia"
             value={materiaId}
-            onChange={(e) => setMateriaId(e.target.value)}
+            disabled={guardando}
+            onChange={(e) => {
+              setMateriaId(e.target.value);
+              setMensajeError(null);
+              setMensajeExito(null);
+            }}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 min-h-[44px] text-xs font-semibold text-slate-800"
           >
             {materias.map((mat) => (
@@ -719,8 +865,9 @@ export function PantallaAsistencia({
               data-testid="input-fecha-asistencia"
               type="date"
               value={fecha}
+              disabled={guardando}
               onChange={(e) => {
-                setFecha(e.target.value);
+                setFechaElegida(e.target.value);
                 setMensajeError(null);
                 setMensajeExito(null);
               }}
@@ -756,6 +903,17 @@ export function PantallaAsistencia({
         >
           <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
           {mensajeError}
+        </div>
+      )}
+
+      {errorCarga && (
+        <div
+          data-testid="aviso-error-carga-asistencia"
+          role="alert"
+          className="rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900 flex items-center gap-2 font-semibold"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          {errorCarga}
         </div>
       )}
 
@@ -864,7 +1022,11 @@ export function PantallaAsistencia({
       {/* Tarjetas táctiles de estudiantes (mobile-first) */}
       {filasFiltradas.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">
-          No existen estudiantes que coincidan con el filtro aplicado.
+          {cargando
+            ? 'Cargando la lista del curso…'
+            : filas.length === 0
+              ? 'No hay estudiantes para mostrar en esta clase.'
+              : 'No existen estudiantes que coincidan con el filtro aplicado.'}
         </div>
       ) : (
         <div className="space-y-3">
@@ -891,9 +1053,15 @@ export function PantallaAsistencia({
 
                 <span
                   data-testid={`estado-actual-${fila.matriculaId}`}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${claseBadgeEstado(fila.estado)}`}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                    estaSinRegistrar(fila)
+                      ? 'bg-slate-100 text-slate-600 border-slate-200'
+                      : claseBadgeEstado(fila.estado)
+                  }`}
                 >
-                  {etiquetaEstado(fila.estado)}
+                  {estaSinRegistrar(fila)
+                    ? 'Sin registrar'
+                    : etiquetaEstado(fila.estado)}
                 </span>
               </div>
 
@@ -904,7 +1072,8 @@ export function PantallaAsistencia({
                 className="grid grid-cols-4 gap-2"
               >
                 {BOTONES_ESTADO.map((btn) => {
-                  const activo = fila.estado === btn.estado;
+                  const activo =
+                    fila.estado === btn.estado && !estaSinRegistrar(fila);
                   return (
                     <button
                       key={btn.estado}
@@ -993,7 +1162,11 @@ export function PantallaAsistencia({
       <div className="sticky bottom-3 z-10 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur p-3 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <p className="text-xs font-semibold text-slate-600">
           {contadores.modificadas === 0
-            ? 'Todos los registros están al día.'
+            ? contadores.sinRegistrar > 0
+              ? `${contadores.sinRegistrar} ${contadores.sinRegistrar === 1 ? 'estudiante' : 'estudiantes'} sin registrar en esta fecha.`
+              : filas.length === 0
+                ? 'Sin registros en pantalla.'
+                : 'Todos los registros están al día.'
             : `${contadores.modificadas} ${contadores.modificadas === 1 ? 'cambio pendiente' : 'cambios pendientes'} por guardar`}
         </p>
 

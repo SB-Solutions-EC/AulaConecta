@@ -207,6 +207,14 @@ export class ServicioPlanificaciones {
       if (semanas.some((s) => s.fin < s.inicio)) {
         throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'Una semana termina antes de empezar.');
       }
+      const asignacion = await this.prisma.asignacion.findUnique({
+        where: { id: fila.asignacionId },
+        select: { curso: { select: { anioLectivo: { select: { fechaInicio: true, fechaFin: true } } } } },
+      });
+      const anio = asignacion!.curso.anioLectivo;
+      if (semanas.some((s) => aFecha(s.inicio) < anio.fechaInicio || aFecha(s.fin) > anio.fechaFin)) {
+        throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'Una semana está fuera del año lectivo.');
+      }
     }
     const anterior = aRespuesta(fila);
     return this.prisma.$transaction(async (tx) => {

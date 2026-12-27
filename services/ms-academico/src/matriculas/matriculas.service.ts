@@ -64,13 +64,18 @@ export class ServicioMatriculas {
     if (estudiante?.tipo !== 'ESTUDIANTE') {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El estudiante no existe.');
     }
-    const curso = await this.prisma.curso.findUnique({ where: { id: cursoId }, select: { anioLectivo: { select: { nombre: true } } } });
+    const curso = await this.prisma.curso.findUnique({ where: { id: cursoId }, select: { anioLectivoId: true, anioLectivo: { select: { nombre: true } } } });
     if (!curso) {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El curso no existe.');
     }
     const repetida = await this.prisma.matricula.findUnique({ where: { estudianteId_cursoId: { estudianteId, cursoId } }, select: { id: true } });
     if (repetida) {
       throw conflicto('El estudiante ya está matriculado en ese curso.');
+    }
+    // Un estudiante solo puede estar en un curso por año lectivo (ni dos paralelos a la vez)
+    const otroCurso = await this.prisma.matricula.findFirst({ where: { estudianteId, curso: { anioLectivoId: curso.anioLectivoId } }, select: { id: true } });
+    if (otroCurso) {
+      throw conflicto('El estudiante ya está matriculado en otro curso de este año lectivo.');
     }
     // Código visible AC-2026-0001: consecutivo dentro del año lectivo. Si dos altas calculan el mismo número a la
     // vez, la restricción única de codigo_matricula la rechaza y la respuesta es 409 (el cliente reintenta).

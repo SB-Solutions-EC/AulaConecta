@@ -10,10 +10,11 @@ import { MatriculasModule } from './matriculas/matriculas.module';
 import { MetricasModule } from './metricas/metricas.module';
 import { NucleoModule } from './nucleo.module';
 import { PersonasModule } from './personas/personas.module';
+import { ParametrosModule } from './parametros/parametros.module';
 import { PlanificacionesModule } from './planificaciones/planificaciones.module';
 import { TareasModule } from './tareas/tareas.module';
 
 @Module({
-  imports: [NucleoModule, MetricasModule, CacheModule, ConfiguracionAcademicaModule, PersonasModule, AsignacionesModule, CalificacionesModule, MatriculasModule, TareasModule, AlertasModule, PlanificacionesModule, AsistenciasModule, ComportamientoModule],
+  imports: [NucleoModule, MetricasModule, CacheModule, ConfiguracionAcademicaModule, PersonasModule, AsignacionesModule, CalificacionesModule, MatriculasModule, TareasModule, AlertasModule, PlanificacionesModule, AsistenciasModule, ComportamientoModule, ParametrosModule],
 })
 export class AppModule {}

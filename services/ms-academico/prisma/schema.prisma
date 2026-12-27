@@ -412,11 +412,11 @@ enum EstadoJustificacion {
 
 /// Eventos pendientes de publicar en RabbitMQ (RF-30, RF-31, RF-35). Se escriben en la misma transacción que el cambio.
 model Outbox {
-  id           String    @id @default(uuid()) @db.Uuid
-  tipo         String    @db.VarChar(60)
-  payload      Json
-  creadoEn     DateTime  @default(now()) @map("creado_en")
-  publicadoEn  DateTime? @map("publicado_en")
+  id          String    @id @default(uuid()) @db.Uuid
+  tipo        String    @db.VarChar(60)
+  payload     Json
+  creadoEn    DateTime  @default(now()) @map("creado_en")
+  publicadoEn DateTime? @map("publicado_en")
 
   @@index([publicadoEn])
   @@map("outbox")
@@ -443,4 +443,18 @@ model Comportamiento {
 
   @@unique([matriculaId, periodoId])
   @@map("comportamiento")
+}
+
+/// Parámetros configurables del colegio (RNF-10): ponderaciones de la nota final, nota mínima y textos.
+/// Solo el administrador los cambia; al cambiar las ponderaciones se recalculan las notas de los trimestres abiertos.
+model Parametro {
+  id             String    @id @db.Uuid
+  clave          String    @unique @db.VarChar(100)
+  valor          Json
+  version        Int       @default(1)
+  actualizadoPor String?   @map("actualizado_por") @db.Uuid
+  creadoEn       DateTime  @default(now()) @map("creado_en")
+  actualizadoEn  DateTime? @updatedAt @map("actualizado_en")
+
+  @@map("parametro")
 }

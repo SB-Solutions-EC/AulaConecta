@@ -120,7 +120,7 @@ export class ServicioComportamiento {
     const indicadores = solicitud.indicadores;
     const claves = Object.keys(indicadores);
     const correctos = claves.length === CLAVES_INDICADORES_COMPORTAMIENTO.length
-      && CLAVES_INDICADORES_COMPORTAMIENTO.every((clave) => ESCALAS_VALIDAS.includes(String(indicadores[clave])));
+      && CLAVES_INDICADORES_COMPORTAMIENTO.every((clave) => typeof indicadores[clave] === 'string' && ESCALAS_VALIDAS.includes(indicadores[clave] as string));
     if (!correctos) {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'Evalúa los nueve indicadores con SIEMPRE, FRECUENTEMENTE, OCASIONALMENTE o NUNCA.');
     }

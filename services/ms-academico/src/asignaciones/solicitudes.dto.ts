@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsInt, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsObject, Max, Min, ValidateNested } from 'class-validator';
 import { Identificador, Opcional } from '../comun/validadores';
 
 // Cuerpos y filtros de /asignaciones (RF-05) según openapi/ms-academico.yaml (SolicitudAsignacion, BloqueHorario).
@@ -27,6 +27,7 @@ export class SolicitudAsignacion {
   @Opcional()
   @IsArray({ message: 'horarios debe ser una lista de bloques' })
   @ArrayMaxSize(MAXIMO_BLOQUES, { message: `horarios admite hasta ${MAXIMO_BLOQUES} bloques` })
+  @IsObject({ each: true, message: 'cada horario debe ser un bloque con dia y hora' })
   @ValidateNested({ each: true })
   @Type(() => BloqueHorario)
   horarios?: BloqueHorario[];

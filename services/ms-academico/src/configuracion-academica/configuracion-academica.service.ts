@@ -92,8 +92,9 @@ export class ServicioConfiguracionAcademica {
     if (fin <= inicio) {
       throw finAntesDelInicio();
     }
+    // Si no se indica, el año nace inactivo (igual que el valor por defecto del esquema)
     const fila = await this.prisma.anioLectivo.create({
-      data: { id: id ?? randomUUID(), nombre, fechaInicio: aFecha(inicio), fechaFin: aFecha(fin), activo: activo ?? true },
+      data: { id: id ?? randomUUID(), nombre, fechaInicio: aFecha(inicio), fechaFin: aFecha(fin), activo: activo ?? false },
     });
     return anioLectivo(fila);
   }

@@ -62,6 +62,11 @@ export class ServicioCalificaciones {
 
   /** Registra o actualiza la calificación trimestral y la recalcula en el servidor. */
   async guardar(solicitud: SolicitudCalificacion, usuario: UsuarioToken): Promise<Calificacion> {
+    // Sin aportes la nota no se puede calcular, salvo que haya refuerzo (caso válido del libro oficial, L10)
+    const sinRefuerzo = solicitud.refuerzo === null || solicitud.refuerzo === undefined;
+    if (solicitud.aportesBloque1.length === 0 && solicitud.aportesBloque2.length === 0 && sinRefuerzo) {
+      throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'Registra al menos un aporte o un refuerzo.');
+    }
     const asignacion = await this.prisma.asignacion.findUnique({
       where: { id: solicitud.asignacionId },
       include: { docente: { select: { usuarioId: true } }, curso: { select: { anioLectivoId: true } } },

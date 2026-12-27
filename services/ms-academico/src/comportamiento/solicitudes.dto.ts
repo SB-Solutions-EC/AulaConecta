@@ -8,14 +8,13 @@ import { Identificador, Opcional } from '../comun/validadores';
 export class SolicitudComportamiento {
   @Opcional() @Identificador() id?: string;
   @Identificador() matriculaId!: string;
-  @Type(() => Number)
+  // Sin @Type: en el cuerpo JSON cada campo debe llegar con su tipo (true o "1" no son un trimestre)
   @IsInt({ message: 'trimestre debe ser un entero' })
   @Min(1, { message: 'trimestre debe ser 1, 2 o 3' })
   @Max(3, { message: 'trimestre debe ser 1, 2 o 3' })
   trimestre!: number;
   @IsObject({ message: 'indicadores debe ser un objeto' })
   indicadores!: Record<string, unknown>;
-  @Type(() => Number)
   @IsInt({ message: 'version debe ser un entero' })
   @Min(0, { message: 'version no puede ser negativa' })
   version!: number;

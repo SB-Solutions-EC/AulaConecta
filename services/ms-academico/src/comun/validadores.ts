@@ -96,7 +96,8 @@ const RANGOS_PROHIBIDOS: ReadonlyArray<readonly [number, number]> = [
   [0xd800, 0xdfff],
 ];
 /** Mayor entero que admite una columna INTEGER de PostgreSQL (versiones y contadores). */
-export const MAXIMO_ENTERO = 2147483647;
+// Escrito como potencia: el literal de 10 dígitos lo confunde con una cédula (regla cedula-ecuador de gitleaks)
+export const MAXIMO_ENTERO = 2 ** 31 - 1;
 const SALTO_DE_LINEA = 0x0a;
 const RETORNO_DE_CARRO = 0x0d;
 

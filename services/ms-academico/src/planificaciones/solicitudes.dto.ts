@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, Matches, Max, Min, ValidateNested, registerDecorator, type ValidationArguments } from 'class-validator';
-import { esTextoLibreValido, FechaCalendario, Identificador, Opcional, TextoLibre } from '../comun/validadores';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsObject, IsOptional, Matches, Max, Min, ValidateNested, registerDecorator, type ValidationArguments } from 'class-validator';
+import { esTextoLibreValido, FechaCalendario, Identificador, MAXIMO_ENTERO, Opcional, TextoLibre } from '../comun/validadores';
 
 // Cuerpos de /planificaciones (RF-09 a RF-14) según openapi/ms-academico.yaml. Los datos informativos y el
 // contenido de cada semana son objetos de texto libre: se guardan LITERALES (la PWA los muestra como texto).
@@ -69,15 +69,16 @@ export class SolicitudActualizarPlanificacion {
   @IsOptional()
   @IsArray({ message: 'semanas debe ser una lista' })
   @ArrayMaxSize(20, { message: 'una unidad tiene como máximo 20 semanas' })
+  @IsObject({ each: true, message: 'cada semana debe ser un objeto' })
   @ValidateNested({ each: true })
   @Type(() => SemanaSolicitud)
   semanas?: SemanaSolicitud[];
-  @IsInt({ message: 'version debe ser un entero' }) @Min(0) version!: number;
+  @IsInt({ message: 'version debe ser un entero' }) @Min(0) @Max(MAXIMO_ENTERO, { message: 'version es demasiado grande' }) version!: number;
 }
 
 export class SolicitudEstadoPlanificacion {
   @IsIn(ESTADOS_PLANIFICACION, { message: 'estado no válido' }) estado!: EstadoPlanificacion;
-  @IsInt({ message: 'version debe ser un entero' }) @Min(0) version!: number;
+  @IsInt({ message: 'version debe ser un entero' }) @Min(0) @Max(MAXIMO_ENTERO, { message: 'version es demasiado grande' }) version!: number;
 }
 
 export class SolicitudObservacion {

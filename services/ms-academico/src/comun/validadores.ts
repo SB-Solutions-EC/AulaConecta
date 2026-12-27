@@ -92,7 +92,11 @@ const RANGOS_PROHIBIDOS: ReadonlyArray<readonly [number, number]> = [
   [0x202a, 0x202e],
   [0x2060, 0x2069],
   [0xfeff, 0xfeff],
+  // Sustitutos UTF-16 sueltos: PostgreSQL no admite ese escape en jsonb ni en texto
+  [0xd800, 0xdfff],
 ];
+/** Mayor entero que admite una columna INTEGER de PostgreSQL (versiones y contadores). */
+export const MAXIMO_ENTERO = 2147483647;
 const SALTO_DE_LINEA = 0x0a;
 const RETORNO_DE_CARRO = 0x0d;
 

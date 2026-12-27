@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, Max, Min } from 'class-validator';
-import { Cedula, Identificador, Opcional, TextoSeguro } from '../comun/validadores';
+import { Cedula, Identificador, MAXIMO_ENTERO, Opcional, TextoSeguro } from '../comun/validadores';
 
 // Cuerpos y filtros de /personas (RF-02, RF-04, RF-05) según openapi/ms-academico.yaml y la
 // implementación de referencia de la suite de privacidad (T1111-A).
@@ -31,6 +31,7 @@ export class SolicitudActualizarPersona {
   @Opcional() @TextoSeguro(80, 2) area?: string;
   @IsInt({ message: 'version debe ser un entero' })
   @Min(0, { message: 'version no puede ser negativa' })
+  @Max(MAXIMO_ENTERO, { message: 'version es demasiado grande' })
   version!: number;
 }
 
@@ -47,7 +48,7 @@ export class FiltroPersonas {
   @Opcional() @IsIn(TIPOS_PERSONA, { message: MENSAJE_TIPO }) tipo?: TipoPersona;
   @Opcional() @TextoSeguro(60) q?: string;
   /** Posición desde la que se devuelve la página (0 por defecto). */
-  @Opcional() @Type(() => Number) @IsInt({ message: 'desde debe ser un entero' }) @Min(0, { message: 'desde no puede ser negativo' }) desde?: number;
+  @Opcional() @Type(() => Number) @IsInt({ message: 'desde debe ser un entero' }) @Min(0, { message: 'desde no puede ser negativo' }) @Max(MAXIMO_ENTERO, { message: 'desde es demasiado grande' }) desde?: number;
   /** Personas por página: de 1 a 500 (500 por defecto). */
   @Opcional()
   @Type(() => Number)

@@ -6,6 +6,7 @@ import { UsuarioToken } from '../autenticacion/verificador-jwt';
 import { calcularCalificacionInmediata, truncarADosDecimales } from '../generado/calculo-notas';
 import { Prisma } from '../generado/prisma/client';
 import { circuloDe } from '../personas/circulo';
+import { instantaneaNota, registrarCambioAcademico } from '../auditoria/auditoria-academica';
 import { ServicioParametros } from '../parametros/parametros.service';
 import { FiltroCalificaciones, SolicitudCalificacion } from './solicitudes.dto';
 
@@ -104,21 +105,28 @@ export class ServicioCalificaciones {
       if (solicitud.version !== 0) {
         throw new ExcepcionApi(409, 'CONFLICTO', 'La calificación no existe: envía version 0 para crearla.');
       }
-      const creada = await this.prisma.calificacion.create({ data: { id: solicitud.id ?? randomUUID(), ...clave, ...datos }, include: conPeriodo });
-      return aRespuesta(creada);
+      return this.prisma.$transaction(async (tx) => {
+        const creada = await tx.calificacion.create({ data: { id: solicitud.id ?? randomUUID(), ...clave, ...datos }, include: conPeriodo });
+        await registrarCambioAcademico(tx, 'CALIFICACION', creada.id, 'CREATE', null, instantaneaNota(creada), usuario.id);
+        return aRespuesta(creada);
+      });
     }
     if (solicitud.id && solicitud.id !== actual.id) {
       throw new ExcepcionApi(409, 'CONFLICTO', 'Ya existe otra calificación para ese estudiante, materia y trimestre.');
     }
     // Bloqueo optimista: solo se actualiza si nadie la cambió desde la versión que el docente vio
-    const { count } = await this.prisma.calificacion.updateMany({
-      where: { id: actual.id, version: solicitud.version },
-      data: { ...datos, version: { increment: 1 } },
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.calificacion.updateMany({
+        where: { id: actual.id, version: solicitud.version },
+        data: { ...datos, version: { increment: 1 } },
+      });
+      if (count === 0) {
+        throw await this.conflicto(actual.id, solicitud);
+      }
+      const nueva = await tx.calificacion.findUniqueOrThrow({ where: { id: actual.id }, include: conPeriodo });
+      await registrarCambioAcademico(tx, 'CALIFICACION', nueva.id, 'UPDATE', instantaneaNota(actual), instantaneaNota(nueva), usuario.id);
+      return aRespuesta(nueva);
     });
-    if (count === 0) {
-      throw await this.conflicto(actual.id, solicitud);
-    }
-    return aRespuesta(await this.prisma.calificacion.findUniqueOrThrow({ where: { id: actual.id }, include: conPeriodo }));
   }
 
   private async conflicto(id: string, solicitud: SolicitudCalificacion): Promise<ExcepcionConflictoVersion> {

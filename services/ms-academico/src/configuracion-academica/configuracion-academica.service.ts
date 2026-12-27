@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../base-datos/prisma.service';
 import { ExcepcionApi } from '../comun/excepcion-api';
+import { UsuarioToken } from '../autenticacion/verificador-jwt';
+import { registrarCambioAcademico } from '../auditoria/auditoria-academica';
 import { SolicitudAnioLectivo, SolicitudCurso, SolicitudMateria, SolicitudPeriodo } from './solicitudes.dto';
 
 // RF-06 y RF-07 sobre db_academico. Los duplicados que se escapen de las comprobaciones
@@ -105,6 +107,28 @@ export class ServicioConfiguracionAcademica {
   }
 
   /** RF-07 y RN-10: trimestre 1 a 3, dentro del año lectivo y sin superponerse con los demás. */
+  /**
+   * Cierra un trimestre (RN-18): sus notas quedan bloqueadas y la recalculación de ponderaciones ya no lo toca.
+   * Cerrar uno ya cerrado no cambia nada. Queda en el historial (RNF-09).
+   */
+  async cerrarPeriodo(id: string, usuario: UsuarioToken): Promise<Periodo> {
+    const actual = await this.prisma.periodo.findUnique({ where: { id } });
+    if (!actual) {
+      throw new ExcepcionApi(404, 'NO_ENCONTRADO', 'El trimestre no existe.');
+    }
+    if (actual.cerrado) {
+      return periodo(actual);
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.periodo.updateMany({ where: { id, cerrado: false }, data: { cerrado: true, version: { increment: 1 } } });
+      const cerrada = await tx.periodo.findUniqueOrThrow({ where: { id } });
+      if (count > 0) {
+        await registrarCambioAcademico(tx, 'PERIODO', id, 'UPDATE', { cerrado: false }, { cerrado: true }, usuario.id);
+      }
+      return periodo(cerrada);
+    });
+  }
+
   async crearPeriodo({ id, anioLectivoId, numero, inicio, fin }: SolicitudPeriodo): Promise<Periodo> {
     return this.prisma.$transaction(async (tx) => {
       // Bloquea el año lectivo: dos trimestres creados a la vez no pueden superponerse

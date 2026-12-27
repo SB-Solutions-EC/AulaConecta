@@ -134,6 +134,35 @@ paths:
               schema:
                 $ref: "#/components/schemas/DiaNoDictado"
 
+  /periodos/{id}/cerrar:
+    post:
+      tags: [Parámetros y Auditoría]
+      summary: Cerrar un trimestre y bloquear sus notas (ADMIN, RN-18, RNF-09)
+      description: |
+        Deja el trimestre cerrado: sus notas ya no se pueden cambiar ni se recalculan al cambiar las ponderaciones.
+        Cerrar un trimestre ya cerrado no cambia nada. El cierre queda en el historial de cambios académicos.
+      operationId: cerrarPeriodo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Trimestre cerrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Periodo"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+        "404":
+          description: El trimestre no existe
+
   /periodos:
     get:
       tags: [Configuración Académica]

@@ -4,6 +4,7 @@ import { PrismaService } from '../base-datos/prisma.service';
 import { ExcepcionApi } from '../comun/excepcion-api';
 import { calcularCalificacionInmediata, PONDERACIONES_OFICIALES, validarPonderaciones, type PonderacionesCalificacion } from '../generado/calculo-notas';
 import { Prisma } from '../generado/prisma/client';
+import { instantaneaNota, registrarCambioAcademico } from '../auditoria/auditoria-academica';
 import { SolicitudParametro } from './solicitudes.dto';
 
 // Parámetros del colegio (RNF-10). Al cambiar las ponderaciones se recalculan las notas de los trimestres ABIERTOS
@@ -78,17 +79,17 @@ export class ServicioParametros {
         throw new ExcepcionApi(409, 'CONFLICTO_VERSION', 'El parámetro cambió mientras lo editabas.');
       }
       if (cambiaPonderaciones) {
-        await this.recalcularAbiertos(tx, { aportes: valor.aportes as number, proyecto: valor.proyecto as number, examen: valor.examen as number });
+        await this.recalcularAbiertos(tx, { aportes: valor.aportes as number, proyecto: valor.proyecto as number, examen: valor.examen as number }, usuario.id);
       }
       return aRespuesta(await tx.parametro.findUniqueOrThrow({ where: { id: actual.id } }));
     });
   }
 
   /** Vuelve a calcular la nota final y el cualitativo de las calificaciones de trimestres abiertos. */
-  private async recalcularAbiertos(tx: Prisma.TransactionClient, ponderaciones: PonderacionesCalificacion): Promise<void> {
+  private async recalcularAbiertos(tx: Prisma.TransactionClient, ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<void> {
     const filas = await tx.calificacion.findMany({
       where: { periodo: { cerrado: false } },
-      select: { id: true, aportesBloque1: true, aportesBloque2: true, refuerzo: true, notaProyecto: true, notaExamen: true },
+      select: { id: true, aportesBloque1: true, aportesBloque2: true, refuerzo: true, notaProyecto: true, notaExamen: true, notaFinal: true, cualitativo: true },
     });
     const aNumero = (valor: Prisma.Decimal | null): number | undefined => (valor === null ? undefined : valor.toNumber());
     for (const fila of filas) {
@@ -103,6 +104,7 @@ export class ServicioParametros {
         ponderaciones,
       );
       await tx.calificacion.update({ where: { id: fila.id }, data: { notaFinal: resultado.notaFinal, cualitativo: resultado.cualitativo } });
+      await registrarCambioAcademico(tx, 'CALIFICACION', fila.id, 'UPDATE', instantaneaNota(fila), { ...instantaneaNota(fila), notaFinal: resultado.notaFinal, cualitativo: resultado.cualitativo }, usuarioId);
     }
   }
 }

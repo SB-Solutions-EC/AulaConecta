@@ -1,8 +1,14 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Roles } from '../autenticacion/guardia-jwt';
+import { Roles, UsuarioActual } from '../autenticacion/guardia-jwt';
+import { UsuarioToken } from '../autenticacion/verificador-jwt';
+import { Identificador } from '../comun/validadores';
 import { AnioLectivo, Curso, Materia, Periodo, ServicioConfiguracionAcademica } from './configuracion-academica.service';
 import { FiltroPorAnio, SolicitudAnioLectivo, SolicitudCurso, SolicitudMateria, SolicitudPeriodo } from './solicitudes.dto';
+
+class ParametroPeriodo {
+  @Identificador() id!: string;
+}
 
 // Configuración académica (RF-06, RF-07). Consultar basta con haber iniciado sesión;
 // crear es solo del administrador. La guardia JWT global aplica las dos reglas.
@@ -26,6 +32,13 @@ export class ConfiguracionAcademicaController {
   @Get('periodos')
   listarPeriodos(@Query() { anioLectivoId }: FiltroPorAnio): Promise<Periodo[]> {
     return this.servicio.listarPeriodos(anioLectivoId);
+  }
+
+  @Post('periodos/:id/cerrar')
+  @HttpCode(200)
+  @Roles('ADMIN')
+  cerrarPeriodo(@Param() { id }: ParametroPeriodo, @UsuarioActual() usuario: UsuarioToken): Promise<Periodo> {
+    return this.servicio.cerrarPeriodo(id, usuario);
   }
 
   @Post('periodos')

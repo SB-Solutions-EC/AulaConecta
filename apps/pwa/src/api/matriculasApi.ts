@@ -6,7 +6,8 @@ export type EstadoMatricula = 'ACTIVA' | 'RETIRADA';
 
 export interface PersonaAcademica {
   id: string;
-  usuarioId: string;
+  /** Cuenta de ms-identidad; null si la persona no tiene una vinculada. */
+  usuarioId: string | null;
   tipo: TipoPersonaMatricula | 'DOCENTE';
   nombres: string;
   apellidos: string;
@@ -59,6 +60,8 @@ export interface SolicitudMatricula {
 export interface ContactoNotificacion {
   id: string;
   representanteId: string;
+  /** Cuenta del representante; null en contactos anteriores a este campo. */
+  representanteUsuarioId: string | null;
   estudianteId: string;
   whatsapp: string;
   autorizaAvisos: boolean;
@@ -70,6 +73,8 @@ export interface ContactoNotificacion {
 export interface SolicitudContactoNotificacion {
   id?: string;
   representanteId: string;
+  /** Cuenta del representante en ms-identidad (usuarioId de su persona). */
+  representanteUsuarioId: string;
   estudianteId: string;
   whatsapp: string;
   autorizaAvisos: boolean;

@@ -17,6 +17,8 @@ const CAL_CAMILA = {
   refuerzo: null,
   notaProyecto: 6,
   notaExamen: 5,
+  notaFinal: 5.13,
+  cualitativo: 'C-',
   version: 3,
 };
 
@@ -52,9 +54,9 @@ describe('ServicioCalificacionesApi contra el contrato real (RF-17, RF-18)', () 
 
     expect(get).toHaveBeenCalledWith('/api/academico/calificaciones?asignacionId=asig-1&trimestre=2');
     expect(registros).toHaveLength(2);
-    expect(registros[0]).toMatchObject({ id: 'cal-1', nombreEstudiante: 'Inventado Ruiz Camila', bloque1: [5, 6], proyecto: 6, examen: 5, version: 3 });
+    expect(registros[0]).toMatchObject({ id: 'cal-1', nombreEstudiante: 'Inventado Ruiz Camila', bloque1: [5, 6], proyecto: 6, examen: 5, notaFinal: 5.13, cualitativo: 'C-', version: 3 });
     // Ana aún no tiene notas: aparece vacía con versión 0
-    expect(registros[1]).toMatchObject({ id: '', nombreEstudiante: 'Simulada Torres Ana', bloque1: [], proyecto: null, examen: null, version: 0 });
+    expect(registros[1]).toMatchObject({ id: '', nombreEstudiante: 'Simulada Torres Ana', bloque1: [], proyecto: null, examen: null, notaFinal: null, version: 0 });
   });
 
   it('sin la materia asignada en ese curso avisa con un mensaje claro', async () => {

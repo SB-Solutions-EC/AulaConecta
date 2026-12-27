@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorHttpApi } from '../api/clienteHttp';
 import type { ContactoConsentimiento } from '../api/consentimientoApi';
+import type { PersonaAcademica } from '../api/matriculasApi';
 import { PantallaConsentimiento } from './PantallaConsentimiento';
 
 // Números ficticios armados por partes para cumplir las reglas de Gitleaks
@@ -13,6 +14,7 @@ const CEL_LOCAL_INVALIDO = ['09', '8123', '4567'].join('');
 const CONTACTO_ACTIVO: ContactoConsentimiento = {
   id: 'cont-1',
   representanteId: 'rep-1',
+  representanteUsuarioId: 'usr-rep-1',
   estudianteId: 'est-1',
   nombreRepresentante: 'Diego Inventado',
   nombreEstudiante: 'Camila Inventado',
@@ -26,6 +28,7 @@ const CONTACTO_ACTIVO: ContactoConsentimiento = {
 const CONTACTO_BAJA: ContactoConsentimiento = {
   id: 'cont-2',
   representanteId: 'rep-2',
+  representanteUsuarioId: 'usr-rep-2',
   estudianteId: 'est-2',
   nombreRepresentante: 'Elena Ficticia',
   nombreEstudiante: 'Daniel Inventado',
@@ -34,6 +37,14 @@ const CONTACTO_BAJA: ContactoConsentimiento = {
   fechaAutorizacion: '2026-11-20T10:15:00Z',
   fechaBaja: '2026-12-10T16:45:00Z',
   version: 2,
+};
+
+const REPRESENTANTES: PersonaAcademica[] = [
+  { id: 'rep-3', usuarioId: 'usr-rep-3', tipo: 'REPRESENTANTE', nombres: 'Rosa', apellidos: 'Ficticia', version: 1 },
+  { id: 'rep-sin-cuenta', usuarioId: null, tipo: 'REPRESENTANTE', nombres: 'Raúl', apellidos: 'Inventado', version: 1 },
+];
+const servicioRepresentantes = {
+  listarRepresentantes: vi.fn().mockResolvedValue(REPRESENTANTES),
 };
 
 describe('PantallaConsentimiento', () => {
@@ -80,7 +91,7 @@ describe('PantallaConsentimiento', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('valida formato E.164 y registra un nuevo contacto autorizado', async () => {
+  it('valida formato E.164 y registra un nuevo contacto autorizado con la cuenta del representante', async () => {
     const crearMock = vi.fn().mockResolvedValue({
       ...CONTACTO_ACTIVO,
       id: 'cont-3',
@@ -90,6 +101,8 @@ describe('PantallaConsentimiento', () => {
 
     render(
       <PantallaConsentimiento
+        rolActivo="SECRETARIA"
+        servicioRepresentantes={servicioRepresentantes}
         servicioConsentimiento={{
           listarContactos: vi.fn().mockResolvedValue([]),
           crearContacto: crearMock,
@@ -98,6 +111,10 @@ describe('PantallaConsentimiento', () => {
       />,
     );
 
+    await screen.findByRole('option', { name: 'Ficticia Rosa' });
+    fireEvent.change(screen.getByTestId('input-representante-consentimiento'), {
+      target: { value: 'rep-3' },
+    });
     fireEvent.change(screen.getByTestId('input-estudiante-consentimiento'), {
       target: { value: 'est-3' },
     });
@@ -118,7 +135,8 @@ describe('PantallaConsentimiento', () => {
 
     await waitFor(() => {
       expect(crearMock).toHaveBeenCalledWith({
-        representanteId: 'rep-autenticado',
+        representanteId: 'rep-3',
+        representanteUsuarioId: 'usr-rep-3',
         estudianteId: 'est-3',
         whatsapp: CEL_NUEVO,
         autorizaAvisos: true,
@@ -198,5 +216,72 @@ describe('PantallaConsentimiento', () => {
         screen.getByTestId('aviso-modo-demo-consentimiento'),
       ).toBeInTheDocument();
     });
+  });
+
+  it('no permite el alta si el representante no tiene cuenta vinculada', async () => {
+    const crearContacto = vi.fn();
+    render(
+      <PantallaConsentimiento
+        rolActivo="SECRETARIA"
+        servicioRepresentantes={servicioRepresentantes}
+        servicioConsentimiento={{
+          listarContactos: vi.fn().mockResolvedValue([]),
+          crearContacto,
+          actualizarConsentimiento: vi.fn(),
+        }}
+      />,
+    );
+
+    await screen.findByRole('option', { name: 'Inventado Raúl' });
+    fireEvent.change(screen.getByTestId('input-representante-consentimiento'), {
+      target: { value: 'rep-sin-cuenta' },
+    });
+    expect(screen.getByTestId('input-representante-consentimiento-impedimento')).toHaveTextContent(
+      /no tiene una cuenta vinculada/i,
+    );
+    expect(screen.getByTestId('btn-registrar-consentimiento')).toBeDisabled();
+    fireEvent.submit(screen.getByTestId('form-nuevo-consentimiento'));
+    expect(crearContacto).not.toHaveBeenCalled();
+  });
+
+  it('deshabilita el alta y lo explica si no se pueden cargar los representantes', async () => {
+    render(
+      <PantallaConsentimiento
+        rolActivo="SECRETARIA"
+        servicioRepresentantes={{
+          listarRepresentantes: vi.fn().mockRejectedValue(new Error('Offline')),
+        }}
+        servicioConsentimiento={{
+          listarContactos: vi.fn().mockResolvedValue([]),
+          crearContacto: vi.fn(),
+          actualizarConsentimiento: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(
+      await screen.findByTestId('input-representante-consentimiento-impedimento'),
+    ).toHaveTextContent(/No se pudo cargar la lista de representantes/i);
+    expect(screen.getByTestId('btn-registrar-consentimiento')).toBeDisabled();
+  });
+
+  it('al representante no le muestra el alta ni consulta personas', async () => {
+    const listarRepresentantes = vi.fn();
+    render(
+      <PantallaConsentimiento
+        rolActivo="REPRESENTANTE"
+        servicioRepresentantes={{ listarRepresentantes }}
+        servicioConsentimiento={{
+          listarContactos: vi.fn().mockResolvedValue([]),
+          crearContacto: vi.fn(),
+          actualizarConsentimiento: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('aviso-alta-solo-personal')).toBeInTheDocument();
+    expect(screen.queryByTestId('form-nuevo-consentimiento')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actualizar' })).toBeEnabled());
+    expect(listarRepresentantes).not.toHaveBeenCalled();
   });
 });

@@ -17,6 +17,9 @@ export interface RegistroCalificacion {
   refuerzo: number | null;
   proyecto: number | null;
   examen: number | null;
+  /** Nota final y cualitativo que calculó el servidor; null si el estudiante aún no tiene calificación. */
+  notaFinal?: number | null;
+  cualitativo?: string | null;
   version: number;
   actualizadoEn?: string;
 }
@@ -51,6 +54,8 @@ interface CalificacionServidor {
   refuerzo: number | null;
   notaProyecto: number;
   notaExamen: number;
+  notaFinal: number | null;
+  cualitativo: string | null;
   version: number;
 }
 
@@ -100,6 +105,8 @@ export class ServicioCalificacionesApi {
       refuerzo: cal?.refuerzo ?? null,
       proyecto: cal ? cal.notaProyecto : null,
       examen: cal ? cal.notaExamen : null,
+      notaFinal: cal?.notaFinal ?? null,
+      cualitativo: cal?.cualitativo ?? null,
       version: cal?.version ?? 0,
     };
   }

@@ -30,6 +30,7 @@ import {
   VistaTareasEstudiante,
   normalizarNotaSobreDiez,
 } from './VistaTareasEstudiante';
+import { explicarFallo } from '../utilidades/erroresApi';
 
 export interface PropiedadesPantallaTareas {
   rolActivo: CodigoRol;
@@ -428,16 +429,7 @@ export function PantallaTareas({
           version: 1,
         };
       } else {
-        try {
-          creada = await servicioTareasApi.crearTarea(solicitud);
-        } catch {
-          creada = {
-            id: `tar-local-${Date.now()}`,
-            ...solicitud,
-            creadoPor: nombreUsuario,
-            version: 1,
-          };
-        }
+        creada = await servicioTareasApi.crearTarea(solicitud);
       }
       setTareas((prev) => [creada, ...prev]);
       setTituloNuevo('');
@@ -445,6 +437,9 @@ export function PantallaTareas({
       setMensajeExito(
         `${ETIQUETAS_TIPO[creada.tipo]} "${creada.titulo}" publicada correctamente.`,
       );
+    } catch (error) {
+      // El formulario conserva lo escrito para volver a intentarlo
+      setMensajeError(explicarFallo(error, 'La actividad no se publicó.'));
     } finally {
       setGuardando(false);
     }
@@ -510,20 +505,10 @@ export function PantallaTareas({
           version: entrega.version + 1,
         };
       } else {
-        try {
-          actualizada = await servicioTareasApi.calificarEntrega(entrega.id, {
-            calificacion: nota,
-            observacionDocente: observacion,
-          });
-        } catch {
-          actualizada = {
-            ...entrega,
-            estado: 'CALIFICADA',
-            calificacion: nota,
-            observacionDocente: observacion || undefined,
-            version: entrega.version + 1,
-          };
-        }
+        actualizada = await servicioTareasApi.calificarEntrega(entrega.id, {
+          calificacion: nota,
+          observacionDocente: observacion,
+        });
       }
 
       setEntregas((prev) =>
@@ -531,6 +516,13 @@ export function PantallaTareas({
       );
       setMensajeExito(
         `Entrega de ${entrega.nombreEstudiante} calificada con ${nota.toFixed(2)}.`,
+      );
+    } catch (error) {
+      setMensajeError(
+        explicarFallo(
+          error,
+          `La nota de ${entrega.nombreEstudiante} no se guardó.`,
+        ),
       );
     } finally {
       setGuardando(false);
@@ -576,22 +568,7 @@ export function PantallaTareas({
           version: 1,
         };
       } else {
-        try {
-          registrada = await servicioTareasApi.enviarEntrega(solicitud);
-        } catch {
-          registrada = {
-            id: `ent-local-${Date.now()}`,
-            tareaId: tareaEntregaId,
-            estudianteId: nombreUsuario,
-            nombreEstudiante: nombreUsuario,
-            comentario,
-            enlaceAdjunto: solicitud.enlaceAdjunto,
-            estado: 'ENTREGADA',
-            calificacion: null,
-            fechaEntregaReal: new Date().toISOString().slice(0, 10),
-            version: 1,
-          };
-        }
+        registrada = await servicioTareasApi.enviarEntrega(solicitud);
       }
 
       setEntregas((prev) => [
@@ -609,6 +586,8 @@ export function PantallaTareas({
       setComentarioEntrega('');
       setEnlaceEntrega('');
       setMensajeExito('Entrega enviada correctamente al docente.');
+    } catch (error) {
+      setMensajeError(explicarFallo(error, 'La entrega no se envió.'));
     } finally {
       setGuardando(false);
     }
@@ -1038,6 +1017,17 @@ export function PantallaTareas({
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
+
+            {/* El aviso general queda detrás de esta ventana: aquí también se ve si la nota no se guardó */}
+            {mensajeError && (
+              <p
+                role="alert"
+                data-testid="aviso-error-modal-entregas"
+                className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-900"
+              >
+                {mensajeError}
+              </p>
+            )}
 
             {entregasDeTareaEnRevision.length === 0 ? (
               <p className="text-xs text-slate-500 py-6 text-center">

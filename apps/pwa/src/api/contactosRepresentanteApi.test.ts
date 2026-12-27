@@ -75,6 +75,7 @@ describe('contactosRepresentanteApi', () => {
 
     const solicitud = {
       representanteId: 'rep-1',
+      representanteUsuarioId: 'usr-rep-1',
       estudianteId: 'est-1',
       whatsapp: CEL_ECUADOR,
       autorizaAvisos: true,

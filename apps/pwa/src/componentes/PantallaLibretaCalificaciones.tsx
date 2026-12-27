@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -27,17 +27,25 @@ import {
   type RegistroCalificacion,
   type SolicitudGuardarCalificacion,
 } from '../api/calificacionesApi';
+import { calificarTareasApi } from '../api/calificarTareasApi';
 import { ErrorHttpApi } from '../api/clienteHttp';
+import { servicioParametrosApi } from '../api/parametrosApi';
 import {
   CAMPOS_BLOQUE_1,
   CAMPOS_BLOQUE_2,
   calcularCalificacionInmediata,
   calcularResumenEstandares,
+  obtenerEstandarDesdeCualitativo,
+  PONDERACIONES_OFICIALES,
+  validarPonderaciones,
   type EstandarLogro,
+  type PonderacionesCalificacion,
 } from '@aulaconecta/calculo-notas';
 // Lectura estricta: rechaza 1e1, 0x8 o 7.555, que Number() aceptaba
 import { leerNota as normalizarNotaEntrada } from '../utilidades/notas';
+import { explicarFallo } from '../utilidades/erroresApi';
 import { ModalHistorialNota } from './ModalHistorialNota';
+import { CLAVE_PONDERACIONES } from './PantallaParametros';
 
 export interface FilaLibreta {
   id: string;
@@ -50,6 +58,8 @@ export interface FilaLibreta {
   refuerzo: string;
   proyecto: string;
   examen: string;
+  /** Lo que calculó el servidor con las notas guardadas; deja de valer en cuanto se edita la fila. */
+  notaServidor?: { notaFinal: number | null; cualitativo: string | null };
   version: number;
   modificada: boolean;
 }
@@ -216,6 +226,10 @@ function mapearRegistroAFila(reg: RegistroCalificacion): FilaLibreta {
     refuerzo: reg.refuerzo === null ? '' : String(reg.refuerzo),
     proyecto: reg.proyecto === null ? '' : String(reg.proyecto),
     examen: reg.examen === null ? '' : String(reg.examen),
+    notaServidor:
+      reg.notaFinal === undefined
+        ? undefined
+        : { notaFinal: reg.notaFinal, cualitativo: reg.cualitativo ?? null },
     version: reg.version,
     modificada: false,
   };
@@ -276,12 +290,13 @@ function claseBadgeCualitativo(cualitativo: string | null): string {
 }
 
 export function PantallaLibretaCalificaciones({
-  filasIniciales = FILAS_DEMO_LIBRETA,
-  aniosIniciales = CATALOGO_DEMO_ANIOS,
-  periodosIniciales = CATALOGO_DEMO_PERIODOS,
-  cursosIniciales = CATALOGO_DEMO_CURSOS,
-  materiasIniciales = CATALOGO_DEMO_MATERIAS,
   omitirCargaRemota = false,
+  // Los datos de ejemplo solo se usan sin servidor: con él, nunca se muestran como si fueran reales
+  filasIniciales = omitirCargaRemota ? FILAS_DEMO_LIBRETA : [],
+  aniosIniciales = omitirCargaRemota ? CATALOGO_DEMO_ANIOS : [],
+  periodosIniciales = omitirCargaRemota ? CATALOGO_DEMO_PERIODOS : [],
+  cursosIniciales = omitirCargaRemota ? CATALOGO_DEMO_CURSOS : [],
+  materiasIniciales = omitirCargaRemota ? CATALOGO_DEMO_MATERIAS : [],
 }: Readonly<PropiedadesPantallaLibretaCalificaciones>) {
   const [anios, setAnios] = useState<AnioLectivo[]>(() => [...aniosIniciales]);
   const [anioId, setAnioId] = useState<string>(
@@ -313,7 +328,15 @@ export function PantallaLibretaCalificaciones({
   const [guardando, setGuardando] = useState<boolean>(false);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
-  const [modoDemo, setModoDemo] = useState<boolean>(false);
+  const [sinRegistros, setSinRegistros] = useState<boolean>(false);
+  // Ponderaciones vigentes del colegio (RNF-10), para la vista previa de las filas editadas
+  const [ponderaciones, setPonderaciones] = useState<PonderacionesCalificacion>(
+    PONDERACIONES_OFICIALES,
+  );
+  const [ponderacionesSinConfirmar, setPonderacionesSinConfirmar] =
+    useState<boolean>(false);
+  // Solo se aplica la respuesta de la última libreta pedida (al cambiar rápido de materia)
+  const consultaVigente = useRef(0);
 
   const periodoActual = useMemo(
     () => periodos.find((p) => p.id === periodoId) ?? null,
@@ -334,10 +357,12 @@ export function PantallaLibretaCalificaciones({
       return;
     }
     try {
-      const [aniosApi, cursosApi, materiasApi] = await Promise.all([
+      const [aniosApi, cursosApi, materiasApi, asignaciones] = await Promise.all([
         servicioAcademicoConfigApi.listarAniosLectivos(),
         servicioAcademicoConfigApi.listarCursos(),
         servicioAcademicoConfigApi.listarMaterias(),
+        // Solo sirve para abrir en una clase del docente: si falla, se abre en el primer curso
+        calificarTareasApi.asignaciones().catch(() => []),
       ]);
 
       if (aniosApi.length > 0) {
@@ -353,15 +378,45 @@ export function PantallaLibretaCalificaciones({
 
       if (cursosApi.length > 0) {
         setCursos(cursosApi);
-        setCursoId(cursosApi[0].id);
+        setCursoId(asignaciones[0]?.cursoId ?? cursosApi[0].id);
       }
 
       if (materiasApi.length > 0) {
         setMaterias(materiasApi);
-        setMateriaId(materiasApi[0].id);
+        setMateriaId(asignaciones[0]?.materiaId ?? materiasApi[0].id);
       }
+    } catch (error) {
+      setMensajeError(
+        explicarFallo(error, 'No se pudieron cargar los cursos y materias.'),
+      );
+    }
+  }, [omitirCargaRemota]);
+
+  const cargarPonderaciones = useCallback(async () => {
+    if (omitirCargaRemota) {
+      return;
+    }
+    try {
+      const parametros = await servicioParametrosApi.listarParametros();
+      const valor = parametros.find((p) => p.clave === CLAVE_PONDERACIONES)?.valor;
+      if (!valor) {
+        // Sin fila, el servidor también usa las oficiales
+        setPonderaciones(PONDERACIONES_OFICIALES);
+        setPonderacionesSinConfirmar(false);
+        return;
+      }
+      if (validarPonderaciones(valor).length > 0) {
+        setPonderacionesSinConfirmar(true);
+        return;
+      }
+      setPonderaciones({
+        aportes: valor.aportes as number,
+        proyecto: valor.proyecto as number,
+        examen: valor.examen as number,
+      });
+      setPonderacionesSinConfirmar(false);
     } catch {
-      setModoDemo(true);
+      setPonderacionesSinConfirmar(true);
     }
   }, [omitirCargaRemota]);
 
@@ -369,38 +424,49 @@ export function PantallaLibretaCalificaciones({
     if (omitirCargaRemota || !cursoId || !materiaId || !periodoId) {
       return;
     }
+    const consulta = ++consultaVigente.current;
     setCargando(true);
     setMensajeError(null);
+    setSinRegistros(false);
     try {
       const registros = await servicioCalificacionesApi.listarLibreta({
         cursoId,
         materiaId,
         periodoId,
       });
-      if (registros.length > 0) {
-        setFilas(registros.map(mapearRegistroAFila));
-        setModoDemo(false);
-      } else {
-        setModoDemo(true);
+      if (consulta !== consultaVigente.current) {
+        return;
       }
+      setFilas(registros.map(mapearRegistroAFila));
+      setSinRegistros(registros.length === 0);
     } catch (error) {
-      setModoDemo(true);
-      // Si el servidor explicó el motivo (p. ej. no tienes esa materia), se muestra en vez de callarlo
-      if (error instanceof ErrorHttpApi) {
-        setMensajeError(error.message);
+      if (consulta !== consultaVigente.current) {
+        return;
       }
+      // Si el servidor explicó el motivo (p. ej. no tienes esa materia), se muestra en vez de callarlo
+      setMensajeError(explicarFallo(error, 'No se pudo cargar la libreta.'));
     } finally {
-      setCargando(false);
+      if (consulta === consultaVigente.current) {
+        setCargando(false);
+      }
     }
   }, [cursoId, materiaId, omitirCargaRemota, periodoId]);
 
   useEffect(() => {
     cargarCatalogos().catch(() => undefined);
-  }, [cargarCatalogos]);
+    cargarPonderaciones().catch(() => undefined);
+  }, [cargarCatalogos, cargarPonderaciones]);
 
   useEffect(() => {
+    if (!omitirCargaRemota && cursoId && materiaId && periodoId) {
+      // Otra materia, curso o trimestre: las notas anteriores no deben quedar a la vista
+      setFilas([]);
+      setFilaDetalleId(null);
+      setFilaHistorialId(null);
+      setMensajeExito(null);
+    }
     cargarLibreta().catch(() => undefined);
-  }, [cargarLibreta]);
+  }, [cargarLibreta, cursoId, materiaId, omitirCargaRemota, periodoId]);
 
   const manejarCambioAnio = async (nuevoAnioId: string) => {
     setAnioId(nuevoAnioId);
@@ -421,19 +487,36 @@ export function PantallaLibretaCalificaciones({
   const calculosPorId = useMemo(() => {
     const mapa = new Map<string, ReturnType<typeof calcularCalificacionInmediata>>();
     for (const fila of filas) {
-      mapa.set(
-        fila.id,
-        calcularCalificacionInmediata({
+      const vistaPrevia = calcularCalificacionInmediata(
+        {
           aportesBloque1: fila.bloque1.map(normalizarNotaEntrada),
           aportesBloque2: fila.bloque2.map(normalizarNotaEntrada),
           refuerzo: normalizarNotaEntrada(fila.refuerzo),
           notaProyecto: normalizarNotaEntrada(fila.proyecto),
           notaExamen: normalizarNotaEntrada(fila.examen),
-        }),
+        },
+        ponderaciones,
+      );
+      // Mientras la fila no se edite, manda la nota que guardó el servidor
+      mapa.set(
+        fila.id,
+        fila.notaServidor && !fila.modificada
+          ? {
+              ...vistaPrevia,
+              notaFinal: fila.notaServidor.notaFinal,
+              cualitativo: fila.notaServidor.cualitativo,
+              estandar: obtenerEstandarDesdeCualitativo(
+                fila.notaServidor.cualitativo,
+              ),
+              alertaPromedioBajo:
+                fila.notaServidor.notaFinal !== null &&
+                fila.notaServidor.notaFinal < 7,
+            }
+          : vistaPrevia,
       );
     }
     return mapa;
-  }, [filas]);
+  }, [filas, ponderaciones]);
 
   const resumenCurso = useMemo(
     () => calcularResumenEstandares(Array.from(calculosPorId.values())),
@@ -527,6 +610,12 @@ export function PantallaLibretaCalificaciones({
   };
 
   const restablecerEjemplo = () => {
+    if (!omitirCargaRemota) {
+      // Con servidor, restablecer es volver a lo guardado, no a los datos de ejemplo
+      setMensajeExito(null);
+      cargarLibreta().catch(() => undefined);
+      return;
+    }
     setFilas(clonarFilas(filasIniciales));
     setMensajeExito(null);
     setMensajeError(null);
@@ -616,7 +705,7 @@ export function PantallaLibretaCalificaciones({
             Libreta de Calificaciones
           </h2>
           <p className="text-sm text-slate-500 mt-1">
-            Registro de aportes por bloque (70 %), refuerzo académico, proyecto (15 %) y examen (15 %) con cálculo oficial truncado a 2 decimales y escala cualitativa A+ a E-.
+            Registro de aportes por bloque ({ponderaciones.aportes} %), refuerzo académico, proyecto ({ponderaciones.proyecto} %) y examen ({ponderaciones.examen} %) con cálculo oficial truncado a 2 decimales y escala cualitativa A+ a E-.
           </p>
         </div>
 
@@ -626,7 +715,7 @@ export function PantallaLibretaCalificaciones({
             onClick={() => {
               cargarLibreta().catch(() => undefined);
             }}
-            disabled={cargando}
+            disabled={cargando || guardando}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${cargando ? 'animate-spin' : ''}`} aria-hidden="true" />
@@ -669,6 +758,7 @@ export function PantallaLibretaCalificaciones({
           </label>
           <select
             id="selector-anio-libreta"
+            disabled={guardando}
             value={anioId}
             onChange={(e) => {
               manejarCambioAnio(e.target.value).catch(() => undefined);
@@ -689,6 +779,7 @@ export function PantallaLibretaCalificaciones({
           </label>
           <select
             id="selector-periodo-libreta"
+            disabled={guardando}
             value={periodoId}
             onChange={(e) => setPeriodoId(e.target.value)}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
@@ -707,6 +798,7 @@ export function PantallaLibretaCalificaciones({
           </label>
           <select
             id="selector-curso-libreta"
+            disabled={guardando}
             value={cursoId}
             onChange={(e) => setCursoId(e.target.value)}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
@@ -725,6 +817,7 @@ export function PantallaLibretaCalificaciones({
           </label>
           <select
             id="selector-materia-libreta"
+            disabled={guardando}
             value={materiaId}
             onChange={(e) => setMateriaId(e.target.value)}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
@@ -783,9 +876,18 @@ export function PantallaLibretaCalificaciones({
         </div>
       )}
 
-      {modoDemo && (
+      {sinRegistros && (
         <p className="text-[11px] text-slate-500">
-          Modo demostrativo local activo (sin registros remotos cargados para el filtro actual). Puedes editar aportes, revisar cálculos y ver libretas individuales.
+          No hay estudiantes en el servidor para el curso, la asignatura y el trimestre elegidos.
+        </p>
+      )}
+
+      {ponderacionesSinConfirmar && (
+        <p
+          data-testid="aviso-ponderaciones-libreta"
+          className="text-[11px] text-amber-800"
+        >
+          No se pudieron leer las ponderaciones del colegio: los componentes y la vista previa usan 70/15/15. La nota final guardada es la del servidor.
         </p>
       )}
 
@@ -917,19 +1019,19 @@ export function PantallaLibretaCalificaciones({
                 Refuerzo
               </th>
               <th className="px-2 py-2.5 font-semibold text-center bg-indigo-50 text-indigo-900 border-b border-slate-200 whitespace-nowrap">
-                70 %
+                {ponderaciones.aportes} %
               </th>
               <th className="px-2 py-2.5 font-semibold text-center border-b border-slate-200 whitespace-nowrap">
                 Proyecto
               </th>
               <th className="px-2 py-2.5 font-semibold text-center bg-indigo-50 text-indigo-900 border-b border-slate-200 whitespace-nowrap">
-                15 % Proy.
+                {ponderaciones.proyecto} % Proy.
               </th>
               <th className="px-2 py-2.5 font-semibold text-center border-b border-slate-200 whitespace-nowrap">
                 Examen
               </th>
               <th className="px-2 py-2.5 font-semibold text-center bg-indigo-50 text-indigo-900 border-b border-slate-200 whitespace-nowrap">
-                15 % Exam.
+                {ponderaciones.examen} % Exam.
               </th>
               <th className="px-3 py-2.5 font-bold text-center bg-indigo-100 text-indigo-950 border-b border-slate-200 whitespace-nowrap">
                 Nota Final
@@ -956,7 +1058,11 @@ export function PantallaLibretaCalificaciones({
                   colSpan={24}
                   className="px-4 py-8 text-center text-slate-500 text-xs"
                 >
-                  No hay estudiantes que coincidan con el filtro seleccionado.
+                  {cargando
+                    ? 'Cargando la libreta…'
+                    : filas.length === 0
+                      ? 'No hay notas para mostrar.'
+                      : 'No hay estudiantes que coincidan con el filtro seleccionado.'}
                 </td>
               </tr>
             ) : (
@@ -1119,6 +1225,11 @@ export function PantallaLibretaCalificaciones({
 
                     <td
                       data-testid={`nota-final-${fila.id}`}
+                      title={
+                        fila.modificada
+                          ? 'Vista previa: el servidor calcula la nota al guardar'
+                          : undefined
+                      }
                       className="px-3 py-2 text-center font-bold bg-indigo-50 text-indigo-950"
                     >
                       {formatearDecimal(calculo.notaFinal)}
@@ -1279,19 +1390,19 @@ export function PantallaLibretaCalificaciones({
                       </strong>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">70 % Bloques</span>
+                      <span className="text-slate-500 block">{ponderaciones.aportes} % Bloques</span>
                       <strong className="text-indigo-800 text-sm">
                         {formatearDecimal(calc.componente70)}
                       </strong>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">15 % Proyecto</span>
+                      <span className="text-slate-500 block">{ponderaciones.proyecto} % Proyecto</span>
                       <strong className="text-indigo-800 text-sm">
                         {formatearDecimal(calc.componenteProyecto15)}
                       </strong>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">15 % Examen</span>
+                      <span className="text-slate-500 block">{ponderaciones.examen} % Examen</span>
                       <strong className="text-indigo-800 text-sm">
                         {formatearDecimal(calc.componenteExamen15)}
                       </strong>

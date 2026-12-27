@@ -46,6 +46,7 @@ describe('Prueba real de aviso al número de prueba (RF-30, RF-31, RF-35)', () =
       const nuevo: ContactoConsentimiento = {
         id: 'cont-prueba-1',
         representanteId: solicitud.representanteId,
+        representanteUsuarioId: solicitud.representanteUsuarioId,
         estudianteId: solicitud.estudianteId,
         nombreRepresentante: 'Rosa Prueba',
         nombreEstudiante: 'Camila Ficticia',
@@ -81,6 +82,11 @@ describe('Prueba real de aviso al número de prueba (RF-30, RF-31, RF-35)', () =
     const vistaContactos = render(
       <PantallaContactosRepresentante
         rolActivo="SECRETARIA"
+        servicioRepresentantes={{
+          listarRepresentantes: vi.fn().mockResolvedValue([
+            { id: 'rep-prueba-1', usuarioId: 'usr-prueba-1', tipo: 'REPRESENTANTE', nombres: 'Rosa', apellidos: 'Prueba', version: 1 },
+          ]),
+        }}
         servicioContactos={{
           listarContactos,
           crearContacto,
@@ -96,6 +102,7 @@ describe('Prueba real de aviso al número de prueba (RF-30, RF-31, RF-35)', () =
       expect(screen.getByTestId('btn-actualizar-contactos')).toBeEnabled();
     });
 
+    await screen.findByRole('option', { name: 'Prueba Rosa' });
     fireEvent.change(screen.getByTestId('input-contacto-representante'), {
       target: { value: 'rep-prueba-1' },
     });
@@ -115,6 +122,7 @@ describe('Prueba real de aviso al número de prueba (RF-30, RF-31, RF-35)', () =
     await waitFor(() => {
       expect(crearContacto).toHaveBeenCalledWith({
         representanteId: 'rep-prueba-1',
+        representanteUsuarioId: 'usr-prueba-1',
         estudianteId: 'est-prueba-1',
         whatsapp: numeroE164DePrueba(),
         autorizaAvisos: true,

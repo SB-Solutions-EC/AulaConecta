@@ -24,6 +24,13 @@ import {
   type EstadoConsentimiento,
   type ServicioConsentimientoApi,
 } from '../api/consentimientoApi';
+import { servicioMatriculasApi } from '../api/matriculasApi';
+import {
+  AvisoAltaSoloPersonal,
+  SelectorRepresentante,
+  useEleccionRepresentante,
+  type ServicioRepresentantes,
+} from './SelectorRepresentante';
 
 export interface PropiedadesPantallaConsentimiento {
   rolActivo?: CodigoRol;
@@ -33,12 +40,14 @@ export interface PropiedadesPantallaConsentimiento {
     ServicioConsentimientoApi,
     'listarContactos' | 'crearContacto' | 'actualizarConsentimiento'
   >;
+  servicioRepresentantes?: ServicioRepresentantes;
 }
 
 const CONTACTOS_DEMO: ReadonlyArray<ContactoConsentimiento> = [
   {
     id: 'cont-demo-1',
     representanteId: 'rep-demo-1',
+    representanteUsuarioId: 'usr-demo-1',
     estudianteId: 'est-demo-1',
     nombreRepresentante: 'Diego Inventado',
     nombreEstudiante: 'Camila Inventado',
@@ -51,6 +60,7 @@ const CONTACTOS_DEMO: ReadonlyArray<ContactoConsentimiento> = [
   {
     id: 'cont-demo-2',
     representanteId: 'rep-demo-2',
+    representanteUsuarioId: 'usr-demo-2',
     estudianteId: 'est-demo-2',
     nombreRepresentante: 'Elena Ficticia',
     nombreEstudiante: 'Daniel Inventado',
@@ -117,6 +127,7 @@ export function PantallaConsentimiento({
   contactosIniciales = CONTACTOS_DEMO,
   omitirCargaRemota = false,
   servicioConsentimiento = servicioConsentimientoApi,
+  servicioRepresentantes = servicioMatriculasApi,
 }: Readonly<PropiedadesPantallaConsentimiento> = {}) {
   const [contactos, setContactos] =
     useState<ReadonlyArray<ContactoConsentimiento>>(
@@ -140,8 +151,11 @@ export function PantallaConsentimiento({
   );
 
   // Formulario de nuevo contacto
-  const [representanteId, setRepresentanteId] = useState<string>(
-    rolActivo === 'REPRESENTANTE' ? 'rep-autenticado' : '',
+  // El servidor solo acepta el alta del personal: al representante le responde 403
+  const puedeRegistrar = rolActivo !== 'REPRESENTANTE';
+  const eleccion = useEleccionRepresentante(
+    servicioRepresentantes,
+    puedeRegistrar && !omitirCargaRemota,
   );
   const [estudianteId, setEstudianteId] = useState<string>('');
   const [whatsapp, setWhatsapp] = useState<string>('');
@@ -248,14 +262,18 @@ export function PantallaConsentimiento({
     }
     setErrorWhatsapp(null);
 
-    const repTrim = representanteId.trim();
+    const representante = eleccion.elegido;
     const estTrim = estudianteId.trim();
-    if (!repTrim || !estTrim) {
+    if (!representante?.usuarioId || !estTrim) {
       setMensajeError(
-        'Completa los identificadores del representante y del estudiante.',
+        'Selecciona el representante y completa el identificador del estudiante.',
       );
       return;
     }
+    const datosRepresentante = {
+      representanteId: representante.id,
+      representanteUsuarioId: representante.usuarioId,
+    };
 
     setProcesando(true);
     try {
@@ -263,7 +281,7 @@ export function PantallaConsentimiento({
       const nuevo = modoDemo
         ? {
             id: `cont-demo-${Date.now()}`,
-            representanteId: repTrim,
+            ...datosRepresentante,
             estudianteId: estTrim,
             whatsapp: telefonoNormalizado,
             autorizaAvisos,
@@ -272,7 +290,7 @@ export function PantallaConsentimiento({
             version: 1,
           }
         : await servicioConsentimiento.crearContacto({
-            representanteId: repTrim,
+            ...datosRepresentante,
             estudianteId: estTrim,
             whatsapp: telefonoNormalizado,
             autorizaAvisos,
@@ -367,6 +385,7 @@ export function PantallaConsentimiento({
           disabled={cargando}
           onClick={() => {
             cargarContactos().catch(() => undefined);
+            eleccion.recargar().catch(() => undefined);
           }}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-surface hover:bg-slate-100 text-primary text-sm font-semibold transition-colors cursor-pointer shrink-0 disabled:opacity-60"
         >
@@ -452,99 +471,96 @@ export function PantallaConsentimiento({
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* Formulario de registro */}
-        <form
-          data-testid="form-nuevo-consentimiento"
-          onSubmit={manejarRegistrarContacto}
-          className="xl:col-span-4 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-4 self-start"
-        >
-          <div className="flex items-center gap-2">
-            <MessageSquare
-              className="w-5 h-5 text-accent-dark"
-              aria-hidden="true"
-            />
-            <h3 className="font-display text-lg font-bold text-primary">
-              Registrar contacto
-            </h3>
-          </div>
-
-          <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-            Identificador del representante
-            <input
-              type="text"
-              data-testid="input-representante-consentimiento"
-              value={representanteId}
-              onChange={(e) => setRepresentanteId(e.target.value)}
-              placeholder="Ej. UUID del representante"
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-            Identificador del estudiante
-            <input
-              type="text"
-              data-testid="input-estudiante-consentimiento"
-              value={estudianteId}
-              onChange={(e) => setEstudianteId(e.target.value)}
-              placeholder="Ej. UUID del estudiante"
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-            Número de WhatsApp (formato internacional)
-            <input
-              type="tel"
-              data-testid="input-whatsapp-consentimiento"
-              value={whatsapp}
-              onChange={(e) => {
-                setWhatsapp(e.target.value);
-                if (errorWhatsapp) {
-                  setErrorWhatsapp(null);
-                }
-              }}
-              placeholder="+593 9XXXXXXXX"
-              className={`px-3 py-2 rounded-xl border text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${
-                errorWhatsapp
-                  ? 'border-rose-400 bg-rose-50/40'
-                  : 'border-slate-200 bg-surface'
-              }`}
-            />
-          </label>
-          {errorWhatsapp && (
-            <p
-              role="alert"
-              data-testid="error-whatsapp-consentimiento"
-              className="text-xs font-semibold text-rose-700"
-            >
-              {errorWhatsapp}
-            </p>
-          )}
-
-          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-surface border border-slate-200/80 text-xs text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              data-testid="check-autoriza-avisos"
-              checked={autorizaAvisos}
-              onChange={(e) => setAutorizaAvisos(e.target.checked)}
-              className="mt-0.5 rounded border-slate-300 text-accent focus:ring-accent"
-            />
-            <span>
-              Autorizo expresamente recibir avisos académicos (promedio bajo o
-              falta sin justificar) en este número de WhatsApp.
-            </span>
-          </label>
-
-          <button
-            type="submit"
-            data-testid="btn-registrar-consentimiento"
-            disabled={procesando}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+        {puedeRegistrar ? (
+          <form
+            data-testid="form-nuevo-consentimiento"
+            onSubmit={manejarRegistrarContacto}
+            className="xl:col-span-4 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-4 self-start"
           >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            Registrar contacto
-          </button>
-        </form>
+            <div className="flex items-center gap-2">
+              <MessageSquare
+                className="w-5 h-5 text-accent-dark"
+                aria-hidden="true"
+              />
+              <h3 className="font-display text-lg font-bold text-primary">
+                Registrar contacto
+              </h3>
+            </div>
+
+            <SelectorRepresentante
+              eleccion={eleccion}
+              testId="input-representante-consentimiento"
+            />
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              Identificador del estudiante
+              <input
+                type="text"
+                data-testid="input-estudiante-consentimiento"
+                value={estudianteId}
+                onChange={(e) => setEstudianteId(e.target.value)}
+                placeholder="Ej. UUID del estudiante"
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+              Número de WhatsApp (formato internacional)
+              <input
+                type="tel"
+                data-testid="input-whatsapp-consentimiento"
+                value={whatsapp}
+                onChange={(e) => {
+                  setWhatsapp(e.target.value);
+                  if (errorWhatsapp) {
+                    setErrorWhatsapp(null);
+                  }
+                }}
+                placeholder="+593 9XXXXXXXX"
+                className={`px-3 py-2 rounded-xl border text-sm text-primary focus:outline-none focus:ring-2 focus:ring-accent ${
+                  errorWhatsapp
+                    ? 'border-rose-400 bg-rose-50/40'
+                    : 'border-slate-200 bg-surface'
+                }`}
+              />
+            </label>
+            {errorWhatsapp && (
+              <p
+                role="alert"
+                data-testid="error-whatsapp-consentimiento"
+                className="text-xs font-semibold text-rose-700"
+              >
+                {errorWhatsapp}
+              </p>
+            )}
+
+            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-surface border border-slate-200/80 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                data-testid="check-autoriza-avisos"
+                checked={autorizaAvisos}
+                onChange={(e) => setAutorizaAvisos(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300 text-accent focus:ring-accent"
+              />
+              <span>
+                Autorizo expresamente recibir avisos académicos (promedio bajo o
+                falta sin justificar) en este número de WhatsApp.
+              </span>
+            </label>
+
+            <button
+              type="submit"
+              data-testid="btn-registrar-consentimiento"
+              disabled={procesando || eleccion.impedimento !== null}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Registrar contacto
+            </button>
+          </form>
+        ) : (
+          <AvisoAltaSoloPersonal />
+        )}
 
         {/* Lista y gestión de consentimientos */}
         <section className="xl:col-span-8 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-4">

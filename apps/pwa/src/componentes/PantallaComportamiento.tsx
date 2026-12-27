@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Brain,
@@ -14,7 +14,12 @@ import {
   servicioAcademicoConfigApi,
   type Curso,
 } from '../api/academicoConfigApi';
-import { ErrorHttpApi } from '../api/clienteHttp';
+import {
+  calificarTareasApi,
+  type AsignacionDocente,
+  type EstudianteCurso,
+} from '../api/calificarTareasApi';
+import { explicarFallo } from '../utilidades/erroresApi';
 import {
   servicioComportamientoApi,
   type ClaveIndicadorComportamiento,
@@ -231,6 +236,31 @@ function mapearRegistroAFila(reg: RegistroComportamiento): FilaComportamiento {
   };
 }
 
+/** Todos los estudiantes del curso con su matrícula real; sin evaluación previa, los indicadores van vacíos. */
+function armarFilasDelCurso(
+  estudiantes: ReadonlyArray<EstudianteCurso>,
+  registros: ReadonlyArray<RegistroComportamiento>,
+): FilaComportamiento[] {
+  const porMatricula = new Map(registros.map((r) => [r.matriculaId, r]));
+  return estudiantes.map(({ matriculaId, estudiante }) => {
+    const registro = porMatricula.get(matriculaId);
+    const base: FilaComportamiento = registro
+      ? mapearRegistroAFila(registro)
+      : {
+          matriculaId,
+          estudianteId: estudiante.id,
+          nombreEstudiante: '',
+          indicadores: {},
+          version: 0,
+          modificada: false,
+        };
+    return {
+      ...base,
+      nombreEstudiante: `${estudiante.apellidos} ${estudiante.nombres}`,
+    };
+  });
+}
+
 function sonIndicadoresCompletos(
   indicadores: IndicadoresComportamiento,
 ): indicadores is Record<ClaveIndicadorComportamiento, EscalaComportamiento> {
@@ -238,14 +268,19 @@ function sonIndicadoresCompletos(
 }
 
 export function PantallaComportamiento({
-  filasIniciales = FILAS_DEMO_COMPORTAMIENTO,
-  cursosIniciales = CATALOGO_DEMO_CURSOS,
-  trimestreInicial = 1,
   omitirCargaRemota = false,
+  // Los datos de ejemplo solo se usan sin servidor: con él, nunca se muestran como si fueran reales
+  filasIniciales = omitirCargaRemota ? FILAS_DEMO_COMPORTAMIENTO : [],
+  cursosIniciales = omitirCargaRemota ? CATALOGO_DEMO_CURSOS : [],
+  trimestreInicial = 1,
 }: Readonly<PropiedadesPantallaComportamiento>) {
   const [cursos, setCursos] = useState<Curso[]>(() => [...cursosIniciales]);
   const [cursoId, setCursoId] = useState<string>(
     () => cursosIniciales[0]?.id ?? '',
+  );
+  // null mientras no se hayan podido leer del servidor
+  const [asignaciones, setAsignaciones] = useState<AsignacionDocente[] | null>(
+    null,
   );
   const [trimestre, setTrimestre] = useState<1 | 2 | 3>(trimestreInicial);
 
@@ -261,41 +296,82 @@ export function PantallaComportamiento({
   const [guardando, setGuardando] = useState<boolean>(false);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  // Solo se aplica la respuesta de la última lista pedida (al cambiar rápido de curso o trimestre)
+  const consultaVigente = useRef(0);
 
-  const cargarCatalogosYComportamiento = useCallback(async () => {
+  // La nómina del curso se pide con cualquiera de las materias que el docente dicta en él
+  const asignacionDelCurso = useMemo(
+    () => asignaciones?.find((a) => a.cursoId === cursoId)?.id ?? null,
+    [asignaciones, cursoId],
+  );
+
+  const cargarCatalogos = useCallback(async () => {
     if (omitirCargaRemota) {
       return;
     }
     setCargando(true);
+    setErrorCarga(null);
     try {
-      const [cursosApi, registrosApi] = await Promise.all([
-        servicioAcademicoConfigApi.listarCursos().catch(() => []),
-        servicioComportamientoApi
-          .listarComportamientos({ trimestre })
-          .catch(() => []),
+      const [cursosApi, asignacionesApi] = await Promise.all([
+        servicioAcademicoConfigApi.listarCursos(),
+        calificarTareasApi.asignaciones(),
       ]);
-
-      if (cursosApi.length > 0) {
-        setCursos(cursosApi);
-        setCursoId((prev) => prev || cursosApi[0].id);
-      }
-      if (registrosApi.length > 0) {
-        const mapeadas = registrosApi.map(mapearRegistroAFila);
-        setFilas(mapeadas);
-        setMatriculaSeleccionada((prev) =>
-          mapeadas.some((f) => f.matriculaId === prev)
-            ? prev
-            : (mapeadas[0]?.matriculaId ?? ''),
-        );
-      }
+      setCursos(cursosApi);
+      setAsignaciones(asignacionesApi);
+      setCursoId(asignacionesApi[0]?.cursoId ?? cursosApi[0]?.id ?? '');
+    } catch (error) {
+      setErrorCarga(explicarFallo(error, 'No se pudieron cargar tus cursos.'));
     } finally {
       setCargando(false);
     }
-  }, [omitirCargaRemota, trimestre]);
+  }, [omitirCargaRemota]);
+
+  const cargarLista = useCallback(async () => {
+    if (omitirCargaRemota || asignaciones === null) {
+      return;
+    }
+    const consulta = ++consultaVigente.current;
+    setErrorCarga(null);
+    if (!asignacionDelCurso) {
+      setCargando(false);
+      setErrorCarga('No tienes materias asignadas en ese curso.');
+      return;
+    }
+    setCargando(true);
+    try {
+      const [estudiantes, registros] = await Promise.all([
+        calificarTareasApi.estudiantes(asignacionDelCurso),
+        servicioComportamientoApi.listarComportamientos({ trimestre }),
+      ]);
+      if (consulta === consultaVigente.current) {
+        setFilas(armarFilasDelCurso(estudiantes, registros));
+      }
+    } catch (error) {
+      if (consulta === consultaVigente.current) {
+        setErrorCarga(
+          explicarFallo(error, 'No se pudo cargar la nómina del curso.'),
+        );
+      }
+    } finally {
+      if (consulta === consultaVigente.current) {
+        setCargando(false);
+      }
+    }
+  }, [asignacionDelCurso, asignaciones, omitirCargaRemota, trimestre]);
 
   useEffect(() => {
-    cargarCatalogosYComportamiento().catch(() => undefined);
-  }, [cargarCatalogosYComportamiento]);
+    cargarCatalogos().catch(() => undefined);
+  }, [cargarCatalogos]);
+
+  useEffect(() => {
+    if (omitirCargaRemota || asignaciones === null) {
+      return;
+    }
+    // Otro curso u otro trimestre: las evaluaciones anteriores no deben quedar a la vista
+    setFilas([]);
+    cargarLista().catch(() => undefined);
+  }, [asignaciones, cargarLista, omitirCargaRemota]);
 
   const filasFiltradas = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
@@ -432,31 +508,17 @@ export function PantallaComportamiento({
           modificada: false,
         };
       } else {
-        try {
-          const respuesta =
-            await servicioComportamientoApi.guardarComportamiento({
-              id: filaActiva.id,
-              matriculaId: filaActiva.matriculaId,
-              trimestre,
-              indicadores: filaActiva.indicadores,
-              version: filaActiva.version,
-            });
-          actualizada = mapearRegistroAFila(respuesta);
-        } catch (error) {
-          if (
-            error instanceof ErrorHttpApi &&
-            error.estado >= 400 &&
-            error.estado < 500
-          ) {
-            setMensajeError(error.message);
-            return;
-          }
-          actualizada = {
-            ...filaActiva,
-            version: filaActiva.version + 1,
-            modificada: false,
-          };
-        }
+        const respuesta = await servicioComportamientoApi.guardarComportamiento({
+          id: filaActiva.id,
+          matriculaId: filaActiva.matriculaId,
+          trimestre,
+          indicadores: filaActiva.indicadores,
+          version: filaActiva.version,
+        });
+        actualizada = {
+          ...mapearRegistroAFila(respuesta),
+          nombreEstudiante: filaActiva.nombreEstudiante,
+        };
       }
 
       setFilas((prev) =>
@@ -466,6 +528,13 @@ export function PantallaComportamiento({
       );
       setMensajeExito(
         `Comportamiento de ${filaActiva.nombreEstudiante} guardado con cualitativo ${resultadoActivo.cualitativo} (${resultadoActivo.nota?.toFixed(2)}).`,
+      );
+    } catch (error) {
+      setMensajeError(
+        explicarFallo(
+          error,
+          `No se guardó el comportamiento de ${filaActiva.nombreEstudiante}.`,
+        ),
       );
     } finally {
       setGuardando(false);
@@ -498,9 +567,11 @@ export function PantallaComportamiento({
         <button
           type="button"
           onClick={() => {
-            cargarCatalogosYComportamiento().catch(() => undefined);
+            (asignaciones === null ? cargarCatalogos() : cargarLista()).catch(
+              () => undefined,
+            );
           }}
-          disabled={cargando}
+          disabled={cargando || guardando}
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-50 self-start lg:self-auto"
         >
           <RefreshCw
@@ -524,7 +595,12 @@ export function PantallaComportamiento({
             id="select-curso-comportamiento"
             data-testid="select-curso-comportamiento"
             value={cursoId}
-            onChange={(e) => setCursoId(e.target.value)}
+            disabled={guardando}
+            onChange={(e) => {
+              setCursoId(e.target.value);
+              setMensajeError(null);
+              setMensajeExito(null);
+            }}
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
           >
             {cursos.map((curso) => (
@@ -546,6 +622,7 @@ export function PantallaComportamiento({
             id="select-trimestre-comportamiento"
             data-testid="select-trimestre-comportamiento"
             value={trimestre}
+            disabled={guardando}
             onChange={(e) => {
               setTrimestre(Number(e.target.value) as 1 | 2 | 3);
               setMensajeError(null);
@@ -629,6 +706,17 @@ export function PantallaComportamiento({
         </div>
       )}
 
+      {errorCarga && (
+        <div
+          data-testid="aviso-error-carga-comportamiento"
+          role="alert"
+          className="rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900 flex items-center gap-2 font-semibold"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          {errorCarga}
+        </div>
+      )}
+
       {/* Cuerpo principal: nómina de estudiantes + panel de 9 indicadores */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <aside className="lg:col-span-4 space-y-2.5">
@@ -637,7 +725,11 @@ export function PantallaComportamiento({
           </h3>
           {filasFiltradas.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
-              No hay estudiantes que coincidan con la búsqueda.
+              {cargando
+                ? 'Cargando la nómina del curso…'
+                : filas.length === 0
+                  ? 'No hay estudiantes para mostrar en este curso.'
+                  : 'No hay estudiantes que coincidan con la búsqueda.'}
             </div>
           ) : (
             <div className="space-y-2">

@@ -136,7 +136,7 @@ paths:
 
   /periodos/{id}/cerrar:
     post:
-      tags: [Configuración Académica]
+      tags: [Parámetros y Auditoría]
       summary: Cerrar un trimestre y bloquear sus notas (ADMIN, RN-18, RNF-09)
       description: |
         Deja el trimestre cerrado: sus notas ya no se pueden cambiar ni se recalculan al cambiar las ponderaciones.

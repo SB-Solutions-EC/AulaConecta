@@ -33,3 +33,9 @@ tags = ["secretos", "whatsapp"]
 description = "Archivos binarios y valores simulados de pruebas unitarias de la PWA"
 paths = ['''(?i)\.(?:png|jpe?g|gif|pdf|docx|xlsx|pptx|bpm|bpmn)$''']
 commits = ["bed5f55e209aab387a75f4ac497d8a6e30024cc7"]
+
+# Falso positivo: la constante MAXIMO_ENTERO (2147483647, tope de INTEGER de PostgreSQL) tiene 10 dígitos y la regla
+# cedula-ecuador la toma por una cédula. Se excluye solo ese commit; la línea corregida ya no lo activa.
+[[allowlists]]
+description = "Falso positivo: MAXIMO_ENTERO (tope INTEGER de PostgreSQL) en validadores.ts"
+commits = ["359c7c2ce4b3b6a0e8bfa44427677eb17ed28f5a"]

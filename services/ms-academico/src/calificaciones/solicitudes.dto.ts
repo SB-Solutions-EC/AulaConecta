@@ -1,5 +1,5 @@
 import { ArrayMaxSize, IsArray, IsInt, IsNumber, Matches, Max, Min, ValidateIf } from 'class-validator';
-import { Identificador, Opcional } from '../comun/validadores';
+import { Identificador, MAXIMO_ENTERO, Opcional } from '../comun/validadores';
 
 // Cuerpos y filtros de /calificaciones (RF-17, RF-18) según openapi/ms-academico.yaml.
 // La nota final y el cualitativo NO se aceptan del cliente: los calcula el servidor.
@@ -43,6 +43,7 @@ export class SolicitudCalificacion {
   /** Versión que el docente estaba editando: 0 si la calificación todavía no existe. */
   @IsInt({ message: 'version debe ser un entero' })
   @Min(0, { message: 'version no puede ser negativa' })
+  @Max(MAXIMO_ENTERO, { message: 'version es demasiado grande' })
   version!: number;
 }
 

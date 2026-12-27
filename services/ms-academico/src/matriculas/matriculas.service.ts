@@ -60,7 +60,7 @@ export class ServicioMatriculas {
 
   async crear(solicitud: SolicitudMatricula): Promise<Matricula> {
     const { estudianteId, cursoId } = solicitud;
-    const estudiante = await this.prisma.persona.findUnique({ where: { id: estudianteId }, select: { tipo: true } });
+    const estudiante = await this.prisma.persona.findFirst({ where: { id: estudianteId, activo: true }, select: { tipo: true } });
     if (estudiante?.tipo !== 'ESTUDIANTE') {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El estudiante no existe.');
     }

@@ -81,7 +81,7 @@ export class ServicioEntregas {
   private tarea(id: string) {
     return this.prisma.tarea.findUnique({
       where: { id },
-      select: { id: true, asignacion: { select: { cursoId: true, docente: { select: { usuarioId: true } } } } },
+      select: { id: true, periodoId: true, asignacion: { select: { cursoId: true, docente: { select: { usuarioId: true } } } } },
     });
   }
 
@@ -90,9 +90,17 @@ export class ServicioEntregas {
     if (!tarea || !usuario.roles.includes('DOCENTE') || tarea.asignacion.docente.usuarioId !== usuario.id) {
       throw denegado();
     }
-    const matricula = await this.prisma.matricula.findUnique({ where: { id: solicitud.matriculaId }, select: { cursoId: true } });
+    const matricula = await this.prisma.matricula.findUnique({ where: { id: solicitud.matriculaId }, select: { cursoId: true, estudiante: { select: { activo: true } } } });
     if (!matricula || matricula.cursoId !== tarea.asignacion.cursoId) {
       throw new ExcepcionApi(400, 'MATRICULA_FUERA_DEL_CURSO', 'El estudiante no está matriculado en el curso de esta tarea.');
+    }
+    if (!matricula.estudiante.activo) {
+      throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El estudiante no está activo.');
+    }
+    // RN-18: el trimestre cerrado bloquea también las notas de tareas
+    const periodo = await this.prisma.periodo.findUnique({ where: { id: tarea.periodoId }, select: { cerrado: true } });
+    if (periodo?.cerrado) {
+      throw new ExcepcionApi(409, 'TRIMESTRE_CERRADO', 'El trimestre está cerrado: sus notas ya no se pueden cambiar.');
     }
 
     const datos = {

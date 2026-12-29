@@ -6,18 +6,20 @@ recibe 403. DOCENTE queda fuera a propósito: este servicio no sabe qué estudia
 """
 
 import logging
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 from sqlalchemy import Select, false, select
 from sqlalchemy.orm import Session
 
 from app.avisos import WHATSAPP_ASISTIDO, leer_datos_del_aviso
+from app.consentimiento import evaluar
 from app.db import Contacto, EventoRecibido, Notificacion, Plantilla
 from app.plantillas import VARIABLES_PERMITIDAS
 from app.seguridad import UsuarioToken, requiere_roles
@@ -36,6 +38,7 @@ Estado = Literal[
 ]
 
 registro = logging.getLogger("uvicorn.error")
+_VARIABLE = re.compile(r"\{\{(\d+)\}\}")
 enrutador = APIRouter(prefix="/notificaciones", tags=["Notificaciones e Historial"])
 
 
@@ -80,9 +83,10 @@ def armar_enlace_wa_me(whatsapp: str, texto: str, datos: dict[str, Any], motivo:
     try:
         numero = normalizar_whatsapp(whatsapp).removeprefix("+")
         variables = leer_datos_del_aviso(motivo, datos).variables
-        for posicion, valor in zip(sorted(VARIABLES_PERMITIDAS[motivo]), variables, strict=True):
-            texto = texto.replace("{{" + str(posicion) + "}}", valor)
-        if not numero.isascii() or "{{" in texto:
+        valores = dict(zip(sorted(VARIABLES_PERMITIDAS[motivo]), variables, strict=True))
+        # Una sola pasada (una variable sin dato lanza KeyError y no hay enlace): un valor que parezca {{2}} no se vuelve a sustituir
+        texto = _VARIABLE.sub(lambda m: valores[int(m.group(1))], texto)
+        if not numero.isascii():
             return None
         return f"https://wa.me/{numero}?text={quote(texto, safe='')}"
     except Exception as error:  # noqa: BLE001 - un aviso con datos raros nunca debe tumbar el listado
@@ -100,7 +104,7 @@ def _consulta(
     estado: str | None,
 ) -> Select[Any]:
     consulta = (
-        select(Notificacion, Contacto.whatsapp, Plantilla.texto, EventoRecibido.datos)
+        select(Notificacion, Contacto, Plantilla.texto, EventoRecibido.datos)
         .join(Contacto, Contacto.id == Notificacion.contacto_id)
         .join(Plantilla, Plantilla.id == Notificacion.plantilla_id)
         .outerjoin(EventoRecibido, EventoRecibido.id == Notificacion.evento_id)
@@ -123,7 +127,7 @@ def _consulta(
 
 
 def _respuesta(
-    aviso: Notificacion, whatsapp: str, texto: str, datos: dict[str, Any] | None, es_personal: bool
+    aviso: Notificacion, contacto: Contacto, texto: str, datos: dict[str, Any] | None, es_personal: bool
 ) -> NotificacionRespuesta:
     cuerpo = NotificacionRespuesta.model_validate(aviso, from_attributes=True)
     if not es_personal:
@@ -131,8 +135,10 @@ def _respuesta(
         return cuerpo.model_copy(
             update={"clave_antiduplicado": None, "enviada_por_usuario_id": None, "id_mensaje_proveedor": None}
         )
-    if aviso.canal == WHATSAPP_ASISTIDO and aviso.estado == "PREPARADA" and datos is not None:
-        cuerpo.enlace_wa_me = armar_enlace_wa_me(whatsapp, texto, datos, aviso.motivo)
+    preparada = aviso.canal == WHATSAPP_ASISTIDO and aviso.estado == "PREPARADA"
+    # El representante pudo darse de baja después de preparar el aviso: sin autorización vigente no hay enlace
+    if preparada and datos is not None and evaluar(contacto).autorizado:
+        cuerpo.enlace_wa_me = armar_enlace_wa_me(contacto.whatsapp, texto, datos, aviso.motivo)
     return cuerpo
 
 
@@ -141,6 +147,7 @@ def _respuesta(
 def listar_notificaciones(
     usuario: UsuarioDelHistorial,
     sesion: Sesion,
+    respuesta: Response,
     estudiante_id: Annotated[uuid.UUID | None, Query(alias="estudianteId")] = None,
     contacto_id: Annotated[uuid.UUID | None, Query(alias="contactoId")] = None,
     canal: Canal | None = None,
@@ -149,8 +156,9 @@ def listar_notificaciones(
     desde: Annotated[int, Query(ge=0, le=DESDE_MAXIMO)] = 0,
     limite: Annotated[int, Query(ge=1, le=LIMITE_MAXIMO)] = LIMITE_POR_DEFECTO,
 ) -> list[NotificacionRespuesta]:
+    respuesta.headers.update({"Cache-Control": "no-store", "Pragma": "no-cache"})
     consulta = _consulta(usuario, estudiante_id, contacto_id, canal, motivo, estado)
     # Orden total y estable: dos páginas seguidas nunca repiten ni se saltan avisos
     consulta = consulta.order_by(Notificacion.creada_en.desc(), Notificacion.id.desc()).offset(desde).limit(limite)
     personal = _es_personal(usuario)
-    return [_respuesta(aviso, numero, texto, datos, personal) for aviso, numero, texto, datos in sesion.execute(consulta)]
+    return [_respuesta(aviso, contacto, texto, datos, personal) for aviso, contacto, texto, datos in sesion.execute(consulta)]

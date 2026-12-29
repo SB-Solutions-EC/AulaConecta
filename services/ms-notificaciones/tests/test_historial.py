@@ -60,7 +60,7 @@ class Api:
         self.contador += 1
         contacto = Contacto(representante_id=uuid.uuid4(), representante_usuario_id=cuenta,
                             estudiante_id=estudiante or uuid.uuid4(), whatsapp=numero(self.contador),
-                            autoriza_avisos=True, version=0)
+                            autoriza_avisos=True, fecha_autorizacion=BASE - timedelta(days=1), version=0)
         with self.sesiones() as sesion:
             sesion.add(contacto)
             sesion.commit()
@@ -344,3 +344,38 @@ def test_confirmacion_sin_evento_no_lleva_enlace(api: Api) -> None:
     api.aviso(api.contacto(), motivo="CONFIRMACION_AUTORIZACION", datos=False)
     [fila] = api.como("ADMIN").get("/notificaciones").json()
     assert fila["enlaceWaMe"] is None and fila["motivo"] == "CONFIRMACION_AUTORIZACION"
+
+
+def test_sin_enlace_si_el_contacto_ya_se_dio_de_baja(api: Api, sesiones: sessionmaker[Session]) -> None:
+    baja, vigente = api.contacto(), api.contacto()
+    api.aviso(baja)
+    api.aviso(vigente, minutos=1)
+    with sesiones() as sesion:
+        sesion.get(Contacto, baja.id).fecha_baja = BASE
+        sesion.commit()
+    por_contacto = {f["contactoId"]: f["enlaceWaMe"] for f in api.como("ADMIN").get("/notificaciones").json()}
+    assert por_contacto[str(baja.id)] is None
+    assert por_contacto[str(vigente.id)].startswith("https://wa.me/")
+
+
+def test_sin_enlace_si_el_contacto_ya_no_autoriza(api: Api, sesiones: sessionmaker[Session]) -> None:
+    contacto = api.contacto()
+    api.aviso(contacto)
+    with sesiones() as sesion:
+        sesion.get(Contacto, contacto.id).autoriza_avisos = False
+        sesion.commit()
+    assert api.como("ADMIN").get("/notificaciones").json()[0]["enlaceWaMe"] is None
+
+
+def test_un_valor_con_forma_de_variable_no_se_sustituye_dos_veces() -> None:
+    datos = {**DATOS_PROMEDIO, "representante": "{{3}}", "materia": "Física"}
+    enlace = armar_enlace_wa_me(numero(1), "Hola {{1}}, {{2}} en {{3}}", datos, "PROMEDIO_BAJO")
+    assert parse_qs(urlsplit(enlace).query)["text"] == ["Hola {{3}}, Luis & Co en Física"]
+
+
+def test_las_respuestas_con_datos_personales_no_se_guardan_en_cache(api: Api) -> None:
+    api.aviso(api.contacto())
+    cliente = api.como("ADMIN")
+    for ruta in ("/notificaciones", "/contactos"):
+        cabeceras = cliente.get(ruta).headers
+        assert cabeceras["cache-control"] == "no-store" and cabeceras["pragma"] == "no-cache"

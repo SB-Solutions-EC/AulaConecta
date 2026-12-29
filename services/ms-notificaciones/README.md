@@ -71,7 +71,7 @@ Los registros llevan el id y el tipo del evento, nunca su contenido (trae nombre
 
 **Autorizar y revocar** ([app/contactos.py](app/contactos.py)). Autorizar registra `fecha_autorizacion` y deja un aviso `CONFIRMACION_AUTORIZACION` en estado `PREPARADA`; revocar registra `fecha_baja` y pasa a `SIN_AUTORIZACION` los avisos `PREPARADA` y `EN_COLA` del contacto. El cambio es condicional por `version` (409 si no coincide). La confirmación no guarda los nombres que pide la plantilla: el contacto no los tiene.
 
-**Contrato del evento.** El cuerpo trae `estudianteId` (UUID), `periodo` (por ejemplo `2026-T1`) y una cadena por cada variable de la plantilla: `representante`, `estudiante`, `materia` y, en la falta, `fecha` (sin notas exactas, RNF-05; ver [plantillas_whatsapp.md](../../docs/arquitectura/plantillas_whatsapp.md)). Si falta algo, el evento va a la cola de errores sin reintentos. El aviso es único por contacto, motivo, canal y periodo (RF-34).
+**Contrato del evento.** El cuerpo trae `estudianteId` (UUID), `periodo` (por ejemplo `2026-T1`) y una cadena por cada variable de la plantilla: `representante`, `estudiante`, `materia` y, en la falta, `fecha` (sin notas exactas, RNF-05; ver [plantillas_whatsapp.md](../../docs/arquitectura/plantillas_whatsapp.md)). Opcionalmente trae `representanteId` (UUID de la persona representante, `Contacto.representante_id`): el editor de eventos publica un evento por representante y entonces solo se avisa a los contactos de ese representante (si falta, a todos los del estudiante; si no es un UUID, va a la cola de errores). Si falta algo, el evento va a la cola de errores sin reintentos. El aviso es único por contacto, motivo, canal y periodo (RF-34).
 
 **Límites que se aceptan y se documentan.**
 
@@ -82,6 +82,16 @@ Los registros llevan el id y el tipo del evento, nunca su contenido (trae nombre
 - Las variables no admiten notas, enlaces, caracteres de control ni Unicode invisible (`app/avisos.py`); el nombre del representante hoy viene del evento y no del contacto: pendiente cuando `Contacto` guarde el nombre.
 
 **Qué falta.** Hoy el servicio solo prepara el nivel 2. El adaptador de WhatsApp Cloud API (un `Emisor`) y el ciclo que llame a `enviar_pendientes` se conectan cuando se active el nivel 3; la guarda ya está delante. Las pruebas ([tests/test_consentimiento.py](tests/test_consentimiento.py)) usan un emisor simulado y su resultado queda en el resumen del job del CI.
+
+## Historial de notificaciones (RF-33)
+
+`GET /notificaciones` ([app/historial.py](app/historial.py), contrato `listarNotificaciones`).
+
+- **Autorización (servidor, denegada por defecto).** `ADMIN` y `SECRETARIA` ven todo. `REPRESENTANTE` solo los avisos de sus contactos (`Contacto.representante_usuario_id` = cuenta del token; sin cuenta válida, lista vacía) y, para él, `claveAntiduplicado`, `enviadaPorUsuarioId`, `idMensajeProveedor` y `enlaceWaMe` van en `null`. Otro rol, incluido `DOCENTE` y `ESTUDIANTE`: `403 ACCESO_DENEGADO`; sin token: `401`. Decisión: DOCENTE queda fuera porque este servicio no sabe qué estudiantes tiene cada docente. Seguimiento: acceso de docente/secretaría con el enlace asistido.
+- **Filtros** (combinables): `estudianteId`, `contactoId`, `canal`, `motivo`, `estado`. Un valor inválido responde `400 VALIDACION` con el formato de error del servicio.
+- **Paginación.** `desde` (posición, 0 por defecto, máximo 1000000) y `limite` (1 a 100, 50 por defecto), como `openapi/ms-academico.yaml`. Orden fijo: `creadaEn` y `id` descendentes. Una sola consulta (join con contacto, plantilla y evento).
+- **`enlaceWaMe`.** Solo para el personal y solo si `canal = WHATSAPP_ASISTIDO` y `estado = PREPARADA`: `https://wa.me/<número, solo dígitos>?text=<texto de la plantilla con sus variables, codificado>`. Las variables salen del evento y pasan por las mismas validaciones del envío. Es `null` si falta el evento (por ejemplo `CONFIRMACION_AUTORIZACION`, que no guarda nombres), si los datos no son válidos o si el número no lo es; un aviso raro nunca produce un 500. No se registran en logs números, mensajes ni nombres.
+- **Pendiente.** `ENVIADA_MANUAL` (`POST /notificaciones/{id}/marcar-enviada-manual`) no existe aún en la BD.
 
 ## Métricas (T1202-A)
 

@@ -207,8 +207,18 @@ paths:
       tags: [Notificaciones e Historial]
       summary: Consultar historial de notificaciones con filtros por estudiante, motivo, canal y estado (RF-33)
       description: |
-        Permite auditar los avisos generados y su estado de entrega.
-        Incluye el enlace `enlaceWaMe` cuando una notificación de canal `WHATSAPP_ASISTIDO` está en estado `PREPARADA`.
+        Permite auditar los avisos generados y su estado de entrega. Resultados paginados con `desde` y `limite`,
+        del más reciente al más antiguo (`creadaEn` y `id` descendentes: el orden es estable).
+
+        **Autorización (por servidor, denegada por defecto):**
+        - `ADMIN` y `SECRETARIA`: todos los avisos, con el detalle completo.
+        - `REPRESENTANTE`: solo los avisos de sus contactos (`representanteUsuarioId` = cuenta del token). Para él
+          `claveAntiduplicado`, `enviadaPorUsuarioId`, `idMensajeProveedor` y `enlaceWaMe` van en `null`.
+        - Cualquier otro rol (`DOCENTE`, `ESTUDIANTE`…): `403`. DOCENTE queda fuera hasta que este servicio sepa
+          qué estudiantes tiene cada docente (seguimiento: acceso de docente y secretaría con el enlace asistido).
+
+        Incluye el enlace `enlaceWaMe` (solo para el personal) cuando una notificación de canal `WHATSAPP_ASISTIDO`
+        está en estado `PREPARADA`. Es `null` si el aviso no trae datos suficientes para armarlo.
       operationId: listarNotificaciones
       parameters:
         - name: estudianteId
@@ -233,15 +243,37 @@ paths:
           in: query
           schema:
             $ref: "#/components/schemas/EstadoNotificacion"
+        - name: desde
+          in: query
+          description: Posición desde la que empieza la página (0 por defecto).
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 1000000
+            default: 0
+        - name: limite
+          in: query
+          description: Avisos por página, de 1 a 100 (50 por defecto).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
       responses:
         "200":
-          description: Historial de notificaciones
+          description: Página del historial de notificaciones
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/Notificacion"
+        "400":
+          $ref: "#/components/responses/SolicitudInvalida"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
 
   /notificaciones/{id}/marcar-enviada-manual:
     parameters:
@@ -401,11 +433,18 @@ components:
       type: string
       enum:
         - EN_COLA
+        - PREPARADA
+        - ENVIANDO
         - ENVIADA
         - ENTREGADA
         - FALLIDA
-        - PREPARADA
+        - POR_REVISAR
+        - SIN_AUTORIZACION
         - ENVIADA_MANUAL
+      description: |
+        Estados reales de la base de datos (todos menos `ENVIADA_MANUAL`). `ENVIADA_MANUAL` solo lo usa
+        `/notificaciones/{id}/marcar-enviada-manual`, aún no implementado (pendiente): no existe en la BD, por lo
+        que `GET /notificaciones` nunca lo devuelve ni lo acepta como filtro.
 
     Contacto:
       type: object
@@ -599,23 +638,27 @@ components:
         motivo:
           $ref: "#/components/schemas/MotivoNotificacion"
         claveAntiduplicado:
-          type: string
-          description: "`contacto + motivo + canal + periodo` para evitar envíos repetidos (RF-34)"
+          type: [string, "null"]
+          description: "`contacto + motivo + canal + periodo` para evitar envíos repetidos (RF-34). `null` para el `REPRESENTANTE` (dato interno)"
         estado:
           $ref: "#/components/schemas/EstadoNotificacion"
+        motivoFallo:
+          type: [string, "null"]
+          description: Por qué quedó `SIN_AUTORIZACION`, `FALLIDA` o `POR_REVISAR` (RF-33, RF-35)
         enlaceWaMe:
           type: [string, "null"]
           format: uri
-          description: URL `https://wa.me/...` prellenada cuando `canal = WHATSAPP_ASISTIDO` y `estado = PREPARADA`
+          description: URL `https://wa.me/<número>?text=<mensaje codificado>` prellenada cuando `canal = WHATSAPP_ASISTIDO` y `estado = PREPARADA`. Solo para ADMIN y SECRETARIA; `null` para el representante
         enviadaPorUsuarioId:
           type: [string, "null"]
           format: uuid
-          description: Usuario (`DOCENTE` o `SECRETARIA`) que confirmó el envío manual en WhatsApp asistido
+          description: Usuario (`DOCENTE` o `SECRETARIA`) que confirmó el envío manual en WhatsApp asistido. `null` para el `REPRESENTANTE`
         intentos:
           type: integer
           minimum: 0
         idMensajeProveedor:
           type: [string, "null"]
+          description: Id del mensaje en el proveedor. `null` para el `REPRESENTANTE`
         creadaEn:
           type: string
           format: date-time

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
-from sqlalchemy import select, update
+from sqlalchemy import Select, select, update
 from sqlalchemy.orm import Session
 
 from app.antiduplicado import clave_antiduplicado_aviso
@@ -114,6 +114,18 @@ def _estado_inicial(contacto: Contacto, canal: str) -> tuple[str, str | None]:
     return ("PREPARADA" if canal == WHATSAPP_ASISTIDO else "EN_COLA"), None
 
 
+def _contactos_del_aviso(datos_evento: Mapping[str, Any], estudiante_id: uuid.UUID) -> Select[Any]:
+    """Contactos del estudiante; si el evento va dirigido a un representante (`representanteId`), solo los suyos."""
+    consulta = select(Contacto).where(Contacto.estudiante_id == estudiante_id).order_by(Contacto.creado_en, Contacto.id)
+    if "representanteId" not in datos_evento:
+        return consulta
+    try:
+        representante_id = uuid.UUID(str(datos_evento["representanteId"]))
+    except ValueError as error:
+        raise DatosDeAvisoInvalidos("representanteId no es un UUID") from error
+    return consulta.where(Contacto.representante_id == representante_id)
+
+
 def registrar_avisos(sesion: Session, evento: EventoRecibido, canales: Sequence[str] = CANALES_ACTIVOS) -> int:
     """Deja un aviso por contacto y canal. Devuelve cuántos nuevos creó (RF-34: uno por motivo y periodo)."""
     motivo = MOTIVO_POR_EVENTO[evento.tipo]
@@ -124,7 +136,7 @@ def registrar_avisos(sesion: Session, evento: EventoRecibido, canales: Sequence[
     creados = 0
     materia = str(evento.datos.get("materia", ""))
     dia = evento.datos.get("dia") or evento.datos.get("fecha")
-    for contacto in sesion.scalars(select(Contacto).where(Contacto.estudiante_id == datos.estudiante_id)):
+    for contacto in sesion.scalars(_contactos_del_aviso(evento.datos, datos.estudiante_id)):
         for canal in canales:
             clave = clave_antiduplicado_aviso(
                 contacto.id,

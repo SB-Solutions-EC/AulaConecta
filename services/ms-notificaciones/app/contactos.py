@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from pydantic.alias_generators import to_camel
 from sqlalchemy import select, update
@@ -96,9 +96,11 @@ def _whatsapp_valido(numero: str) -> str:
 def listar_contactos(
     usuario: UsuarioDeContactos,
     sesion: Sesion,
+    respuesta: Response,
     representante_id: Annotated[uuid.UUID | None, Query(alias="representanteId")] = None,
     estudiante_id: Annotated[uuid.UUID | None, Query(alias="estudianteId")] = None,
 ) -> list[Contacto]:
+    respuesta.headers.update({"Cache-Control": "no-store", "Pragma": "no-cache"})  # teléfonos: nada en cachés
     consulta = select(Contacto).order_by(Contacto.creado_en, Contacto.id)
     if not _es_personal(usuario):
         propio = _id_de(usuario)

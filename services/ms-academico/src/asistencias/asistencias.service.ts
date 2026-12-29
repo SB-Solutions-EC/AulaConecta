@@ -4,13 +4,15 @@ import { UsuarioToken } from '../autenticacion/verificador-jwt';
 import { PrismaService } from '../base-datos/prisma.service';
 import { ExcepcionApi, ExcepcionConflictoVersion } from '../comun/excepcion-api';
 import { Prisma } from '../generado/prisma/client';
+import { emitirFaltaRegistrada } from '../outbox/eventos';
 import { circuloDe } from '../personas/circulo';
 import { EstadoAsistencia, FiltroAsistencias, SolicitudAsistencia } from './solicitudes.dto';
 
 // Asistencia por materia y justificación (RF-21, CU-14, CU-19, RF-31). Reglas del contrato:
 //  - solo el DOCENTE de esa asignación registra la asistencia y es el ÚNICO que aprueba una justificación;
 //  - el ESTUDIANTE dueño de la falta solo la solicita; nadie más la cambia;
-//  - una falta que se marca FALTA sin justificar deja un evento en OUTBOX, en la misma transacción.
+//  - una falta que pasa a FALTA (sin justificar) deja un evento por representante en OUTBOX, en la misma transacción
+//    (contrato en src/outbox/eventos.ts); volver a guardar una falta que ya lo era no repite el aviso.
 
 export interface Asistencia {
   id: string;
@@ -177,11 +179,8 @@ export class ServicioAsistencias {
           select: seleccion,
         });
       }
-      if (solicitud.estado === 'FALTA') {
-        // El aviso al representante sale después (ms-notificaciones); aquí solo queda el evento pendiente
-        await tx.outbox.create({
-          data: { id: randomUUID(), tipo: 'academico.falta_registrada', payload: { asistenciaId: fila.id, matriculaId: matricula.id, fecha: solicitud.fecha } },
-        });
+      if (solicitud.estado === 'FALTA' && anterior?.estado !== 'FALTA') {
+        await emitirFaltaRegistrada(tx, { matriculaId: matricula.id, asignacionId: asignacion.id, fecha: solicitud.fecha });
       }
       return fila;
     });

@@ -48,6 +48,9 @@ npm run start:dev
 | `AULACONECTA_JWKS_URL` | `<IDENTIDAD_URL>/.well-known/jwks.json` | Llaves públicas de ms-identidad para validar los tokens de acceso |
 | `DATABASE_URL` | — | Conexión a `db_academico` con `usr_academico`. Sin ella el servicio arranca, pero no guarda datos |
 | `AULACONECTA_CLIENTE_SECRETO_ARCHIVO` | — | Archivo con el secreto de servicio. Sin él, crear cuentas responde 503; el resto del servicio funciona |
+| `RABBITMQ_URL` | — | `amqp://usuario:clave@host:5672/%2F`. Lleva la contraseña: no se registra. Sin ella el publicador de la outbox queda desactivado. La contraseña debe usar solo caracteres seguros para una URL (letras y números), o codificarse con porcentaje |
+| `OUTBOX_INTERVALO_MS` | `2000` | Cada cuánto el publicador busca eventos pendientes |
+| `OUTBOX_LOTE` | `50` | Eventos por pasada (máximo 500) |
 
 ## Imagen de Docker
 
@@ -74,6 +77,7 @@ src/
   configuracion-academica/  Año lectivo, trimestres, cursos y materias (RF-06, RF-07)
   identidad/           Cliente de ms-identidad con token de servicio (T1110-A)
   importacion/         Controles de carga de la nómina en Excel (T1112-A)
+  outbox/              Eventos de avisos: construcción del contrato (`eventos.ts`) y publicador hacia RabbitMQ (T1223-M)
   matriculas/          Matrícula individual y representaciones representante–estudiante (RF-04, RF-29)
   personas/            Docentes, estudiantes y representantes, con su cuenta en ms-identidad (RF-02, RF-05); círculo de visibilidad (`circulo.ts`)
   salud/               GET /health
@@ -241,6 +245,31 @@ y, al guardar una nota, `await this.cache.invalidar()`. Cada tablero se guarda `
 | `REDIS_URL` | Sin caché |
 | `REDIS_TTL_TABLERO` | 60 |
 | `METRICAS_PUERTO` | 9464 |
+
+## Outbox y publicador de eventos (T1223-M, RF-30, RF-31, RF-35)
+
+**Qué se emite.** En la misma transacción que el cambio se escribe en la tabla `outbox` un evento por cada representante del estudiante (sin representantes no se escribe nada):
+
+| Evento (clave de enrutamiento) | Cuándo | Cuerpo JSON |
+|---|---|---|
+| `academico.promedio_bajo` | Al guardar una calificación cuya `notaFinal` pasa a ser menor que 7 desde nula o desde 7 o más. Volver a guardar una nota ya baja no repite el aviso | `estudianteId`, `representanteId`, `periodo`, `representante`, `estudiante`, `materia` |
+| `academico.falta_registrada` | Al marcar `FALTA` una asistencia que no lo era. Volver a guardar la misma falta no repite el aviso | los anteriores más `fecha` (`dd/mm/aaaa`) y `dia` (`aaaa-mm-dd`, clave antiduplicado) |
+
+`periodo` es `<año lectivo>-T<trimestre>` (p. ej. `2026-2027-T1`). Para una falta, el trimestre es el que contiene la fecha; en un hueco entre trimestres, el último que ya empezó; si la fecha es anterior al primero, no se genera el aviso (se registra una advertencia sin datos). **El recálculo por cambio de ponderaciones (RNF-10) también avisa:** si una nota de un trimestre abierto pasa de 7 o más (o sin nota) a menos de 7, escribe el evento en la misma transacción de esa nota (que además incrementa su versión y queda auditada). El recálculo usa una transacción corta por nota con bloqueo optimista y relee la fila si el docente guardó a la vez (3 intentos). El consumidor deduplica por estudiante, materia y periodo (RF-34): un segundo cruce por debajo de 7 en el mismo periodo no reenvía el aviso.
+
+`representante`, `estudiante` y `materia` se normalizan (espacios, 100 caracteres máximo, sin enlaces, correos, números de 7 o más dígitos ni nada con forma de nota). **Nunca viajan notas, cédulas ni teléfonos (RNF-05).** Un representante dado de baja no recibe avisos. El contrato lo fija el consumidor (`services/ms-notificaciones/app/avisos.py`).
+
+**Publicación (`src/outbox/`).** Con `RABBITMQ_URL`, `PublicadorOutbox` sondea la tabla cada `OUTBOX_INTERVALO_MS`, lee hasta `OUTBOX_LOTE` filas con `publicado_en IS NULL` por `creado_en` y publica cada una en el exchange `aulaconecta.eventos` (`topic`, durable) con la clave de enrutamiento igual al tipo, `messageId` igual al `id` de la fila, `contentType: application/json`, `deliveryMode: 2` y `timestamp`. Solo tras el ack del broker (canal con confirmaciones) marca `publicado_en` con una actualización condicional.
+
+- **Garantía: al menos una vez.** Si la instancia cae entre el ack y la marca, el evento se reenvía; ms-notificaciones es idempotente por `messageId`.
+- **Sin llamadas de red dentro de transacciones de base de datos.** La lectura, la publicación y la marca son pasos separados.
+- **Varias instancias:** publica una sola, la que obtiene `pg_try_advisory_lock` (bloqueo de sesión sobre una conexión dedicada). Se libera sola si esa instancia muere. No se usa `FOR UPDATE SKIP LOCKED` porque obligaría a mantener la transacción abierta durante la llamada a RabbitMQ.
+- **Resiliencia:** el arranque y `/health` no dependen de RabbitMQ. Si el broker no responde o rechaza, reintento con backoff exponencial de 1 s hasta 30 s y reconexión; timeouts de conexión (10 s) y de confirmación (10 s) y latido de 30 s. Los mensajes se publican con `mandatory`: si todavía no hay una cola enlazada (ms-notificaciones no ha arrancado), el evento queda pendiente y se reintenta, no se pierde.
+- **Cierres acotados:** abrir canal, declarar el exchange y cerrar la conexión tienen tope de 4 s (amqplib solo responde el cierre al recibir CloseOk); al vencer se destruye el socket y se sigue con el backoff. El apagado espera a lo sumo 5 s la pasada en curso. Tras 3 fallos seguidos el líder suelta el bloqueo para que otra instancia lo tome, y antes de cada fila del lote se comprueba que el bloqueo siga siendo suyo.
+- **Filas imposibles de publicar** (tipo desconocido, cuerpo que no es un objeto o de más de 60 KB) se omiten hasta el reinicio para no bloquear el lote; se registran solo con su id y tipo, nunca con el cuerpo.
+- **Métricas** (puerto interno): `aulaconecta_outbox_eventos_total{resultado="publicado|error|descartado"}` y `aulaconecta_outbox_pendientes`.
+
+Pruebas: `src/outbox/*.spec.ts` (unitarias, con un canal falso) y `test/outbox-rabbitmq.e2e.spec.ts` (RabbitMQ real con Testcontainers).
 
 ## Comunicación con ms-identidad
 
@@ -631,6 +660,7 @@ Corre contra la referencia (`referencia/modulo-exportacion-referencia.ts`, 51 pr
 | Sprint 6 (02/12) | API del tablero con índices y vistas SQL (usa `CacheTablero`) | Pendiente (T1202-M) |
 | Sprint 6 (03/12) | Pruebas de exportación segura (inyección de fórmulas en celdas) | Listo (T1203-A) |
 | Sprint 6 (03/12) | Exportación a Excel con el formato para los sistemas oficiales (usa `crearLibroSeguro`) | Pendiente (T1203-M) |
+| Sprint 8 (28/12) | Publicador de la outbox hacia RabbitMQ y eventos de avisos con el contrato de ms-notificaciones | Listo (T1223-M) |
 | Sprint 4 en adelante | Módulos académicos según el Product Backlog | |
 
 Responsable del área: @cmacuna7.

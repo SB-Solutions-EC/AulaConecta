@@ -86,4 +86,36 @@ describe('cargarConfiguracion', () => {
 
     expect(() => cargarConfiguracion()).toThrow('AULACONECTA_JWKS_URL');
   });
+
+  describe('publicador de la outbox (T1223-M)', () => {
+    it('queda sin URL y con 2 s y lote de 50 por defecto', () => {
+      delete process.env.RABBITMQ_URL;
+      delete process.env.OUTBOX_INTERVALO_MS;
+      delete process.env.OUTBOX_LOTE;
+
+      expect(cargarConfiguracion().rabbitmq).toEqual({ url: undefined, intervaloMs: 2000, lote: 50 });
+    });
+
+    it('lee la URL, el intervalo y el lote', () => {
+      vi.stubEnv('RABBITMQ_URL', 'amqp://usuario:clave@rabbitmq:5672/%2F');
+      vi.stubEnv('OUTBOX_INTERVALO_MS', '500');
+      vi.stubEnv('OUTBOX_LOTE', '10');
+
+      expect(cargarConfiguracion().rabbitmq).toEqual({ url: 'amqp://usuario:clave@rabbitmq:5672/%2F', intervaloMs: 500, lote: 10 });
+    });
+
+    it('rechaza una URL inválida sin repetirla en el mensaje (lleva la contraseña)', () => {
+      vi.stubEnv('RABBITMQ_URL', 'http://usuario:clave-secreta@rabbitmq');
+
+      expect(() => cargarConfiguracion()).toThrow('RABBITMQ_URL debe usar amqp o amqps.');
+      vi.stubEnv('RABBITMQ_URL', 'no es una url con clave-secreta');
+      expect(() => cargarConfiguracion()).toThrow(/^RABBITMQ_URL no es una URL válida\.$/);
+    });
+
+    it.each(['0', '-1', 'abc', '1.5', '501'])('rechaza OUTBOX_LOTE=%s', (valor) => {
+      vi.stubEnv('OUTBOX_LOTE', valor);
+
+      expect(() => cargarConfiguracion()).toThrow('OUTBOX_LOTE');
+    });
+  });
 });

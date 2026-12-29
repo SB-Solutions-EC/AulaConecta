@@ -5,6 +5,7 @@ import { ExcepcionApi, ExcepcionConflictoVersion } from '../comun/excepcion-api'
 import { UsuarioToken } from '../autenticacion/verificador-jwt';
 import { calcularCalificacionInmediata, truncarADosDecimales } from '../generado/calculo-notas';
 import { Prisma } from '../generado/prisma/client';
+import { emitirPromedioBajoSiCruza } from '../outbox/eventos';
 import { circuloDe } from '../personas/circulo';
 import { instantaneaNota, registrarCambioAcademico } from '../auditoria/auditoria-academica';
 import { ServicioParametros } from '../parametros/parametros.service';
@@ -103,6 +104,8 @@ export class ServicioCalificaciones {
       actualizadoPor: usuario.id,
     };
 
+    // Evento de promedio bajo (T1223-M): se escribe en la misma transacción que la nota
+    const avisoBase = { matriculaId: matricula.id, asignacionId: asignacion.id, trimestre: periodo.numero, nueva: resultado.notaFinal };
     const clave = { matriculaId: matricula.id, asignacionId: asignacion.id, periodoId: periodo.id };
     const actual = await this.prisma.calificacion.findUnique({ where: { matriculaId_asignacionId_periodoId: clave }, include: conPeriodo });
 
@@ -113,6 +116,7 @@ export class ServicioCalificaciones {
       return this.prisma.$transaction(async (tx) => {
         const creada = await tx.calificacion.create({ data: { id: solicitud.id ?? randomUUID(), ...clave, ...datos }, include: conPeriodo });
         await registrarCambioAcademico(tx, 'CALIFICACION', creada.id, 'CREATE', null, instantaneaNota(creada), usuario.id);
+        await emitirPromedioBajoSiCruza(tx, { ...avisoBase, anterior: null });
         return aRespuesta(creada);
       });
     }
@@ -130,6 +134,7 @@ export class ServicioCalificaciones {
       }
       const nueva = await tx.calificacion.findUniqueOrThrow({ where: { id: actual.id }, include: conPeriodo });
       await registrarCambioAcademico(tx, 'CALIFICACION', nueva.id, 'UPDATE', instantaneaNota(actual), instantaneaNota(nueva), usuario.id);
+      await emitirPromedioBajoSiCruza(tx, { ...avisoBase, anterior: numero(actual.notaFinal) });
       return aRespuesta(nueva);
     });
   }

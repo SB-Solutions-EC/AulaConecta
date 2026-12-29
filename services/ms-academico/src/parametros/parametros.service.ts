@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { UsuarioToken } from '../autenticacion/verificador-jwt';
 import { PrismaService } from '../base-datos/prisma.service';
 import { ExcepcionApi } from '../comun/excepcion-api';
 import { calcularCalificacionInmediata, PONDERACIONES_OFICIALES, validarPonderaciones, type PonderacionesCalificacion } from '../generado/calculo-notas';
 import { Prisma } from '../generado/prisma/client';
 import { instantaneaNota, registrarCambioAcademico } from '../auditoria/auditoria-academica';
+import { emitirPromedioBajoSiCruza } from '../outbox/eventos';
 import { SolicitudParametro } from './solicitudes.dto';
 
 // Parámetros del colegio (RNF-10). Al cambiar las ponderaciones se recalculan las notas de los trimestres ABIERTOS
@@ -12,6 +13,25 @@ import { SolicitudParametro } from './solicitudes.dto';
 
 export const CLAVE_PONDERACIONES = 'ponderaciones_calificaciones';
 const MINIMO_APROBACION_OFICIAL = 7;
+/** Filas que se leen por página al recalcular; cada fila se actualiza en su propia transacción corta. */
+const TAMANO_PAGINA_RECALCULO = 100;
+const INTENTOS_POR_FILA = 3;
+
+const seleccionRecalculo = {
+  id: true,
+  version: true,
+  matriculaId: true,
+  asignacionId: true,
+  periodo: { select: { numero: true } },
+  aportesBloque1: true,
+  aportesBloque2: true,
+  refuerzo: true,
+  notaProyecto: true,
+  notaExamen: true,
+  notaFinal: true,
+  cualitativo: true,
+} as const;
+type FilaRecalculo = Prisma.CalificacionGetPayload<{ select: typeof seleccionRecalculo }>;
 
 export interface Parametro {
   id: string;
@@ -29,6 +49,8 @@ const aRespuesta = (fila: { id: string; clave: string; valor: Prisma.JsonValue; 
 
 @Injectable()
 export class ServicioParametros {
+  private readonly registro = new Logger('Parametros');
+
   constructor(private readonly prisma: PrismaService) {}
 
   async listar(): Promise<Parametro[]> {
@@ -69,7 +91,7 @@ export class ServicioParametros {
     }
 
     const cambiaPonderaciones = solicitud.clave === CLAVE_PONDERACIONES;
-    return this.prisma.$transaction(async (tx) => {
+    const guardado = await this.prisma.$transaction(async (tx) => {
       // Bloqueo optimista: si otro administrador cambió antes, no se pisa
       const { count } = await tx.parametro.updateMany({
         where: { id: actual.id, version: actual.version },
@@ -78,33 +100,110 @@ export class ServicioParametros {
       if (count === 0) {
         throw new ExcepcionApi(409, 'CONFLICTO_VERSION', 'El parámetro cambió mientras lo editabas.');
       }
-      if (cambiaPonderaciones) {
-        await this.recalcularAbiertos(tx, { aportes: valor.aportes as number, proyecto: valor.proyecto as number, examen: valor.examen as number }, usuario.id);
-      }
       return aRespuesta(await tx.parametro.findUniqueOrThrow({ where: { id: actual.id } }));
     });
+    if (cambiaPonderaciones) {
+      // Después del commit y en transacciones cortas por nota: la vigencia de las ponderaciones no espera al recálculo
+      await this.recalcularAbiertos({ aportes: valor.aportes as number, proyecto: valor.proyecto as number, examen: valor.examen as number }, usuario.id);
+    }
+    return guardado;
   }
 
-  /** Vuelve a calcular la nota final y el cualitativo de las calificaciones de trimestres abiertos. */
-  private async recalcularAbiertos(tx: Prisma.TransactionClient, ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<void> {
-    const filas = await tx.calificacion.findMany({
-      where: { periodo: { cerrado: false } },
-      select: { id: true, aportesBloque1: true, aportesBloque2: true, refuerzo: true, notaProyecto: true, notaExamen: true, notaFinal: true, cualitativo: true },
-    });
-    const aNumero = (valor: Prisma.Decimal | null): number | undefined => (valor === null ? undefined : valor.toNumber());
-    for (const fila of filas) {
-      const resultado = calcularCalificacionInmediata(
-        {
-          aportesBloque1: fila.aportesBloque1.map((n) => n.toNumber()),
-          aportesBloque2: fila.aportesBloque2.map((n) => n.toNumber()),
-          refuerzo: aNumero(fila.refuerzo),
-          notaProyecto: aNumero(fila.notaProyecto),
-          notaExamen: aNumero(fila.notaExamen),
-        },
-        ponderaciones,
-      );
-      await tx.calificacion.update({ where: { id: fila.id }, data: { notaFinal: resultado.notaFinal, cualitativo: resultado.cualitativo } });
-      await registrarCambioAcademico(tx, 'CALIFICACION', fila.id, 'UPDATE', instantaneaNota(fila), { ...instantaneaNota(fila), notaFinal: resultado.notaFinal, cualitativo: resultado.cualitativo }, usuarioId);
+  /**
+   * Vuelve a calcular la nota final y el cualitativo de las calificaciones de trimestres abiertos (RNF-10).
+   * Lee por páginas (cursor de id) y actualiza cada página en una transacción corta (100 notas) con bloqueo
+   * optimista, para no pisar lo que un docente guarde a la vez. Una nota que baja de 7 deja el aviso al
+   * representante en la misma transacción. Sin llamadas de red: el publicador envía después.
+   */
+  private async recalcularAbiertos(ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<void> {
+    let cursor: string | undefined;
+    for (;;) {
+      const pagina = await this.prisma.calificacion.findMany({
+        where: { periodo: { cerrado: false } },
+        select: seleccionRecalculo,
+        orderBy: { id: 'asc' },
+        take: TAMANO_PAGINA_RECALCULO,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      await this.recalcularPagina(pagina, ponderaciones, usuarioId);
+      if (pagina.length < TAMANO_PAGINA_RECALCULO) {
+        return;
+      }
+      cursor = pagina[pagina.length - 1].id;
     }
+  }
+
+  /** Nunca lanza. Las notas que cambiaron a la vez se reintentan una a una; si falla la página, se rehace nota por nota. */
+  private async recalcularPagina(pagina: FilaRecalculo[], ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<void> {
+    let conflictos: FilaRecalculo[];
+    try {
+      conflictos = await this.prisma.$transaction(async (tx) => {
+        const sinAplicar: FilaRecalculo[] = [];
+        for (const fila of pagina) {
+          if (!(await this.aplicarRecalculo(tx, fila, ponderaciones, usuarioId))) {
+            sinAplicar.push(fila);
+          }
+        }
+        return sinAplicar;
+      });
+    } catch {
+      // Una nota con problemas no debe frenar a las demás: la página se rehace nota por nota
+      conflictos = pagina;
+    }
+    for (const fila of conflictos) {
+      await this.reintentarFila(fila.id, ponderaciones, usuarioId);
+    }
+  }
+
+  /** Relee la nota y recalcula con sus aportes actuales, hasta 3 veces. Nunca lanza: solo registra el id. */
+  private async reintentarFila(id: string, ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<void> {
+    try {
+      for (let intento = 0; intento < INTENTOS_POR_FILA; intento++) {
+        const fila = await this.prisma.calificacion.findFirst({ where: { id, periodo: { cerrado: false } }, select: seleccionRecalculo });
+        if (fila === null || (await this.prisma.$transaction((tx) => this.aplicarRecalculo(tx, fila, ponderaciones, usuarioId)))) {
+          return;
+        }
+      }
+      this.registro.warn(`La calificación ${id} cambió en cada intento: no se recalculó con las ponderaciones nuevas.`);
+    } catch {
+      this.registro.warn(`No se pudo recalcular la calificación ${id}.`);
+    }
+  }
+
+  /** True si la nota quedó al día; false si la versión ya no coincide (alguien la guardó a la vez). */
+  private async aplicarRecalculo(tx: Prisma.TransactionClient, fila: FilaRecalculo, ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<boolean> {
+    const aNumero = (valor: Prisma.Decimal | null): number | undefined => (valor === null ? undefined : valor.toNumber());
+    const resultado = calcularCalificacionInmediata(
+      {
+        aportesBloque1: fila.aportesBloque1.map((n) => n.toNumber()),
+        aportesBloque2: fila.aportesBloque2.map((n) => n.toNumber()),
+        refuerzo: aNumero(fila.refuerzo),
+        notaProyecto: aNumero(fila.notaProyecto),
+        notaExamen: aNumero(fila.notaExamen),
+      },
+      ponderaciones,
+    );
+    // Si el cálculo no cambia nada no se escribe: así no se invalida la versión que ve cada docente
+    if (fila.notaFinal?.toNumber() === resultado.notaFinal && fila.cualitativo === resultado.cualitativo) {
+      return true;
+    }
+    const { count } = await tx.calificacion.updateMany({
+      // El trimestre se vuelve a comprobar: si se cerró mientras tanto, sus notas ya no se tocan (RN-18)
+      where: { id: fila.id, version: fila.version, periodo: { cerrado: false } },
+      data: { notaFinal: resultado.notaFinal, cualitativo: resultado.cualitativo, version: { increment: 1 } },
+    });
+    if (count === 0) {
+      return false;
+    }
+    const anterior = instantaneaNota(fila);
+    await registrarCambioAcademico(tx, 'CALIFICACION', fila.id, 'UPDATE', anterior, { ...anterior, notaFinal: resultado.notaFinal, cualitativo: resultado.cualitativo }, usuarioId);
+    await emitirPromedioBajoSiCruza(tx, {
+      matriculaId: fila.matriculaId,
+      asignacionId: fila.asignacionId,
+      trimestre: fila.periodo.numero,
+      anterior: fila.notaFinal === null ? null : fila.notaFinal.toNumber(),
+      nueva: resultado.notaFinal,
+    });
+    return true;
   }
 }

@@ -58,10 +58,12 @@ function urlHttp(variable: string, valor: string): string {
   return url.toString().replace(/\/$/, '');
 }
 
-function enteroPositivo(variable: string, valor: string | undefined, porDefecto: number): number {
+const LOTE_MAXIMO_OUTBOX = 500;
+
+function enteroPositivo(variable: string, valor: string | undefined, porDefecto: number, maximo = Number.MAX_SAFE_INTEGER): number {
   const numero = valor === undefined || valor === '' ? porDefecto : Number(valor);
-  if (!Number.isInteger(numero) || numero < 1) {
-    throw new Error(`${variable} debe ser un entero mayor que 0.`);
+  if (!Number.isInteger(numero) || numero < 1 || numero > maximo) {
+    throw new Error(`${variable} debe ser un entero entre 1 y ${maximo}.`);
   }
   return numero;
 }
@@ -110,7 +112,7 @@ export function cargarConfiguracion(): Configuracion {
     rabbitmq: {
       url: urlAmqp(process.env.RABBITMQ_URL),
       intervaloMs: enteroPositivo('OUTBOX_INTERVALO_MS', process.env.OUTBOX_INTERVALO_MS, 2000),
-      lote: enteroPositivo('OUTBOX_LOTE', process.env.OUTBOX_LOTE, 50),
+      lote: enteroPositivo('OUTBOX_LOTE', process.env.OUTBOX_LOTE, 50, LOTE_MAXIMO_OUTBOX),
     },
     // En producción Swagger se apaga salvo que se pida explícitamente.
     swaggerHabilitado: (process.env.SWAGGER_HABILITADO ?? (entorno === 'production' ? 'false' : 'true')) === 'true',

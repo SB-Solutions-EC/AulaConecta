@@ -306,6 +306,8 @@ services:
       # Cálculo de notas compartido con la PWA (T1117-M)
       additional_contexts:
         calculo-notas: ../packages/calculo-notas
+    # Da tiempo a que el publicador de la outbox cierre su conexión (T1223-M)
+    stop_grace_period: 30s
     read_only: true
     tmpfs:
       - /tmp

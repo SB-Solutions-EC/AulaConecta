@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../base-datos/prisma.service';
 import { ConfiguracionRabbitmq } from '../config/configuracion';
 import { eventosOutbox, eventosOutboxPendientes } from '../metricas/metricas';
-import { ConectarAmqp, conectarAmqp, ConexionAmqp, PropiedadesMensaje } from './amqp';
+import { acotar, ConectarAmqp, conectarAmqp, ConexionAmqp, PropiedadesMensaje } from './amqp';
 import { CerraduraLider, CrearCerradura, crearCerraduraPg } from './cerradura-lider';
 import { EXCHANGE_EVENTOS, TIPOS_DE_EVENTO } from './eventos';
 
@@ -28,6 +28,10 @@ export interface PuertosOutbox {
 const puertosReales: PuertosOutbox = { conectar: conectarAmqp, crearCerradura: crearCerraduraPg };
 
 export const ESPERA_MINIMA_MS = 1000;
+/** Fallos seguidos tras los cuales el líder suelta el bloqueo para que otra instancia (con mejor conexión) lo tome. */
+export const FALLOS_PARA_CEDER = 3;
+/** Cuánto espera el apagado a que termine la pasada en curso. */
+export const ESPERA_APAGADO_MS = 5000;
 export const ESPERA_MAXIMA_MS = 30_000;
 const CONTENT_TYPE = 'application/json';
 const PERSISTENTE = 2;
@@ -107,7 +111,8 @@ export class PublicadorOutbox implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     this.detenido = true;
     this.despertar?.();
-    await this.ciclo;
+    // Acotado: una pasada atascada no debe dejar el proceso colgado con el bloqueo tomado
+    await acotar(this.ciclo ?? Promise.resolve(), ESPERA_APAGADO_MS, 'Apagado del publicador').catch(() => undefined);
     await this.cerrarConexion();
     await this.cerradura?.liberar();
   }
@@ -149,7 +154,16 @@ export class PublicadorOutbox implements OnModuleInit, OnModuleDestroy {
       const espera = esperaTrasFallo(this.fallos);
       this.registro.warn(`No se pudo publicar la outbox (${describir(error)}); se reintenta en ${espera / 1000} s.`);
       await this.cerrarConexion();
+      await this.cederLiderazgoSiNoPuede();
+      await this.actualizarPendientes();
       return espera;
+    }
+  }
+
+  /** Un líder que no logra publicar no debe retener el bloqueo para siempre. */
+  private async cederLiderazgoSiNoPuede(): Promise<void> {
+    if (this.fallos >= FALLOS_PARA_CEDER) {
+      await this.cerradura?.liberar().catch(() => undefined);
     }
   }
 
@@ -187,7 +201,8 @@ export class PublicadorOutbox implements OnModuleInit, OnModuleDestroy {
       select: { id: true, tipo: true, payload: true, creadoEn: true },
     });
     for (const fila of filas) {
-      if (this.detenido) {
+      // Si el bloqueo cayó a mitad del lote, otra instancia puede estar publicando: se corta
+      if (this.detenido || !this.laCerradura().esLider()) {
         break;
       }
       await this.publicarFila(conexion, fila);
@@ -210,7 +225,12 @@ export class PublicadorOutbox implements OnModuleInit, OnModuleDestroy {
     eventosOutbox.inc({ resultado: 'publicado' });
   }
 
+  /** La métrica nunca debe alterar el resultado de la pasada: su error se registra y se ignora. */
   private async actualizarPendientes(): Promise<void> {
-    eventosOutboxPendientes.set(await this.prisma.outbox.count({ where: { publicadoEn: null } }));
+    try {
+      eventosOutboxPendientes.set(await this.prisma.outbox.count({ where: { publicadoEn: null } }));
+    } catch (error) {
+      this.registro.warn(`No se pudo contar los eventos pendientes (${describir(error)}).`);
+    }
   }
 }

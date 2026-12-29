@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registroMetricas } from '../metricas/metricas';
 import { ConexionAmqp, PropiedadesMensaje } from './amqp';
 import { EXCHANGE_EVENTOS, TIPO_FALTA_REGISTRADA, TIPO_PROMEDIO_BAJO } from './eventos';
-import { aMensaje, esperaTrasFallo, PublicadorOutbox, PuertosOutbox } from './publicador-outbox.service';
+import { aMensaje, ESPERA_APAGADO_MS, esperaTrasFallo, PublicadorOutbox, PuertosOutbox } from './publicador-outbox.service';
 
 const ID_1 = '11111111-1111-4111-8111-111111111111';
 const ID_2 = '22222222-2222-4222-8222-222222222222';
@@ -26,7 +26,7 @@ function armar(opciones: { url?: string | null; filas?: unknown[]; lote?: number
   };
   const conexion: ConexionAmqp = { canal, cerrar: vi.fn(async () => undefined), alPerderse: vi.fn() };
   const conectar = vi.fn(async () => conexion);
-  const cerradura = { adquirir: vi.fn(async () => opciones.lider ?? true), liberar: vi.fn(async () => undefined) };
+  const cerradura = { adquirir: vi.fn(async () => opciones.lider ?? true), esLider: vi.fn(() => opciones.lider ?? true), liberar: vi.fn(async () => undefined) };
   const puertos: PuertosOutbox = { conectar, crearCerradura: () => cerradura };
   const prisma = {
     outbox: {
@@ -206,5 +206,55 @@ describe('PublicadorOutbox', () => {
     await servicio.ejecutarPasada();
 
     expect(await valorMetrica('aulaconecta_outbox_eventos_total', 'publicado')).toBe(antes + 1);
+  });
+
+  it('suelta el bloqueo tras 3 fallos seguidos para que otra instancia lo tome', async () => {
+    const { servicio, cerradura } = armar({ filas: [fila(ID_1)], publicar: () => Promise.reject(new Error('nack')) });
+
+    await servicio.ejecutarPasada();
+    await servicio.ejecutarPasada();
+    expect(cerradura.liberar).not.toHaveBeenCalled();
+    await servicio.ejecutarPasada();
+
+    expect(cerradura.liberar).toHaveBeenCalledTimes(1);
+  });
+
+  it('si falla el conteo de pendientes no cierra la conexión ni aplica backoff', async () => {
+    const { servicio, prisma, conexion } = armar({ filas: [fila(ID_1)] });
+    prisma.outbox.count.mockRejectedValue(new Error('base caída'));
+
+    expect(await servicio.ejecutarPasada()).toBe(2000);
+    expect(conexion.cerrar).not.toHaveBeenCalled();
+  });
+
+  it('actualiza los pendientes también cuando falla la publicación', async () => {
+    const { servicio, prisma } = armar({ filas: [fila(ID_1)], publicar: () => Promise.reject(new Error('nack')) });
+
+    await servicio.ejecutarPasada();
+
+    expect(prisma.outbox.count).toHaveBeenCalled();
+  });
+
+  it('corta el lote si el bloqueo cae a mitad', async () => {
+    const { servicio, cerradura, publicaciones } = armar({ filas: [fila(ID_1), fila(ID_2)] });
+    cerradura.esLider.mockReturnValueOnce(true).mockReturnValue(false);
+
+    await servicio.ejecutarPasada();
+
+    expect(publicaciones.map((p) => p.propiedades.messageId)).toEqual([ID_1]);
+  });
+
+  it('el apagado no se cuelga si la pasada en curso nunca termina', async () => {
+    vi.useFakeTimers();
+    try {
+      const { servicio } = armar({ filas: [fila(ID_1)], publicar: () => new Promise<void>(() => undefined) });
+      servicio.onModuleInit();
+      await vi.advanceTimersByTimeAsync(100);
+      const cierre = servicio.onModuleDestroy();
+      await vi.advanceTimersByTimeAsync(ESPERA_APAGADO_MS + 100);
+      await expect(cierre).resolves.toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -112,7 +112,7 @@ describe('cargarConfiguracion', () => {
       expect(() => cargarConfiguracion()).toThrow(/^RABBITMQ_URL no es una URL válida\.$/);
     });
 
-    it.each(['0', '-1', 'abc', '1.5'])('rechaza OUTBOX_LOTE=%s', (valor) => {
+    it.each(['0', '-1', 'abc', '1.5', '501'])('rechaza OUTBOX_LOTE=%s', (valor) => {
       vi.stubEnv('OUTBOX_LOTE', valor);
 
       expect(() => cargarConfiguracion()).toThrow('OUTBOX_LOTE');

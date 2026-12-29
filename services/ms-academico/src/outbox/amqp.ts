@@ -7,6 +7,34 @@ import { EXCHANGE_EVENTOS } from './eventos';
 export const TIEMPO_CONEXION_MS = 10_000;
 export const TIEMPO_CONFIRMACION_MS = 10_000;
 const LATIDO_SEGUNDOS = 30;
+/** Tope de cada paso de apertura y de cierre: amqplib solo responde el cierre al recibir CloseOk y, si el socket muere antes, nunca resuelve. */
+export const TIEMPO_PASO_MS = 4000;
+
+/** Espera `promesa` hasta `ms`; al vencer ejecuta `alVencer` (destruir el socket) y rechaza. */
+export async function acotar<T>(promesa: Promise<T>, ms: number, motivo: string, alVencer?: () => void): Promise<T> {
+  let temporizador: NodeJS.Timeout | undefined;
+  const vencimiento = new Promise<never>((_, rechazar) => {
+    temporizador = setTimeout(() => {
+      alVencer?.();
+      rechazar(new Error(`${motivo}: sin respuesta a tiempo.`));
+    }, ms);
+  });
+  try {
+    return await Promise.race([promesa, vencimiento]);
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+/** Corta el socket de la conexión de amqplib (no hay API pública para ello). */
+function destruirSocket(conexion: amqplib.ChannelModel): void {
+  (conexion as unknown as { connection?: { stream?: { destroy(): void } } }).connection?.stream?.destroy();
+}
+
+/** Cierre acotado: si no llega CloseOk a tiempo se destruye el socket y se descarta la conexión. */
+export async function cerrarAcotado(conexion: amqplib.ChannelModel, ms = TIEMPO_PASO_MS): Promise<void> {
+  await acotar(conexion.close(), ms, 'Cierre de la conexión AMQP', () => destruirSocket(conexion)).catch(() => destruirSocket(conexion));
+}
 
 export interface PropiedadesMensaje {
   messageId: string;
@@ -62,42 +90,49 @@ class CanalConfirmado implements CanalPublicacion {
     this.devuelto = false;
     return new Promise<void>((resolver, rechazar) => {
       const vencimiento = setTimeout(() => rechazar(new Error('El broker no confirmó el evento a tiempo.')), TIEMPO_CONFIRMACION_MS);
-      this.canal.publish(exchange, clave, contenido, { ...propiedades, mandatory: true }, (error) => {
+      try {
+        this.canal.publish(exchange, clave, contenido, { ...propiedades, mandatory: true }, (error) => {
+          clearTimeout(vencimiento);
+          if (error) {
+            rechazar(error);
+          } else if (this.devuelto) {
+            rechazar(new SinRutaError());
+          } else {
+            resolver();
+          }
+        });
+      } catch (error) {
+        // publish puede lanzar de forma síncrona (canal cerrado): sin esto el temporizador quedaría vivo
         clearTimeout(vencimiento);
-        if (error) {
-          rechazar(error);
-        } else if (this.devuelto) {
-          rechazar(new SinRutaError());
-        } else {
-          resolver();
-        }
-      });
+        rechazar(error);
+      }
     });
   }
 }
 
 export const conectarAmqp: ConectarAmqp = async (url) => {
-  const conexion = await amqplib.connect(conLatido(url), { timeout: TIEMPO_CONEXION_MS });
+  const conexion = await acotar(amqplib.connect(conLatido(url), { timeout: TIEMPO_CONEXION_MS }), TIEMPO_CONEXION_MS + TIEMPO_PASO_MS, 'Conexión AMQP');
   let avisar: (() => void) | undefined;
   const perdida = (): void => avisar?.();
   // Sin escuchar 'error' un corte tumbaría el proceso
   conexion.on('error', () => undefined);
   conexion.on('close', perdida);
+  const cortar = (): void => destruirSocket(conexion);
   try {
-    const canal = await conexion.createConfirmChannel();
+    const canal = await acotar(conexion.createConfirmChannel(), TIEMPO_PASO_MS, 'Apertura del canal', cortar);
     canal.on('error', () => undefined);
     canal.on('close', perdida);
     // Idempotente: mismos argumentos que declara el consumidor
-    await canal.assertExchange(EXCHANGE_EVENTOS, 'topic', { durable: true });
+    await acotar(canal.assertExchange(EXCHANGE_EVENTOS, 'topic', { durable: true }), TIEMPO_PASO_MS, 'Declaración del exchange', cortar);
     return {
       canal: new CanalConfirmado(canal),
-      cerrar: () => conexion.close().catch(() => undefined),
+      cerrar: () => cerrarAcotado(conexion),
       alPerderse: (callback) => {
         avisar = callback;
       },
     };
   } catch (error) {
-    await conexion.close().catch(() => undefined);
+    await cerrarAcotado(conexion);
     throw error;
   }
 };

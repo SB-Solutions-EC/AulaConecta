@@ -9,12 +9,13 @@ import { ConfiguracionAcademicaModule } from './configuracion-academica/configur
 import { MatriculasModule } from './matriculas/matriculas.module';
 import { MetricasModule } from './metricas/metricas.module';
 import { NucleoModule } from './nucleo.module';
+import { OutboxModule } from './outbox/outbox.module';
 import { PersonasModule } from './personas/personas.module';
 import { ParametrosModule } from './parametros/parametros.module';
 import { PlanificacionesModule } from './planificaciones/planificaciones.module';
 import { TareasModule } from './tareas/tareas.module';
 
 @Module({
-  imports: [NucleoModule, MetricasModule, CacheModule, ConfiguracionAcademicaModule, PersonasModule, AsignacionesModule, CalificacionesModule, MatriculasModule, TareasModule, AlertasModule, PlanificacionesModule, AsistenciasModule, ComportamientoModule, ParametrosModule],
+  imports: [NucleoModule, MetricasModule, CacheModule, ConfiguracionAcademicaModule, PersonasModule, AsignacionesModule, CalificacionesModule, MatriculasModule, TareasModule, AlertasModule, PlanificacionesModule, AsistenciasModule, ComportamientoModule, ParametrosModule, OutboxModule],
 })
 export class AppModule {}

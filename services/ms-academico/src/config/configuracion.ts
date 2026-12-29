@@ -23,12 +23,21 @@ export interface ConfiguracionRedis {
   ttlTableroSegundos: number;
 }
 
+/** Publicador de la outbox hacia RabbitMQ (T1223-M). Sin URL queda desactivado. */
+export interface ConfiguracionRabbitmq {
+  /** RABBITMQ_URL: lleva la contraseña, nunca se registra en los logs. */
+  url?: string;
+  intervaloMs: number;
+  lote: number;
+}
+
 export interface Configuracion {
   entorno: string;
   puerto: number;
   /** Puerto interno de las métricas de Prometheus (T1202-A); -1 lo apaga. El gateway no lo publica. */
   metricasPuerto: number;
   redis: ConfiguracionRedis;
+  rabbitmq: ConfiguracionRabbitmq;
   swaggerHabilitado: boolean;
   /** URL de db_academico (DATABASE_URL); sin ella el servicio arranca, pero no puede guardar datos. */
   baseDatosUrl?: string;
@@ -47,6 +56,31 @@ function urlHttp(variable: string, valor: string): string {
     throw new Error(`${variable} debe usar http o https: ${valor}`);
   }
   return url.toString().replace(/\/$/, '');
+}
+
+function enteroPositivo(variable: string, valor: string | undefined, porDefecto: number): number {
+  const numero = valor === undefined || valor === '' ? porDefecto : Number(valor);
+  if (!Number.isInteger(numero) || numero < 1) {
+    throw new Error(`${variable} debe ser un entero mayor que 0.`);
+  }
+  return numero;
+}
+
+function urlAmqp(valor: string | undefined): string | undefined {
+  if (!valor) {
+    return undefined;
+  }
+  let protocolo: string;
+  try {
+    protocolo = new URL(valor).protocol;
+  } catch {
+    // El valor lleva la contraseña: no va en el mensaje
+    throw new Error('RABBITMQ_URL no es una URL válida.');
+  }
+  if (protocolo !== 'amqp:' && protocolo !== 'amqps:') {
+    throw new Error('RABBITMQ_URL debe usar amqp o amqps.');
+  }
+  return valor;
 }
 
 export function cargarConfiguracion(): Configuracion {
@@ -73,6 +107,11 @@ export function cargarConfiguracion(): Configuracion {
     puerto,
     metricasPuerto,
     redis: { url: process.env.REDIS_URL || undefined, ttlTableroSegundos: ttlTablero },
+    rabbitmq: {
+      url: urlAmqp(process.env.RABBITMQ_URL),
+      intervaloMs: enteroPositivo('OUTBOX_INTERVALO_MS', process.env.OUTBOX_INTERVALO_MS, 2000),
+      lote: enteroPositivo('OUTBOX_LOTE', process.env.OUTBOX_LOTE, 50),
+    },
     // En producción Swagger se apaga salvo que se pida explícitamente.
     swaggerHabilitado: (process.env.SWAGGER_HABILITADO ?? (entorno === 'production' ? 'false' : 'true')) === 'true',
     baseDatosUrl: process.env.DATABASE_URL || undefined,

@@ -164,4 +164,4 @@ sequenceDiagram
 - Registrar el dispositivo y la versión de esquema de la PWA para controlar
   migraciones de IndexedDB.
 - Definir límites de tamaño y retención para la cola local.
-- Implementar el publicador de `OUTBOX` y reintentos con backoff.
+- Publicador de `OUTBOX` y reintentos con backoff: implementado en ms-academico (T1223-M, ver `services/ms-academico/README.md`).

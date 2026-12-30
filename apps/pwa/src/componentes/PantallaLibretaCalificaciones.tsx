@@ -365,9 +365,13 @@ export function PantallaLibretaCalificaciones({
         calificarTareasApi.asignaciones().catch(() => []),
       ]);
 
-      if (aniosApi.length > 0) {
+      const activo = aniosApi.find((a) => a.activo) ?? aniosApi[0];
+      // Las asignaciones de años anteriores no sirven: el trimestre que se abre es del año activo
+      const cursosDelAnio = new Set(cursosApi.filter((c) => c.anioLectivoId === activo?.id).map((c) => c.id));
+      const propia = asignaciones.find((a) => cursosDelAnio.has(a.cursoId));
+
+      if (activo) {
         setAnios(aniosApi);
-        const activo = aniosApi.find((a) => a.activo) ?? aniosApi[0];
         setAnioId(activo.id);
         const periodosApi = await servicioAcademicoConfigApi.listarPeriodos(activo.id);
         if (periodosApi.length > 0) {
@@ -378,12 +382,12 @@ export function PantallaLibretaCalificaciones({
 
       if (cursosApi.length > 0) {
         setCursos(cursosApi);
-        setCursoId(asignaciones[0]?.cursoId ?? cursosApi[0].id);
+        setCursoId(propia?.cursoId ?? [...cursosDelAnio][0] ?? cursosApi[0].id);
       }
 
       if (materiasApi.length > 0) {
         setMaterias(materiasApi);
-        setMateriaId(asignaciones[0]?.materiaId ?? materiasApi[0].id);
+        setMateriaId(propia?.materiaId ?? materiasApi[0].id);
       }
     } catch (error) {
       setMensajeError(

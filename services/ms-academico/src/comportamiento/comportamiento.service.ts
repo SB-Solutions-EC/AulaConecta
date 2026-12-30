@@ -12,6 +12,7 @@ import {
 import { Prisma } from '../generado/prisma/client';
 import { circuloDe } from '../personas/circulo';
 import { FiltroComportamientos, SolicitudComportamiento } from './solicitudes.dto';
+import { exigirPeriodoAbierto } from '../comun/periodo-abierto';
 
 // Comportamiento (RF-22). Reglas:
 //  - la nota y el cualitativo los calcula el servidor con packages/calculo-notas: el cliente no los envía;
@@ -54,6 +55,8 @@ const aRespuesta = (fila: Fila): Comportamiento => ({
   descripcion: fila.descripcion,
   version: fila.version,
 });
+
+const TRIMESTRE_CERRADO = 'El trimestre está cerrado: el comportamiento ya no se puede cambiar.';
 
 @Injectable()
 export class ServicioComportamiento {
@@ -133,7 +136,7 @@ export class ServicioComportamiento {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El trimestre no está configurado en el año lectivo.');
     }
     if (periodo.cerrado) {
-      throw new ExcepcionApi(409, 'TRIMESTRE_CERRADO', 'El trimestre está cerrado: el comportamiento ya no se puede cambiar.');
+      throw new ExcepcionApi(409, 'TRIMESTRE_CERRADO', TRIMESTRE_CERRADO);
     }
 
     const resultado = calcularComportamiento(limpios);
@@ -155,16 +158,22 @@ export class ServicioComportamiento {
       if (solicitud.version !== 0) {
         throw new ExcepcionApi(409, 'CONFLICTO_VERSION', 'El comportamiento no existe: envía version 0 para crearlo.');
       }
-      const creada = await this.prisma.comportamiento.create({ data: { id: solicitud.id ?? randomUUID(), ...clave, ...datos }, include: conRelaciones });
+      const creada = await this.prisma.$transaction(async (tx) => {
+        await exigirPeriodoAbierto(tx, periodo.id, TRIMESTRE_CERRADO);
+        return tx.comportamiento.create({ data: { id: solicitud.id ?? randomUUID(), ...clave, ...datos }, include: conRelaciones });
+      });
       return aRespuesta(creada);
     }
     if (solicitud.id && solicitud.id !== actual.id) {
       throw new ExcepcionApi(409, 'CONFLICTO_VERSION', 'Ya existe otra evaluación para ese estudiante y trimestre.');
     }
     // Bloqueo optimista: solo se actualiza si nadie la cambió desde la versión que el docente vio
-    const { count } = await this.prisma.comportamiento.updateMany({
-      where: { id: actual.id, version: solicitud.version },
-      data: { ...datos, version: { increment: 1 } },
+    const { count } = await this.prisma.$transaction(async (tx) => {
+      await exigirPeriodoAbierto(tx, periodo.id, TRIMESTRE_CERRADO);
+      return tx.comportamiento.updateMany({
+        where: { id: actual.id, version: solicitud.version },
+        data: { ...datos, version: { increment: 1 } },
+      });
     });
     if (count === 0) {
       throw await this.conflicto(actual.id, solicitud.version, limpios);

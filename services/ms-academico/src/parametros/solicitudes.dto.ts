@@ -1,10 +1,11 @@
-import { IsInt, IsObject, IsString, Length, Min } from 'class-validator';
+import { IsInt, IsObject, Min } from 'class-validator';
+import { TextoLibre } from '../comun/validadores';
 
 // Parámetros (RNF-10) según openapi/ms-academico.yaml. El valor se valida en el servicio con packages/calculo-notas.
 
 export class SolicitudParametro {
-  @IsString({ message: 'clave debe ser texto' })
-  @Length(1, 100, { message: 'clave va de 1 a 100 caracteres' })
+  // Rechaza caracteres de control: un NUL llegaba a PostgreSQL y respondía 500
+  @TextoLibre(100)
   clave!: string;
 
   @IsObject({ message: 'valor debe ser un objeto' })

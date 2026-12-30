@@ -11,7 +11,7 @@ import { PantallaMatricula } from './PantallaMatricula';
 
 const CEDULA_ESTUDIANTE_SINTETICA = '9900000001';
 const CEDULA_REPRESENTANTE_SINTETICA = '9900000002';
-const WHATSAPP_E164_SINTETICO = '+593000000000';
+const WHATSAPP_E164_SINTETICO = '+12025550100';
 
 describe('ServicioMatriculasApi', () => {
   it('invoca los endpoints de ms-academico y ms-notificaciones según OpenAPI', async () => {

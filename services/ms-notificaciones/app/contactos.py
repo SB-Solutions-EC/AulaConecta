@@ -16,8 +16,8 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.avisos import detener_pendientes, registrar_confirmacion
-from app.consentimiento import en_utc
+from app.avisos import detener_confirmaciones, detener_pendientes, registrar_confirmacion
+from app.consentimiento import en_utc, evaluar
 from app.db import Contacto
 from app.seguridad import UsuarioToken, error_api, requiere_roles
 from app.sesion import obtener_sesion
@@ -116,17 +116,31 @@ def listar_contactos(
 
 @enrutador.post("", response_model=ContactoRespuesta, status_code=201, summary="Registrar contacto de WhatsApp")
 def crear_contacto(solicitud: SolicitudContacto, usuario: UsuarioDelPersonal, sesion: Sesion) -> Contacto:
+    whatsapp = _whatsapp_valido(solicitud.whatsapp)
+    existentes = list(sesion.scalars(
+        select(Contacto)
+        .where(
+            Contacto.representante_id == solicitud.representante_id,
+            Contacto.estudiante_id == solicitud.estudiante_id,
+        )
+        .order_by(Contacto.creado_en.desc(), Contacto.id)
+    ))
+    if existentes and solicitud.id is None:
+        return _reemplazar_contacto(sesion, existentes, solicitud, whatsapp, usuario)
+
     contacto = Contacto(
         id=solicitud.id or uuid.uuid4(),
         representante_id=solicitud.representante_id,
         representante_usuario_id=solicitud.representante_usuario_id,
         estudiante_id=solicitud.estudiante_id,
-        whatsapp=_whatsapp_valido(solicitud.whatsapp),
+        whatsapp=whatsapp,
         autoriza_avisos=solicitud.autoriza_avisos,
         fecha_autorizacion=datetime.now(timezone.utc) if solicitud.autoriza_avisos else None,
         actualizado_por=_id_de(usuario),
         version=0,
     )
+    if existentes and sesion.get(Contacto, contacto.id) is None:
+        raise error_api(409, "CONFLICTO", "Ya hay un contacto de este representante para el estudiante.")
     sesion.add(contacto)
     try:
         sesion.flush()
@@ -135,6 +149,56 @@ def crear_contacto(solicitud: SolicitudContacto, usuario: UsuarioDelPersonal, se
         raise error_api(409, "CONFLICTO", "El contacto ya existe.") from error
     if solicitud.autoriza_avisos:
         registrar_confirmacion(sesion, contacto)
+    sesion.commit()
+    return contacto
+
+
+def _reemplazar_contacto(
+    sesion: Session,
+    existentes: list[Contacto],
+    solicitud: SolicitudContacto,
+    whatsapp: str,
+    usuario: UsuarioToken,
+) -> Contacto:
+    """Registrar otra vez el mismo representante y estudiante corrige el contacto: nunca quedan dos números activos."""
+    ahora = datetime.now(timezone.utc)
+    contacto, *sobrantes = existentes
+    # Duplicados de antes de esta regla: se dan de baja para que no sigan recibiendo avisos
+    for sobrante in sobrantes:
+        if sobrante.autoriza_avisos:
+            sobrante.autoriza_avisos = False
+            sobrante.fecha_baja = ahora
+            sobrante.actualizado_en = ahora
+            sobrante.actualizado_por = _id_de(usuario)
+            sobrante.version += 1
+            detener_pendientes(sesion, sobrante)
+
+    sin_cambios = (
+        contacto.whatsapp == whatsapp
+        and contacto.representante_usuario_id == solicitud.representante_usuario_id
+        and evaluar(contacto).autorizado == solicitud.autoriza_avisos
+    )
+    if not sin_cambios:
+        # Con un número nuevo, los avisos académicos pendientes siguen: el enlace y el envío usan el número vigente
+        nueva_confirmacion = contacto.whatsapp != whatsapp or not evaluar(contacto).autorizado
+        contacto.whatsapp = whatsapp
+        contacto.representante_usuario_id = solicitud.representante_usuario_id
+        contacto.autoriza_avisos = solicitud.autoriza_avisos
+        if solicitud.autoriza_avisos:
+            if contacto.fecha_baja is not None:
+                ahora = max(ahora, en_utc(contacto.fecha_baja) + timedelta(microseconds=1))
+            contacto.fecha_autorizacion = ahora
+        else:
+            contacto.fecha_baja = ahora
+        contacto.actualizado_en = ahora
+        contacto.actualizado_por = _id_de(usuario)
+        contacto.version += 1
+        sesion.flush()
+        if not solicitud.autoriza_avisos:
+            detener_pendientes(sesion, contacto)
+        elif nueva_confirmacion:
+            detener_confirmaciones(sesion, contacto)
+            registrar_confirmacion(sesion, contacto)
     sesion.commit()
     return contacto
 
@@ -152,6 +216,13 @@ def actualizar_consentimiento(
     conflicto = error_api(409, "CONFLICTO_VERSION", "El contacto cambió mientras lo editabas.")
     if contacto.version != solicitud.version:
         raise conflicto
+
+    # Repetir lo que ya está vigente no reescribe la evidencia del consentimiento ni genera otra confirmación
+    autorizado = evaluar(contacto).autorizado
+    if (solicitud.autoriza_avisos and autorizado) or (
+        not solicitud.autoriza_avisos and not autorizado and contacto.fecha_baja is not None
+    ):
+        return contacto
 
     ahora = datetime.now(timezone.utc)
     if solicitud.autoriza_avisos:

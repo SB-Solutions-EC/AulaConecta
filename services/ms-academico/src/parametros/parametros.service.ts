@@ -30,8 +30,15 @@ const seleccionRecalculo = {
   notaExamen: true,
   notaFinal: true,
   cualitativo: true,
+  matricula: { select: { estado: true, estudiante: { select: { activo: true } } } },
 } as const;
 type FilaRecalculo = Prisma.CalificacionGetPayload<{ select: typeof seleccionRecalculo }>;
+
+interface CambioPonderaciones {
+  ponderaciones: PonderacionesCalificacion;
+  version: number;
+  usuarioId: string;
+}
 
 export interface Parametro {
   id: string;
@@ -60,7 +67,20 @@ export class ServicioParametros {
 
   /** Ponderaciones vigentes; si no hay fila, las oficiales (la migración siembra la fila). */
   async ponderaciones(): Promise<PonderacionesCalificacion> {
-    const fila = await this.prisma.parametro.findUnique({ where: { clave: CLAVE_PONDERACIONES } });
+    return this.leerPonderaciones(this.prisma);
+  }
+
+  /**
+   * Las mismas, bloqueadas hasta el commit de `tx`: un cambio de ponderaciones espera a que termine, así que la
+   * nota que se está guardando no queda calculada con pesos viejos después del recálculo.
+   */
+  async ponderacionesBloqueadas(tx: Prisma.TransactionClient): Promise<PonderacionesCalificacion> {
+    await tx.$queryRaw`SELECT id FROM parametro WHERE clave = ${CLAVE_PONDERACIONES} FOR SHARE`;
+    return this.leerPonderaciones(tx);
+  }
+
+  private async leerPonderaciones(cliente: Prisma.TransactionClient): Promise<PonderacionesCalificacion> {
+    const fila = await cliente.parametro.findUnique({ where: { clave: CLAVE_PONDERACIONES } });
     if (!fila) {
       return { ...PONDERACIONES_OFICIALES };
     }
@@ -104,7 +124,12 @@ export class ServicioParametros {
     });
     if (cambiaPonderaciones) {
       // Después del commit y en transacciones cortas por nota: la vigencia de las ponderaciones no espera al recálculo
-      await this.recalcularAbiertos({ aportes: valor.aportes as number, proyecto: valor.proyecto as number, examen: valor.examen as number }, usuario.id);
+      const cambio = {
+        ponderaciones: { aportes: valor.aportes as number, proyecto: valor.proyecto as number, examen: valor.examen as number },
+        version: guardado.version,
+        usuarioId: usuario.id,
+      };
+      await this.recalcularAbiertos(cambio);
     }
     return guardado;
   }
@@ -114,8 +139,9 @@ export class ServicioParametros {
    * Lee por páginas (cursor de id) y actualiza cada página en una transacción corta (100 notas) con bloqueo
    * optimista, para no pisar lo que un docente guarde a la vez. Una nota que baja de 7 deja el aviso al
    * representante en la misma transacción. Sin llamadas de red: el publicador envía después.
+   * Si las ponderaciones vuelven a cambiar, se detiene: el recálculo del cambio nuevo recorre todas las notas.
    */
-  private async recalcularAbiertos(ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<void> {
+  private async recalcularAbiertos(cambio: CambioPonderaciones): Promise<void> {
     let cursor: string | undefined;
     for (;;) {
       const pagina = await this.prisma.calificacion.findMany({
@@ -125,42 +151,65 @@ export class ServicioParametros {
         take: TAMANO_PAGINA_RECALCULO,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
-      await this.recalcularPagina(pagina, ponderaciones, usuarioId);
-      if (pagina.length < TAMANO_PAGINA_RECALCULO) {
+      if (!(await this.recalcularPagina(pagina, cambio)) || pagina.length < TAMANO_PAGINA_RECALCULO) {
         return;
       }
       cursor = pagina[pagina.length - 1].id;
     }
   }
 
-  /** Nunca lanza. Las notas que cambiaron a la vez se reintentan una a una; si falla la página, se rehace nota por nota. */
-  private async recalcularPagina(pagina: FilaRecalculo[], ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<void> {
+  /**
+   * Primer paso de cada transacción del recálculo: bloquea las ponderaciones y los trimestres abiertos (en ese
+   * orden, como al guardar una nota) y devuelve false si ya hay ponderaciones más nuevas.
+   */
+  private async sigueVigente(tx: Prisma.TransactionClient, version: number): Promise<boolean> {
+    const filas = await tx.$queryRaw<{ version: number }[]>`SELECT version FROM parametro WHERE clave = ${CLAVE_PONDERACIONES} FOR SHARE`;
+    await tx.$queryRaw`SELECT id FROM periodo WHERE cerrado = false ORDER BY id FOR SHARE`;
+    return filas[0]?.version === version;
+  }
+
+  /** Nunca lanza. False si el recálculo quedó obsoleto. Las notas que cambiaron a la vez se reintentan una a una; si falla la página, se rehace nota por nota. */
+  private async recalcularPagina(pagina: FilaRecalculo[], cambio: CambioPonderaciones): Promise<boolean> {
     let conflictos: FilaRecalculo[];
     try {
-      conflictos = await this.prisma.$transaction(async (tx) => {
+      const resultado = await this.prisma.$transaction(async (tx) => {
+        if (!(await this.sigueVigente(tx, cambio.version))) {
+          return null;
+        }
         const sinAplicar: FilaRecalculo[] = [];
         for (const fila of pagina) {
-          if (!(await this.aplicarRecalculo(tx, fila, ponderaciones, usuarioId))) {
+          if (!(await this.aplicarRecalculo(tx, fila, cambio))) {
             sinAplicar.push(fila);
           }
         }
         return sinAplicar;
       });
+      if (resultado === null) {
+        return false;
+      }
+      conflictos = resultado;
     } catch {
       // Una nota con problemas no debe frenar a las demás: la página se rehace nota por nota
       conflictos = pagina;
     }
     for (const fila of conflictos) {
-      await this.reintentarFila(fila.id, ponderaciones, usuarioId);
+      await this.reintentarFila(fila.id, cambio);
     }
+    return true;
   }
 
   /** Relee la nota y recalcula con sus aportes actuales, hasta 3 veces. Nunca lanza: solo registra el id. */
-  private async reintentarFila(id: string, ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<void> {
+  private async reintentarFila(id: string, cambio: CambioPonderaciones): Promise<void> {
     try {
       for (let intento = 0; intento < INTENTOS_POR_FILA; intento++) {
         const fila = await this.prisma.calificacion.findFirst({ where: { id, periodo: { cerrado: false } }, select: seleccionRecalculo });
-        if (fila === null || (await this.prisma.$transaction((tx) => this.aplicarRecalculo(tx, fila, ponderaciones, usuarioId)))) {
+        if (fila === null) {
+          return;
+        }
+        const terminado = await this.prisma.$transaction(
+          async (tx) => !(await this.sigueVigente(tx, cambio.version)) || this.aplicarRecalculo(tx, fila, cambio),
+        );
+        if (terminado) {
           return;
         }
       }
@@ -171,7 +220,7 @@ export class ServicioParametros {
   }
 
   /** True si la nota quedó al día; false si la versión ya no coincide (alguien la guardó a la vez). */
-  private async aplicarRecalculo(tx: Prisma.TransactionClient, fila: FilaRecalculo, ponderaciones: PonderacionesCalificacion, usuarioId: string): Promise<boolean> {
+  private async aplicarRecalculo(tx: Prisma.TransactionClient, fila: FilaRecalculo, { ponderaciones, usuarioId }: CambioPonderaciones): Promise<boolean> {
     const aNumero = (valor: Prisma.Decimal | null): number | undefined => (valor === null ? undefined : valor.toNumber());
     const resultado = calcularCalificacionInmediata(
       {
@@ -197,6 +246,10 @@ export class ServicioParametros {
     }
     const anterior = instantaneaNota(fila);
     await registrarCambioAcademico(tx, 'CALIFICACION', fila.id, 'UPDATE', anterior, { ...anterior, notaFinal: resultado.notaFinal, cualitativo: resultado.cualitativo }, usuarioId);
+    // A un estudiante retirado o dado de baja no se le avisa: tampoco se le puede guardar una nota
+    if (fila.matricula.estado !== 'ACTIVA' || !fila.matricula.estudiante.activo) {
+      return true;
+    }
     await emitirPromedioBajoSiCruza(tx, {
       matriculaId: fila.matriculaId,
       asignacionId: fila.asignacionId,

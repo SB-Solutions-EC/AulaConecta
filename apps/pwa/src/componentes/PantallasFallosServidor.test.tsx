@@ -104,10 +104,10 @@ describe('Matrícula sin el servicio de contactos', () => {
     escribir(/Nombres del representante/i, 'Rosa');
     escribir(/Apellidos del representante/i, 'Simulada');
     escribir(/Cédula del representante/i, '9900000002');
-    escribir(/WhatsApp \(formato/i, '+593000000000');
+    escribir(/WhatsApp \(formato/i, '+12025550100');
     fireEvent.click(screen.getByRole('button', { name: /Registrar matrícula/i }));
 
-    expect(await screen.findByTestId('aviso-contacto-no-guardado')).toHaveTextContent(/La matrícula se guardó, pero el WhatsApp \+593000000000/i);
+    expect(await screen.findByTestId('aviso-contacto-no-guardado')).toHaveTextContent(/La matrícula se guardó, pero el WhatsApp \+12025550100/i);
     expect(api.crearMatricula).toHaveBeenCalledTimes(1);
     expect(api.crearContacto).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('status')).not.toHaveTextContent(/WhatsApp/i);

@@ -176,6 +176,20 @@ def registrar_confirmacion(sesion: Session, contacto: Contacto, canales: Sequenc
         ))
 
 
+def detener_confirmaciones(sesion: Session, contacto: Contacto) -> None:
+    """Al cambiar el número, la confirmación anterior se sustituye por una nueva."""
+    sesion.execute(
+        update(Notificacion)
+        .where(
+            Notificacion.contacto_id == contacto.id,
+            Notificacion.motivo == CONFIRMACION,
+            Notificacion.estado.in_(("PREPARADA", "EN_COLA")),
+        )
+        .values(estado="SIN_AUTORIZACION", motivo_fallo="El número cambió", version=Notificacion.version + 1)
+        .execution_options(synchronize_session=False)
+    )
+
+
 def detener_pendientes(sesion: Session, contacto: Contacto) -> None:
     """Al darse de baja, lo que aún no salió queda SIN_AUTORIZACION. Lo que está ENVIANDO ya no se puede detener."""
     sesion.execute(

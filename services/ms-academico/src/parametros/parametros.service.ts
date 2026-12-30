@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { UsuarioToken } from '../autenticacion/verificador-jwt';
 import { PrismaService } from '../base-datos/prisma.service';
 import { ExcepcionApi } from '../comun/excepcion-api';
@@ -55,10 +55,32 @@ const aRespuesta = (fila: { id: string; clave: string; valor: Prisma.JsonValue; 
 });
 
 @Injectable()
-export class ServicioParametros {
+export class ServicioParametros implements OnApplicationBootstrap {
   private readonly registro = new Logger('Parametros');
 
   constructor(private readonly prisma: PrismaService) {}
+
+  /** En segundo plano: el arranque no espera a que se recorran las notas. */
+  onApplicationBootstrap(): void {
+    void this.retomarRecalculo();
+  }
+
+  /**
+   * Termina un recálculo que un reinicio dejó a medias. Solo escribe las notas que no coinciden con las
+   * ponderaciones vigentes; si nadie las cambió nunca, no hay nada que retomar. Nunca lanza.
+   */
+  async retomarRecalculo(): Promise<void> {
+    try {
+      const fila = await this.prisma.parametro.findUnique({ where: { clave: CLAVE_PONDERACIONES } });
+      if (!fila?.actualizadoPor) {
+        return;
+      }
+      const { aportes, proyecto, examen } = fila.valor as Record<string, number>;
+      await this.recalcularAbiertos({ ponderaciones: { aportes, proyecto, examen }, version: fila.version, usuarioId: fila.actualizadoPor });
+    } catch {
+      this.registro.warn('No se pudo retomar el recálculo de notas al arrancar.');
+    }
+  }
 
   async listar(): Promise<Parametro[]> {
     const filas = await this.prisma.parametro.findMany({ orderBy: { clave: 'asc' } });

@@ -150,6 +150,18 @@ describe('Notas con cambios simultáneos', () => {
     expect(Number((await prisma.calificacion.findUniqueOrThrow({ where: { id } })).notaFinal)).toBe(7.5);
   });
 
+  it('al arrancar termina un recálculo que quedó a medias', async () => {
+    const { matriculaId } = await crearEstudiante();
+    const { id } = await crearNota(matriculaId);
+    // Como tras un reinicio: ponderaciones nuevas guardadas y la nota todavía con las anteriores
+    await cambiarPonderaciones({ aportes: 20, proyecto: 40, examen: 40 });
+    await prisma.calificacion.update({ where: { id }, data: { notaFinal: 8.5 } });
+
+    await parametros.retomarRecalculo();
+
+    expect(Number((await prisma.calificacion.findUniqueOrThrow({ where: { id } })).notaFinal)).toBe(6);
+  });
+
   it('recalcula la nota de un retirado sin avisar a su representante', async () => {
     const { estudianteId, matriculaId } = await crearEstudiante('RETIRADA');
     const { id } = await crearNota(matriculaId);

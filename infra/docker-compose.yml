@@ -116,7 +116,8 @@ services:
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
-      timeout: 5s
+      # 15 s: con la máquina de Docker saturada, el ping tardaba más de 5 s y marcaba el servicio como unhealthy sin fallo real
+      timeout: 15s
       retries: 6
       start_period: 20s
     networks:
@@ -383,7 +384,8 @@ services:
           "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
         ]
       interval: 10s
-      timeout: 3s
+      # 10 s: con la máquina de Docker saturada, 3 s no alcanzaban y marcaba el servicio como unhealthy sin fallo real
+      timeout: 10s
       retries: 5
       start_period: 15s
     networks:

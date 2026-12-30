@@ -261,6 +261,11 @@ export function PantallaConsentimiento({
       return;
     }
     setErrorWhatsapp(null);
+    // Con datos de ejemplo por fallo del servicio no se simula ningún cambio: parecería guardado
+    if (modoDemo && !omitirCargaRemota) {
+      setMensajeError('Sin conexión con el servicio: no se guardó ningún cambio.');
+      return;
+    }
 
     const representante = eleccion.elegido;
     const estTrim = estudianteId.trim();
@@ -296,7 +301,8 @@ export function PantallaConsentimiento({
             autorizaAvisos,
           });
 
-      setContactos((prev) => [nuevo, ...prev]);
+      // Registrar de nuevo al mismo representante corrige su contacto: no debe verse dos veces
+      setContactos((prev) => [nuevo, ...prev.filter((c) => c.id !== nuevo.id)]);
       setEstudianteId('');
       setWhatsapp('');
       setAutorizaAvisos(true);
@@ -320,6 +326,11 @@ export function PantallaConsentimiento({
   ) => {
     setMensajeError(null);
     setMensajeExito(null);
+    // Con datos de ejemplo por fallo del servicio no se simula ningún cambio: parecería guardado
+    if (modoDemo && !omitirCargaRemota) {
+      setMensajeError('Sin conexión con el servicio: no se guardó ningún cambio.');
+      return;
+    }
     setProcesando(true);
     try {
       const ahora = new Date().toISOString();

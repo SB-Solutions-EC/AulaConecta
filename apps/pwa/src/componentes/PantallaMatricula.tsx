@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
+import { normalizarWhatsapp } from '../api/contactosRepresentanteApi';
 import {
   servicioAcademicoConfigApi,
   type Curso,
@@ -50,7 +51,6 @@ interface CredencialesMostradas {
 }
 
 const PATRON_CEDULA_10 = /^\d{10}$/;
-const PATRON_WHATSAPP_E164 = /^\+[1-9]\d{7,14}$/;
 
 const PARENTESCOS_SUGERIDOS = [
   'Madre',
@@ -287,13 +287,13 @@ export function PantallaMatricula({
       return;
     }
 
-    const whatsappLimpio = whatsapp.trim();
-    if (!PATRON_WHATSAPP_E164.test(whatsappLimpio)) {
-      setErrorGlobal(
-        'Ingresa el número de WhatsApp en formato internacional E.164 (ej. +593000000000).',
-      );
+    // La misma regla del servidor: validar antes evita matricular y luego no poder guardar el contacto
+    const telefono = normalizarWhatsapp(whatsapp);
+    if (!telefono.valido) {
+      setErrorGlobal(`Ingresa el número de WhatsApp en formato internacional E.164. ${telefono.error}`);
       return;
     }
+    const whatsappLimpio = telefono.normalizado;
 
     setGuardandoMatricula(true);
     try {

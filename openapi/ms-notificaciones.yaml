@@ -92,6 +92,9 @@ paths:
       summary: Registrar contacto de WhatsApp y estado de autorización del representante (RF-29, RNF-05)
       description: |
         Registra el teléfono en formato E.164 (`+5939...`) vinculado al `representanteId` y `estudianteId` de `ms-academico`.
+        Hay un solo contacto por representante y estudiante: registrarlo otra vez (sin `id`) corrige el número y el
+        consentimiento del existente. Los avisos académicos pendientes salen al número nuevo; si se retira la
+        autorización, se detienen.
         Si `autorizaAvisos = true`, registra `fechaAutorizacion` y genera el aviso inicial con la plantilla `CONFIRMACION_AUTORIZACION`.
       operationId: crearContacto
       requestBody:

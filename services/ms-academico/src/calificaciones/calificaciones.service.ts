@@ -7,6 +7,7 @@ import { calcularCalificacionInmediata, truncarADosDecimales } from '../generado
 import { Prisma } from '../generado/prisma/client';
 import { emitirPromedioBajoSiCruza } from '../outbox/eventos';
 import { circuloDe } from '../personas/circulo';
+import { exigirPeriodoAbierto } from '../comun/periodo-abierto';
 import { instantaneaNota, registrarCambioAcademico } from '../auditoria/auditoria-academica';
 import { ServicioParametros } from '../parametros/parametros.service';
 import { FiltroCalificaciones, SolicitudCalificacion } from './solicitudes.dto';
@@ -28,6 +29,8 @@ export interface Calificacion {
   cualitativo: string | null;
   version: number;
 }
+
+const TRIMESTRE_CERRADO = 'El trimestre está cerrado: sus notas ya no se pueden cambiar.';
 
 const conPeriodo = { periodo: { select: { numero: true } } } as const;
 type FilaCalificacion = Prisma.CalificacionGetPayload<{ include: typeof conPeriodo }>;
@@ -88,35 +91,41 @@ export class ServicioCalificaciones {
     }
     // Trimestre cerrado: las notas quedan bloqueadas (RN-18)
     if (periodo.cerrado) {
-      throw new ExcepcionApi(409, 'TRIMESTRE_CERRADO', 'El trimestre está cerrado: sus notas ya no se pueden cambiar.');
+      throw new ExcepcionApi(409, 'TRIMESTRE_CERRADO', TRIMESTRE_CERRADO);
     }
 
-    const resultado = calcularCalificacionInmediata(solicitud, await this.parametros.ponderaciones());
-    const datos = {
-      aportesBloque1: solicitud.aportesBloque1,
-      aportesBloque2: solicitud.aportesBloque2,
-      refuerzo: solicitud.refuerzo ?? null,
-      notaProyecto: solicitud.notaProyecto,
-      notaExamen: solicitud.notaExamen,
-      promedioAportes: resultado.promedioConRefuerzo === null ? null : truncarADosDecimales(resultado.promedioConRefuerzo),
-      notaFinal: resultado.notaFinal,
-      cualitativo: resultado.cualitativo,
-      actualizadoPor: usuario.id,
-    };
-
     // Evento de promedio bajo (T1223-M): se escribe en la misma transacción que la nota
-    const avisoBase = { matriculaId: matricula.id, asignacionId: asignacion.id, trimestre: periodo.numero, nueva: resultado.notaFinal };
+    const avisoBase = { matriculaId: matricula.id, asignacionId: asignacion.id, trimestre: periodo.numero };
     const clave = { matriculaId: matricula.id, asignacionId: asignacion.id, periodoId: periodo.id };
     const actual = await this.prisma.calificacion.findUnique({ where: { matriculaId_asignacionId_periodoId: clave }, include: conPeriodo });
+
+    // Dentro de la transacción que escribe: ni el cierre del trimestre ni un cambio de ponderaciones se cuelan
+    const calcular = async (tx: Prisma.TransactionClient) => {
+      const ponderaciones = await this.parametros.ponderacionesBloqueadas(tx);
+      await exigirPeriodoAbierto(tx, periodo.id, TRIMESTRE_CERRADO);
+      const resultado = calcularCalificacionInmediata(solicitud, ponderaciones);
+      return {
+        aportesBloque1: solicitud.aportesBloque1,
+        aportesBloque2: solicitud.aportesBloque2,
+        refuerzo: solicitud.refuerzo ?? null,
+        notaProyecto: solicitud.notaProyecto,
+        notaExamen: solicitud.notaExamen,
+        promedioAportes: resultado.promedioConRefuerzo === null ? null : truncarADosDecimales(resultado.promedioConRefuerzo),
+        notaFinal: resultado.notaFinal,
+        cualitativo: resultado.cualitativo,
+        actualizadoPor: usuario.id,
+      };
+    };
 
     if (!actual) {
       if (solicitud.version !== 0) {
         throw new ExcepcionApi(409, 'CONFLICTO', 'La calificación no existe: envía version 0 para crearla.');
       }
       return this.prisma.$transaction(async (tx) => {
+        const datos = await calcular(tx);
         const creada = await tx.calificacion.create({ data: { id: solicitud.id ?? randomUUID(), ...clave, ...datos }, include: conPeriodo });
         await registrarCambioAcademico(tx, 'CALIFICACION', creada.id, 'CREATE', null, instantaneaNota(creada), usuario.id);
-        await emitirPromedioBajoSiCruza(tx, { ...avisoBase, anterior: null });
+        await emitirPromedioBajoSiCruza(tx, { ...avisoBase, nueva: datos.notaFinal, anterior: null });
         return aRespuesta(creada);
       });
     }
@@ -125,6 +134,7 @@ export class ServicioCalificaciones {
     }
     // Bloqueo optimista: solo se actualiza si nadie la cambió desde la versión que el docente vio
     return this.prisma.$transaction(async (tx) => {
+      const datos = await calcular(tx);
       const { count } = await tx.calificacion.updateMany({
         where: { id: actual.id, version: solicitud.version },
         data: { ...datos, version: { increment: 1 } },
@@ -134,7 +144,7 @@ export class ServicioCalificaciones {
       }
       const nueva = await tx.calificacion.findUniqueOrThrow({ where: { id: actual.id }, include: conPeriodo });
       await registrarCambioAcademico(tx, 'CALIFICACION', nueva.id, 'UPDATE', instantaneaNota(actual), instantaneaNota(nueva), usuario.id);
-      await emitirPromedioBajoSiCruza(tx, { ...avisoBase, anterior: numero(actual.notaFinal) });
+      await emitirPromedioBajoSiCruza(tx, { ...avisoBase, nueva: datos.notaFinal, anterior: numero(actual.notaFinal) });
       return aRespuesta(nueva);
     });
   }

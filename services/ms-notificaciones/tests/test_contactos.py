@@ -366,3 +366,74 @@ def test_un_token_cuyo_id_no_es_uuid_no_ve_nada(api: Api) -> None:
     cliente = api.como("REPRESENTANTE", "no-es-uuid")
     assert cliente.get("/contactos").json() == []
     assert cambiar(cliente, creado["id"], True, 0).status_code == 404
+
+
+# --- un solo contacto por representante y estudiante --------------------------------------------------------------
+
+OTRO_NUMERO = "+593" + "9" + "87654321"
+
+
+def test_registrar_otra_vez_corrige_el_numero_sin_duplicar(api: Api, sesiones: sessionmaker[Session]) -> None:
+    par = {"representanteId": str(uuid.uuid4()), "estudianteId": str(uuid.uuid4())}
+    primero = crear(api, autorizaAvisos=True, **par)
+
+    corregido = crear(api, autorizaAvisos=True, whatsapp=OTRO_NUMERO, **par)
+
+    assert (corregido["id"], corregido["whatsapp"], corregido["version"]) == (primero["id"], OTRO_NUMERO, 1)
+    assert total(sesiones) == 1
+    # La confirmación preparada para el número anterior ya no puede salir
+    assert sorted(a.estado for a in avisos(sesiones)) == ["PREPARADA", "SIN_AUTORIZACION"]
+
+
+def test_registrar_lo_mismo_otra_vez_no_cambia_nada(api: Api, sesiones: sessionmaker[Session]) -> None:
+    datos = solicitud(autorizaAvisos=True)
+    primero = api.como("SECRETARIA").post("/contactos", json=datos).json()
+
+    segundo = api.como("SECRETARIA").post("/contactos", json=datos).json()
+
+    assert (segundo["id"], segundo["version"]) == (primero["id"], 0)
+    assert len(avisos(sesiones)) == 1
+
+
+def test_un_id_distinto_para_el_mismo_par_responde_409(api: Api, sesiones: sessionmaker[Session]) -> None:
+    par = {"representanteId": str(uuid.uuid4()), "estudianteId": str(uuid.uuid4())}
+    crear(api, **par)
+
+    respuesta = api.como("SECRETARIA").post("/contactos", json=solicitud(id=str(uuid.uuid4()), **par))
+
+    assert respuesta.status_code == 409
+    assert total(sesiones) == 1
+
+
+@pytest.mark.parametrize("autoriza", [True, False])
+def test_repetir_el_consentimiento_vigente_no_reescribe_la_evidencia(
+    api: Api, sesiones: sessionmaker[Session], autoriza: bool
+) -> None:
+    creado = crear(api, autorizaAvisos=True)
+    personal = api.como("SECRETARIA")
+    if not autoriza:
+        creado = cambiar(personal, creado["id"], False, 0).json()
+    antes = len(avisos(sesiones))
+
+    repetido = cambiar(personal, creado["id"], autoriza, creado["version"]).json()
+
+    assert repetido["version"] == creado["version"]
+    for campo in ("fechaAutorizacion", "fechaBaja"):
+        assert (repetido[campo] or "")[:19] == (creado[campo] or "")[:19]
+    assert len(avisos(sesiones)) == antes
+
+
+def test_corregir_el_numero_conserva_el_aviso_academico_pendiente(api: Api, sesiones: sessionmaker[Session]) -> None:
+    par = {"representanteId": str(uuid.uuid4()), "estudianteId": str(uuid.uuid4())}
+    crear(api, autorizaAvisos=True, **par)
+    with sesiones.begin() as sesion:
+        evento = EventoRecibido(id=uuid.uuid4(), tipo="academico.promedio_bajo", datos={
+            "estudianteId": par["estudianteId"], "periodo": "2026-T1", "representante": "Rosa Prueba",
+            "estudiante": "Estudiante Ficticio", "materia": "Matemática"})
+        sesion.add(evento)
+        sesion.flush()
+        assert registrar_avisos(sesion, evento) == 1
+
+    crear(api, autorizaAvisos=True, whatsapp=OTRO_NUMERO, **par)
+
+    assert [a.estado for a in avisos(sesiones) if a.motivo == "PROMEDIO_BAJO"] == ["PREPARADA"]

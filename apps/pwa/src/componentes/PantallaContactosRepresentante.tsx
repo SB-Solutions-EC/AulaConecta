@@ -199,7 +199,8 @@ export function PantallaContactosRepresentante({
     try {
       const [listaContactos, listaPlantillas] = await Promise.all([
         servicioContactos.listarContactos(),
-        servicioContactos.listarPlantillas(),
+        // El representante no puede leer las plantillas (403): eso no debe ocultar sus contactos
+        servicioContactos.listarPlantillas().catch(() => plantillasIniciales),
       ]);
       if (Array.isArray(listaContactos)) {
         setContactos(listaContactos);
@@ -308,6 +309,11 @@ export function PantallaContactosRepresentante({
       return;
     }
     setErrorWhatsapp(null);
+    // Con datos de ejemplo por fallo del servicio no se simula ningún cambio: parecería guardado
+    if (modoDemo && !omitirCargaRemota) {
+      setMensajeError('Sin conexión con el servicio: no se guardó ningún cambio.');
+      return;
+    }
 
     const representante = eleccion.elegido;
     const estTrim = estudianteId.trim();
@@ -343,7 +349,8 @@ export function PantallaContactosRepresentante({
             autorizaAvisos,
           });
 
-      setContactos((prev) => [nuevo, ...prev]);
+      // Registrar de nuevo al mismo representante corrige su contacto: no debe verse dos veces
+      setContactos((prev) => [nuevo, ...prev.filter((c) => c.id !== nuevo.id)]);
       setContactoSeleccionadoId(nuevo.id);
       setEstudianteId('');
       setWhatsapp('');

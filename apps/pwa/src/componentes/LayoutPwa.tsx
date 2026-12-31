@@ -23,7 +23,6 @@ import {
   TrendingUp,
   UserCheck,
   Users,
-  WifiOff,
   X,
 } from 'lucide-react';
 import type { CodigoRol } from '../api/clienteHttp';
@@ -34,6 +33,8 @@ import {
   obtenerModulosPorRol,
   type DefinicionModuloNavegacion,
 } from '../rutas/rutasProtegidas';
+import type { CambioEnCola } from '../offline/colaCambios';
+import { IndicadorConexionCola } from './IndicadorConexionCola';
 
 export interface PropiedadesLayoutPwa {
   rolActivo: CodigoRol;
@@ -50,6 +51,9 @@ export interface PropiedadesLayoutPwa {
   alAbrirAlertas?: () => void;
   /** Contador rojo junto a un módulo del menú (id del módulo → cantidad). */
   contadoresMenu?: Readonly<Record<string, number>>;
+  /** Operaciones pendientes guardadas localmente para sincronizar al recuperar conexión. */
+  cambiosPendientes?: ReadonlyArray<CambioEnCola>;
+  alDescartarCambio?: (operationId: string) => void;
   children: ReactNode;
 }
 
@@ -168,6 +172,8 @@ export function LayoutPwa({
   cantidadAlertas = 0,
   alAbrirAlertas,
   contadoresMenu = {},
+  cambiosPendientes,
+  alDescartarCambio,
   children,
 }: Readonly<PropiedadesLayoutPwa>) {
   const [menuMovilAbierto, setMenuMovilAbierto] = useState<boolean>(false);
@@ -336,16 +342,11 @@ export function LayoutPwa({
               <p className="hidden truncate text-xs text-slate-500 sm:block">{fechaDeHoy()}</p>
             </div>
 
-            {!enLinea && (
-              <span
-                data-testid="indicador-red"
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800"
-              >
-                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-                Sin conexión
-              </span>
-            )}
-            {enLinea && <span data-testid="indicador-red" className="sr-only">En línea</span>}
+            <IndicadorConexionCola
+              enLinea={enLinea}
+              cambiosPendientes={cambiosPendientes}
+              alDescartarCambio={alDescartarCambio}
+            />
 
             {debeCambiarClave && (
               <span className="hidden rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 sm:inline">Clave temporal</span>

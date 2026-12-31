@@ -46,6 +46,7 @@ import {
   type DefinicionModuloNavegacion,
 } from './rutas/rutasProtegidas';
 import { borrarDatosLocales, prepararAlmacenamientoDeCuenta } from './almacenamiento';
+import { useEstadoConexionYCola } from './offline/useEstadoConexionYCola';
 import { useCierrePorInactividad } from './sesion/useCierrePorInactividad';
 
 export interface PropiedadesApp {
@@ -126,6 +127,7 @@ export default function App({ tiempoInactividadMs = TIEMPO_INACTIVIDAD_POR_DEFEC
   const [notasNuevas, setNotasNuevas] = useState<NotaTarea[]>([]);
   // Planificaciones que esperan una acción: devueltas con observaciones (docente) o por revisar (vicerrectorado)
   const [planesPendientes, setPlanesPendientes] = useState<Planificacion[]>([]);
+  const { cambiosPendientes, descartarCambio } = useEstadoConexionYCola(autenticado);
 
   const finalizarSesion = useCallback((motivo: MotivoCierreSesion) => {
     setAutenticado(false);
@@ -299,6 +301,10 @@ export default function App({ tiempoInactividadMs = TIEMPO_INACTIVIDAD_POR_DEFEC
         (ESTADO_PLAN_PENDIENTE[rolActivo] ? planesPendientes.length : 0)
       }
       contadoresMenu={contadoresMenu(rolActivo, alertas.length)}
+      cambiosPendientes={cambiosPendientes}
+      alDescartarCambio={(operationId) => {
+        descartarCambio(operationId).catch(() => undefined);
+      }}
       alAbrirAlertas={
         ROLES_CON_ALERTAS.includes(rolActivo)
           ? () => setAlertasAbiertas(true)

@@ -1,5 +1,6 @@
 import { cerrarConexiones, indexedDbDisponible } from './baseIndexedDb';
 import { olvidarClaveEnMemoria } from './claveLocal';
+import { cerrarBaseLocalDexie } from '../offline/baseLocalDexie';
 import { BD_CLAVE, BD_DATOS, CLAVE_CUENTA_LOCAL, ESPERA_BORRADO_MS, PREFIJO_APP } from './constantes';
 
 export interface OpcionesBorrado {
@@ -51,6 +52,7 @@ async function borrarIndexedDb(esperaMaximaMs: number): Promise<void> {
   if (!indexedDbDisponible()) {
     return;
   }
+  cerrarBaseLocalDexie();
   await cerrarConexiones();
   const nombres = await nombresDeBases();
   await Promise.all(nombres.map((nombre) => borrarBase(nombre, esperaMaximaMs)));

@@ -1,0 +1,25 @@
+export {
+  BD_LOCAL_DEXIE,
+  TABLAS_LOCALES,
+  cerrarBaseLocalDexie,
+  contarRegistrosPorTabla,
+  eliminarRegistroLocal,
+  guardarMetadatoSync,
+  guardarRegistroLocal,
+  leerMetadatoSync,
+  leerRegistroLocal,
+  limpiarBaseLocalDexie,
+  listarRegistrosLocales,
+  obtenerBaseLocalDexie,
+  type IndiceRegistroLocal,
+  type MetadatoSincronizacion,
+  type TablaLocal,
+} from './baseLocalDexie';
+export {
+  aplicarActualizacionSw,
+  registrarServiceWorker,
+  solicitarLimpiezaCachesSw,
+  type EstadoServiceWorker,
+  type OpcionesRegistroSw,
+  type ResultadoRegistroSw,
+} from './registroServiceWorker';

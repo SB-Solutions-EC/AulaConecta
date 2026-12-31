@@ -109,6 +109,7 @@ describe('App de AulaConecta: acceso, menú por rol y alertas al ingresar', () =
         ['importador-calificaciones', 'pantalla-importador-calificaciones'],
         ['hoja-estandares', 'pantalla-estandares'],
         ['valoracion-logros', 'pantalla-valoracion-logros'],
+        ['avisos-notificaciones', 'pantalla-historial-notificaciones'],
       ];
       for (const [modulo, pantalla] of rutas) {
         fireEvent.click(screen.getByTestId(`nav-item-${modulo}`));
@@ -118,7 +119,6 @@ describe('App de AulaConecta: acceso, menú por rol y alertas al ingresar', () =
       }
 
       // Los módulos que aún no tienen pantalla no aparecen en el menú
-      expect(screen.queryByTestId('nav-item-avisos-notificaciones')).not.toBeInTheDocument();
       expect(screen.queryByTestId('nav-item-auditoria-seguridad')).not.toBeInTheDocument();
     });
 
@@ -252,7 +252,8 @@ describe('App de AulaConecta: acceso, menú por rol y alertas al ingresar', () =
     expect(tienePermisoRuta('DOCENTE', '/configuracion-academica')).toBe(false);
     expect(tienePermisoRuta('SECRETARIA', '/calificaciones')).toBe(false);
     expect(obtenerModulosPorRol('ESTUDIANTE').map((m) => m.ruta)).toContain('/seguimiento');
-    expect(obtenerModulosPorRol('DOCENTE').map((m) => m.id)).not.toContain('avisos-notificaciones');
+    expect(obtenerModulosPorRol('DOCENTE').map((m) => m.id)).toContain('avisos-notificaciones');
+    expect(obtenerModulosPorRol('DOCENTE').map((m) => m.id)).not.toContain('auditoria-seguridad');
   });
 });
 

@@ -253,7 +253,7 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     descripcion:
       'Historial de notificaciones enviadas por Web Push y WhatsApp sobre tareas, notas e inasistencias.',
     rolesPermitidos: ['ADMIN', 'DOCENTE', 'REPRESENTANTE'],
-    sprintObjetivo: 'Sprint 6',
+    sprintObjetivo: 'Sprint 8',
   },
   {
     id: 'auditoria-seguridad',
@@ -276,7 +276,7 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
 ];
 
 /** Módulos del catálogo que todavía no tienen pantalla: no se muestran en el menú. */
-export const MODULOS_SIN_PANTALLA = new Set(['avisos-notificaciones', 'auditoria-seguridad']);
+export const MODULOS_SIN_PANTALLA = new Set(['auditoria-seguridad']);
 
 export function obtenerModulosPorRol(
   rol: CodigoRol,

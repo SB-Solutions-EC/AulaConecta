@@ -23,3 +23,22 @@ export {
   type OpcionesRegistroSw,
   type ResultadoRegistroSw,
 } from './registroServiceWorker';
+export {
+  MAX_OPERACIONES_POR_LOTE,
+  actualizarEstadoCambio,
+  construirLoteSyncPush,
+  contarCambiosPendientes,
+  eliminarCambioDeCola,
+  encolarCambioOffline,
+  listarCambiosPendientes,
+  suscribirColaCambios,
+  vaciarColaCambios,
+  type CambioEnCola,
+  type EntidadSincronizable,
+  type EstadoCambioLocal,
+  type OperacionSyncPush,
+  type SolicitudEncolarCambio,
+  type SolicitudSyncPush,
+  type TipoOperacionOffline,
+} from './colaCambios';
+export { useEstadoConexionYCola } from './useEstadoConexionYCola';

@@ -1,7 +1,9 @@
+/// <reference types="vite/client" />
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { registrarServiceWorker } from './offline/registroServiceWorker';
 
 const elementoRaiz = document.getElementById('root');
 if (!elementoRaiz) {
@@ -13,4 +15,8 @@ createRoot(elementoRaiz).render(
     <App />
   </StrictMode>,
 );
+
+if (import.meta.env.PROD) {
+  registrarServiceWorker().catch(() => undefined);
+}
 

@@ -57,24 +57,21 @@ describe('PantallaComportamiento (RF-22: 9 indicadores cognitivos y sociales)', 
     vi.restoreAllMocks();
   });
 
-  it('calcula correctamente los tramos A, B, C, D, E y estado sin evaluar', () => {
+  it('calcula como la hoja del colegio (suma × 10 ÷ 36) y el estado sin evaluar', () => {
     expect(calcularComportamiento({}).nota).toBeNull();
     expect(calcularComportamiento(llenarTodos('SIEMPRE'))).toMatchObject({
       completados: 9,
       completo: true,
       nota: 10,
-      cualitativo: 'A',
-      etiqueta: 'Muy satisfactorio',
+      cualitativo: 'A+',
     });
     expect(calcularComportamiento(llenarTodos('FRECUENTEMENTE'))).toMatchObject({
-      nota: 8,
-      cualitativo: 'B',
-      etiqueta: 'Satisfactorio',
+      nota: 7.5,
+      cualitativo: 'B-',
     });
     expect(calcularComportamiento(llenarTodos('OCASIONALMENTE'))).toMatchObject({
-      nota: 6,
-      cualitativo: 'C',
-      etiqueta: 'Poco satisfactorio',
+      nota: 5,
+      cualitativo: 'C-',
     });
     expect(
       calcularComportamiento({
@@ -85,14 +82,12 @@ describe('PantallaComportamiento (RF-22: 9 indicadores cognitivos y sociales)', 
         soc4: 'NUNCA',
       }),
     ).toMatchObject({
-      nota: 4.22,
-      cualitativo: 'D',
-      etiqueta: 'Mejorable',
+      nota: 3.88,
+      cualitativo: 'E-',
     });
     expect(calcularComportamiento(llenarTodos('NUNCA'))).toMatchObject({
-      nota: 2,
-      cualitativo: 'E',
-      etiqueta: 'Insatisfactorio',
+      nota: 2.5,
+      cualitativo: 'F+',
     });
   });
 
@@ -107,7 +102,7 @@ describe('PantallaComportamiento (RF-22: 9 indicadores cognitivos y sociales)', 
     );
     expect(
       screen.getByTestId('resultado-comportamiento-actual'),
-    ).toHaveTextContent('A · Muy satisfactorio');
+    ).toHaveTextContent('A+');
 
     // Buscar y seleccionar a Camila (incompleta)
     fireEvent.change(
@@ -144,7 +139,7 @@ describe('PantallaComportamiento (RF-22: 9 indicadores cognitivos y sociales)', 
         trimestre: 1,
         indicadores: llenarTodos('SIEMPRE'),
         nota: 10,
-        cualitativo: 'A',
+        cualitativo: 'A+',
         version: 1,
       });
 
@@ -164,7 +159,7 @@ describe('PantallaComportamiento (RF-22: 9 indicadores cognitivos y sociales)', 
     expect(
       screen.getByTestId('resultado-comportamiento-actual'),
     ).toHaveTextContent(
-      'Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social.',
+      'Transforma los desacuerdos en oportunidades de crecimiento y cooperación',
     );
 
     fireEvent.click(screen.getByTestId('boton-guardar-comportamiento'));
@@ -179,7 +174,7 @@ describe('PantallaComportamiento (RF-22: 9 indicadores cognitivos y sociales)', 
       });
       expect(
         screen.getByTestId('aviso-exito-comportamiento'),
-      ).toHaveTextContent(/guardado con cualitativo A \(10\.00\)/i);
+      ).toHaveTextContent(/guardado con cualitativo A\+ \(10\.00\)/i);
     });
   });
 });

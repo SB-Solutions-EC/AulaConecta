@@ -21,8 +21,8 @@ test.describe('Pantalla de registro de comportamiento (RF-22)', () => {
           soc3: 'FRECUENTEMENTE',
           soc4: 'FRECUENTEMENTE',
         },
-        nota: 8,
-        cualitativo: 'B',
+        nota: 7.5,
+        cualitativo: 'B-',
         version: 1,
       },
     ];
@@ -62,8 +62,8 @@ test.describe('Pantalla de registro de comportamiento (RF-22)', () => {
         const registro = {
           ...comportamientos[0],
           indicadores: cuerpo.indicadores,
-          nota: 8,
-          cualitativo: 'B',
+          nota: 7.5,
+          cualitativo: 'B-',
           version: cuerpo.version + 1,
         };
         await route.fulfill({
@@ -91,11 +91,11 @@ test.describe('Pantalla de registro de comportamiento (RF-22)', () => {
     await page.getByTestId('ind-soc5-FRECUENTEMENTE').click();
     await expect(
       page.getByTestId('resultado-comportamiento-actual'),
-    ).toContainText('B · Satisfactorio');
+    ).toContainText('B-');
 
     await page.getByTestId('boton-guardar-comportamiento').click();
     await expect(
       page.getByTestId('aviso-exito-comportamiento'),
-    ).toContainText('B (8.00)');
+    ).toContainText('B- (7.50)');
   });
 });

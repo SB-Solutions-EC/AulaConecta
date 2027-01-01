@@ -2662,10 +2662,14 @@ components:
           description: Evaluación de los 9 indicadores de comportamiento
           additionalProperties: true
         nota:
+          description: "Como la hoja del colegio: suma de los nueve indicadores (Siempre 4, Frecuentemente 3, Ocasionalmente 2, Nunca 1) × 10 ÷ 36, truncada a 2 decimales"
           type: number
           minimum: 0
           maximum: 10
         cualitativo:
+          type: string
+          enum: ['A+', 'A-', 'B+', 'B-', 'C+', 'C-', 'E+', 'E-', 'F+', 'F-']
+        descripcion:
           type: string
         version:
           type: integer

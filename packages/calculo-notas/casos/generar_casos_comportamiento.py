@@ -2,10 +2,10 @@
 
 Reproduce la hoja «Registro de comportamiento» del colegio con aritmética EXACTA de fracciones, sin coma flotante:
 
-    puntaje de cada indicador = Siempre 10 · Frecuentemente 8 · Ocasionalmente 6 · Nunca 2
-    nota                      = TRUNCAR(PROMEDIO(puntajes de los indicadores marcados); 2)
-    cualitativo               = A (≥ 9) · B (≥ 7,5) · C (≥ 6) · D (≥ 4) · E (< 4)    (se compara la nota ya truncada)
-    descripción               = una frase por cualitativo
+    puntaje de cada indicador = Siempre 4 · Frecuentemente 3 · Ocasionalmente 2 · Nunca 1
+    nota                      = TRUNCAR(SUMA(puntajes) × 10 ÷ (4 × indicadores marcados); 2), con los nueve: ÷ 36
+    cualitativo               = A+ (10) · A- (≥ 9) · B+ (≥ 8) · B- (≥ 7) · C+ (≥ 6) · C- (≥ 5) · E+ (≥ 4) · E- (≥ 3) · F+ (≥ 2) · F-
+    descripción               = una frase por cada par de cualitativos
 
 Los nueve indicadores son cuatro cognitivos (cog1 a cog4) y cinco sociales (soc1 a soc5). Con los nueve marcados
 la evaluación es oficial; con menos solo es una vista previa (la PWA la muestra mientras el docente marca, y el
@@ -17,10 +17,7 @@ dos (por ejemplo, un error de redondeo de coma flotante) hace fallar la prueba.
 Los indicadores NO se transcriben de las hojas reales (docs/seguridad/datos_sensibles.md, sección 3): se generan
 con una semilla fija. Los estudiantes no tienen nombre, solo un código.
 
-Pendiente de validar con el colegio: los puntajes por escala y los cortes del cualitativo salen de la implementación
-de la PWA (T1124-C); el documento del proyecto solo dice «nueve indicadores en escala Siempre, Frecuentemente,
-Ocasionalmente y Nunca». Si el colegio los cambia, se cambian aquí y en src/comportamiento.ts, y la prueba falla
-hasta que coincidan.
+Puntajes, cortes y descripciones son las fórmulas de la hoja del colegio (columnas AN, AO y AP).
 
 Uso:
     python casos/generar_casos_comportamiento.py              # escribe comportamiento-hoja-oficial.json
@@ -42,13 +39,18 @@ CURSOS = ["8vo EGB A", "9no EGB A", "9no EGB B", "10mo EGB A"]
 ESTUDIANTES_POR_CURSO = 30
 
 INDICADORES = ["cog1", "cog2", "cog3", "cog4", "soc1", "soc2", "soc3", "soc4", "soc5"]
-PUNTAJE = {"SIEMPRE": 10, "FRECUENTEMENTE": 8, "OCASIONALMENTE": 6, "NUNCA": 2}
+PUNTAJE = {"SIEMPRE": 4, "FRECUENTEMENTE": 3, "OCASIONALMENTE": 2, "NUNCA": 1}
 TRAMOS = [
-    (Fraction(9), "A", "Muy satisfactorio", "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."),
-    (Fraction(15, 2), "B", "Satisfactorio", "Cumple con los compromisos establecidos para la sana convivencia social."),
-    (Fraction(6), "C", "Poco satisfactorio", "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."),
-    (Fraction(4), "D", "Mejorable", "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."),
-    (Fraction(0), "E", "Insatisfactorio", "No cumple con los compromisos establecidos para la sana convivencia social."),
+    (Fraction(10), "A+", "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"),
+    (Fraction(9), "A-", "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"),
+    (Fraction(8), "B+", "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"),
+    (Fraction(7), "B-", "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"),
+    (Fraction(6), "C+", "Demuestra habilidades para llegar a acuerdos y asumir compromisos"),
+    (Fraction(5), "C-", "Demuestra habilidades para llegar a acuerdos y asumir compromisos"),
+    (Fraction(4), "E+", "Muestra limitaciones para llegar a acuerdos y asumir compromisos"),
+    (Fraction(3), "E-", "Muestra limitaciones para llegar a acuerdos y asumir compromisos"),
+    (Fraction(2), "F+", "Requiere acompañamiento comportamental"),
+    (Fraction(0), "F-", "Requiere acompañamiento comportamental"),
 ]
 
 Indicadores = dict[str, str]
@@ -67,10 +69,10 @@ def calcular(indicadores: Indicadores) -> dict[str, Any]:
     puntajes = [PUNTAJE[indicadores[clave]] for clave in INDICADORES if clave in indicadores]
     base = {"completados": len(puntajes), "total": len(INDICADORES), "completo": len(puntajes) == len(INDICADORES)}
     if not puntajes:
-        return {**base, "nota": None, "cualitativo": None, "etiqueta": None, "descripcion": None}
-    nota = truncar(Fraction(sum(puntajes), len(puntajes)))
-    _, letra, etiqueta, descripcion = next(tramo for tramo in TRAMOS if nota >= tramo[0])
-    return {**base, "nota": nota, "cualitativo": letra, "etiqueta": etiqueta, "descripcion": descripcion}
+        return {**base, "nota": None, "cualitativo": None, "descripcion": None}
+    nota = truncar(Fraction(sum(puntajes) * 10, 4 * len(puntajes)))
+    _, letra, descripcion = next(tramo for tramo in TRAMOS if nota >= tramo[0])
+    return {**base, "nota": nota, "cualitativo": letra, "descripcion": descripcion}
 
 
 # ---------------------------- Evaluaciones generadas (no reales) ----------------------------
@@ -93,25 +95,25 @@ def casos_limite() -> list[tuple[str, Indicadores]]:
     """Filas escritas a mano para los bordes de la hoja."""
     todos = lambda escala: {clave: escala for clave in INDICADORES}  # noqa: E731
     casos: list[tuple[str, Indicadores]] = [
-        ("Los nueve en Siempre: 10, A", todos("SIEMPRE")),
-        ("Los nueve en Frecuentemente: 8, B", todos("FRECUENTEMENTE")),
-        ("Los nueve en Ocasionalmente: 6, C (el corte es inclusivo)", todos("OCASIONALMENTE")),
-        ("Los nueve en Nunca: 2, E", todos("NUNCA")),
+        ("Los nueve en Siempre: 36 de 36, 10, A+", todos("SIEMPRE")),
+        ("Los nueve en Frecuentemente: 27 de 36, 7,5, B-", todos("FRECUENTEMENTE")),
+        ("Los nueve en Ocasionalmente: 18 de 36, 5, C- (el corte es inclusivo)", todos("OCASIONALMENTE")),
+        ("Los nueve en Nunca: 9 de 36, 2,5, F+", todos("NUNCA")),
         ("Ningún indicador marcado: sin nota", {}),
         ("Un solo indicador marcado: vista previa", {"cog1": "SIEMPRE"}),
         ("Cuatro cognitivos marcados, sociales sin marcar", {clave: "FRECUENTEMENTE" for clave in INDICADORES[:4]}),
         ("Ocho de nueve marcados: falta uno, no es oficial", {clave: "SIEMPRE" for clave in INDICADORES[:8]}),
-        ("Promedio periódico 8,666…: se trunca a 8,66 y no se redondea a 8,67", con_escalas(["SIEMPRE"] * 6 + ["FRECUENTEMENTE"] * 3)),
-        ("Cinco marcados, 46 ÷ 5 = 9,2 exacto (en coma flotante se trunca a 9,19)", {clave: escala for clave, escala in zip(INDICADORES, ["SIEMPRE"] * 3 + ["FRECUENTEMENTE"] * 2)}),
-        ("Promedio 4,22 (38 ÷ 9 = 4,2222…): D", con_escalas(["OCASIONALMENTE"] * 5 + ["NUNCA"] * 4)),
-        ("Mismos indicadores en otro orden: misma nota", con_escalas(["NUNCA"] * 4 + ["OCASIONALMENTE"] * 5)),
+        ("Suma 35: 9,7222… se trunca a 9,72, A-", con_escalas(["SIEMPRE"] * 8 + ["FRECUENTEMENTE"])),
+        ("Suma 24 como en la hoja: 6,6666… se trunca a 6,66, C+", con_escalas(["FRECUENTEMENTE"] * 6 + ["OCASIONALMENTE"] * 3)),
+        ("Suma 13: 3,6111…, E-", con_escalas(["OCASIONALMENTE"] * 4 + ["NUNCA"] * 5)),
+        ("Mismos indicadores en otro orden: misma nota", con_escalas(["NUNCA"] * 5 + ["OCASIONALMENTE"] * 4)),
     ]
 
     # Cada corte del cualitativo: una combinación que da justo el corte y la que da la nota más alta por debajo de
     # él. La nota solo toma valores de la forma s/n (con n entre 1 y 9 indicadores), así que «una centésima por
     # debajo» no existe: lo más cerca que se puede estar es el valor discreto anterior. Se prefieren los casos con
     # los nueve indicadores (los oficiales) y, si no hay, los de menos indicadores.
-    cortes = (Fraction(9), Fraction(15, 2), Fraction(6), Fraction(4))
+    cortes = tuple(Fraction(c) for c in (9, 8, 7, 6, 5, 4, 3))
     justo: dict[Fraction, tuple[int, Indicadores]] = {}
     debajo: dict[Fraction, tuple[Fraction, int, Indicadores]] = {}
     for cantidad in range(len(INDICADORES), 0, -1):
@@ -161,7 +163,7 @@ def construir() -> dict[str, Any]:
         cursos.append({
             "curso": curso,
             "casos": ids,
-            "esperado": {letra: sum(1 for r in resultados if r["cualitativo"] == letra) for _, letra, _, _ in TRAMOS},
+            "esperado": {letra: sum(1 for r in resultados if r["cualitativo"] == letra) for _, letra, _ in TRAMOS},
         })
 
     for numero, (descripcion, indicadores) in enumerate(casos_limite(), start=1):

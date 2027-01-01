@@ -30,6 +30,7 @@ import {
 } from '../api/comportamientoApi';
 import {
   PUNTAJE_POR_ESCALA,
+  TRAMOS_CUALITATIVOS_COMPORTAMIENTO,
   calcularComportamiento,
   type ResultadoCalculoComportamiento,
 } from '@aulaconecta/calculo-notas';
@@ -198,16 +199,16 @@ const FILAS_DEMO_COMPORTAMIENTO: ReadonlyArray<FilaComportamiento> = [
 function claseBadgeCualitativo(
   cualitativo: CualitativoComportamiento | null,
 ): string {
-  switch (cualitativo) {
+  switch (cualitativo?.charAt(0)) {
     case 'A':
       return 'bg-emerald-100 text-emerald-800 border-emerald-200';
     case 'B':
       return 'bg-sky-100 text-sky-800 border-sky-200';
     case 'C':
       return 'bg-amber-100 text-amber-800 border-amber-200';
-    case 'D':
-      return 'bg-orange-100 text-orange-800 border-orange-200';
     case 'E':
+      return 'bg-orange-100 text-orange-800 border-orange-200';
+    case 'F':
       return 'bg-rose-100 text-rose-800 border-rose-200';
     default:
       return 'bg-slate-100 text-slate-600 border-slate-200';
@@ -398,13 +399,9 @@ export function PantallaComportamiento({
   );
 
   const resumenCurso = useMemo(() => {
-    const conteo: Record<CualitativoComportamiento, number> = {
-      A: 0,
-      B: 0,
-      C: 0,
-      D: 0,
-      E: 0,
-    };
+    const conteo = Object.fromEntries(
+      TRAMOS_CUALITATIVOS_COMPORTAMIENTO.map((t) => [t.cualitativo, 0]),
+    ) as Record<CualitativoComportamiento, number>;
     let completos = 0;
 
     for (const fila of filas) {
@@ -673,7 +670,7 @@ export function PantallaComportamiento({
           </strong>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {(['A', 'B', 'C', 'D', 'E'] as const).map((letra) => (
+          {TRAMOS_CUALITATIVOS_COMPORTAMIENTO.map(({ cualitativo: letra }) => (
             <span
               key={letra}
               className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${claseBadgeCualitativo(letra)}`}
@@ -803,7 +800,7 @@ export function PantallaComportamiento({
                       className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${claseBadgeCualitativo(resultadoActivo.cualitativo)}`}
                     >
                       {resultadoActivo.cualitativo
-                        ? `${resultadoActivo.cualitativo} · ${resultadoActivo.etiqueta}`
+                        ? resultadoActivo.cualitativo
                         : 'Sin evaluar'}
                     </span>
                   </div>

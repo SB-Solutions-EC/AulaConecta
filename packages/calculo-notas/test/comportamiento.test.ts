@@ -6,6 +6,7 @@ import {
   TRAMOS_CUALITATIVOS_COMPORTAMIENTO,
   calcularComportamiento,
   type EscalaComportamiento,
+  type CualitativoComportamiento,
   type IndicadoresComportamiento,
   type ResultadoCalculoComportamiento,
 } from '../src/index';
@@ -25,7 +26,7 @@ interface Caso {
 interface Curso {
   curso: string;
   casos: string[];
-  esperado: Record<'A' | 'B' | 'C' | 'D' | 'E', number>;
+  esperado: Record<CualitativoComportamiento, number>;
 }
 
 const casos = hoja.casos as Caso[];
@@ -38,8 +39,9 @@ describe('Hoja oficial de comportamiento anonimizada: I-05', () => {
     expect(new Set(casos.map((c) => c.id)).size).toBe(casos.length);
   });
 
-  it('los 120 estudiantes generados y los casos límite cubren los cinco cualitativos', () => {
-    expect(new Set(casos.map((c) => c.esperado.cualitativo))).toEqual(new Set(['A', 'B', 'C', 'D', 'E', null]));
+  // F- exige una nota menor que 2 y la mínima posible es 2,5 (todo en «Nunca»)
+  it('los 120 estudiantes generados y los casos límite cubren todos los cualitativos posibles', () => {
+    expect(new Set(casos.map((c) => c.esperado.cualitativo))).toEqual(new Set([...TRAMOS_CUALITATIVOS_COMPORTAMIENTO.map((t) => t.cualitativo).filter((c) => c !== 'F-'), null]),);
   });
 
   describe.each([...new Set(casos.map((c) => c.grupo))])('%s', (grupo) => {
@@ -51,7 +53,6 @@ describe('Hoja oficial de comportamiento anonimizada: I-05', () => {
       expect(resultado.completo, 'completo').toBe(esperado.completo);
       expect(resultado.nota, 'nota').toBe(esperado.nota);
       expect(resultado.cualitativo, 'cualitativo').toBe(esperado.cualitativo);
-      expect(resultado.etiqueta, 'etiqueta').toBe(esperado.etiqueta);
       expect(resultado.descripcion, 'descripcion').toBe(esperado.descripcion);
     });
   });
@@ -60,7 +61,7 @@ describe('Hoja oficial de comportamiento anonimizada: I-05', () => {
   it.each(cursos)('resumen de $curso por cualitativo', ({ casos: ids, esperado }) => {
     const resultados = casos.filter((c) => ids.includes(c.id)).map((c) => calcularComportamiento(c.indicadores));
     const conteo = Object.fromEntries(
-      (['A', 'B', 'C', 'D', 'E'] as const).map((letra) => [letra, resultados.filter((r) => r.cualitativo === letra).length]),
+      TRAMOS_CUALITATIVOS_COMPORTAMIENTO.map(({ cualitativo }) => cualitativo).map((letra) => [letra, resultados.filter((r) => r.cualitativo === letra).length]),
     );
 
     expect(conteo).toEqual(esperado);
@@ -76,13 +77,18 @@ describe('Comportamiento: propiedades del cálculo', () => {
   });
 
   it('puntajes de la escala y tramos del cualitativo de la hoja', () => {
-    expect(PUNTAJE_POR_ESCALA).toEqual({ SIEMPRE: 10, FRECUENTEMENTE: 8, OCASIONALMENTE: 6, NUNCA: 2 });
+    expect(PUNTAJE_POR_ESCALA).toEqual({ SIEMPRE: 4, FRECUENTEMENTE: 3, OCASIONALMENTE: 2, NUNCA: 1 });
     expect(TRAMOS_CUALITATIVOS_COMPORTAMIENTO.map((t) => [t.cualitativo, t.min])).toEqual([
-      ['A', 9],
-      ['B', 7.5],
-      ['C', 6],
-      ['D', 4],
-      ['E', 0],
+      ['A+', 10],
+      ['A-', 9],
+      ['B+', 8],
+      ['B-', 7],
+      ['C+', 6],
+      ['C-', 5],
+      ['E+', 4],
+      ['E-', 3],
+      ['F+', 2],
+      ['F-', 0],
     ]);
   });
 
@@ -131,9 +137,11 @@ describe('Comportamiento: propiedades del cálculo', () => {
               expect(resultado.cualitativo).toBeNull();
               continue;
             }
-            const suma = 10 * s + 8 * f + 6 * o + 2 * n;
-            const centesimas = Math.floor((100 * suma) / marcados);
-            const cualitativo = centesimas >= 900 ? 'A' : centesimas >= 750 ? 'B' : centesimas >= 600 ? 'C' : centesimas >= 400 ? 'D' : 'E';
+            const suma = 4 * s + 3 * f + 2 * o + n;
+            const centesimas = Math.floor((1000 * suma) / (4 * marcados));
+            const [, cualitativo] = ([[1000, 'A+'], [900, 'A-'], [800, 'B+'], [700, 'B-'], [600, 'C+'], [500, 'C-'], [400, 'E+'], [300, 'E-'], [200, 'F+'], [0, 'F-']] as const).find(
+              ([min]) => centesimas >= min,
+            )!;
             expect({ suma, nota: resultado.nota, cualitativo: resultado.cualitativo }).toEqual({ suma, nota: centesimas / 100, cualitativo });
           }
         }

@@ -146,7 +146,7 @@ describe('PantallaParametros (RNF-10: Parámetros configurables del colegio)', (
     // Restaurar valores por defecto
     fireEvent.click(screen.getByTestId('boton-restaurar-parametros'));
     expect(screen.getByTestId('input-texto-etiqueta-A')).toHaveValue(
-      'Muy satisfactorio',
+      'A+ y A-',
     );
   });
 });

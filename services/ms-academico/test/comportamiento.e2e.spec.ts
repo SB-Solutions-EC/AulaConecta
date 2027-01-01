@@ -85,21 +85,21 @@ describe('PUT /comportamientos', () => {
     const respuesta = await guardar(cuerpo()).expect(200);
     const esperado = calcularComportamiento(todos('FRECUENTEMENTE') as never);
 
-    expect(respuesta.body).toMatchObject({ matriculaId: ids.matricula, trimestre: 1, nota: 8, cualitativo: 'B', version: 1 });
+    expect(respuesta.body).toMatchObject({ matriculaId: ids.matricula, trimestre: 1, nota: 7.5, cualitativo: 'B-', version: 1 });
     expect(respuesta.body.nota).toBe(esperado.nota);
     expect(respuesta.body.descripcion).toBe(esperado.descripcion);
   });
 
   it('al actualizar con la versión vigente recalcula y sube la versión', async () => {
     const respuesta = await guardar(cuerpo({ indicadores: todos('OCASIONALMENTE'), version: 1 })).expect(200);
-    expect(respuesta.body).toMatchObject({ nota: 6, cualitativo: 'C', version: 2 });
+    expect(respuesta.body).toMatchObject({ nota: 5, cualitativo: 'C-', version: 2 });
   });
 
   it('con una versión anterior responde 409 CONFLICTO_VERSION y no cambia nada', async () => {
     const respuesta = await guardar(cuerpo({ indicadores: todos('SIEMPRE'), version: 1 })).expect(409);
     expect(JSON.stringify(respuesta.body)).toContain('CONFLICTO');
     const listado = await listar(docente(), `?matriculaId=${ids.matricula}&trimestre=1`).expect(200);
-    expect(listado.body[0]).toMatchObject({ nota: 6, version: 2 });
+    expect(listado.body[0]).toMatchObject({ nota: 5, version: 2 });
   });
 
   it('una evaluación incompleta o con una escala inválida se rechaza', async () => {

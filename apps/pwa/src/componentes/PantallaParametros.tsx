@@ -31,7 +31,7 @@ export interface EscalaCualitativaConfig {
 }
 
 export interface TextoComportamientoConfig {
-  letra: 'A' | 'B' | 'C' | 'D' | 'E';
+  letra: 'A' | 'B' | 'C' | 'E' | 'F';
   etiqueta: string;
   descripcion: string;
 }
@@ -62,33 +62,28 @@ const ESCALAS_DEFECTO: ReadonlyArray<EscalaCualitativaConfig> = [
 const TEXTOS_DEFECTO: ReadonlyArray<TextoComportamientoConfig> = [
   {
     letra: 'A',
-    etiqueta: 'Muy satisfactorio',
-    descripcion:
-      'Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social.',
+    etiqueta: 'A+ y A-',
+    descripcion: 'Transforma los desacuerdos en oportunidades de crecimiento y cooperación',
   },
   {
     letra: 'B',
-    etiqueta: 'Satisfactorio',
-    descripcion:
-      'Cumple con los compromisos establecidos para la sana convivencia social.',
+    etiqueta: 'B+ y B-',
+    descripcion: 'Se involucra y participa en iniciativas que favorecen la convivencia pacífica',
   },
   {
     letra: 'C',
-    etiqueta: 'Poco satisfactorio',
-    descripcion:
-      'Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social.',
-  },
-  {
-    letra: 'D',
-    etiqueta: 'Mejorable',
-    descripcion:
-      'Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social.',
+    etiqueta: 'C+ y C-',
+    descripcion: 'Demuestra habilidades para llegar a acuerdos y asumir compromisos',
   },
   {
     letra: 'E',
-    etiqueta: 'Insatisfactorio',
-    descripcion:
-      'No cumple con los compromisos establecidos para la sana convivencia social.',
+    etiqueta: 'E+ y E-',
+    descripcion: 'Muestra limitaciones para llegar a acuerdos y asumir compromisos',
+  },
+  {
+    letra: 'F',
+    etiqueta: 'F+ y F-',
+    descripcion: 'Requiere acompañamiento comportamental',
   },
 ];
 

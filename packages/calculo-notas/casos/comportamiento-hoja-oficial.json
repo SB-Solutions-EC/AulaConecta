@@ -3,7 +3,7 @@
  "origen": "Fórmulas de la hoja «Registro de comportamiento»; indicadores generados con semilla fija, nunca transcritos (docs/seguridad/datos_sensibles.md, sección 3)",
  "generadoPor": "packages/calculo-notas/casos/generar_casos_comportamiento.py",
  "semilla": 20261124,
- "totalCasos": 140,
+ "totalCasos": 146,
  "casos": [
   {
    "id": "C1-E01",
@@ -24,10 +24,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.0,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.0,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -49,10 +48,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.0,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.27,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -74,10 +72,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.77,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -99,10 +96,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.66,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.05,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -124,10 +120,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.55,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -150,9 +145,8 @@
     "total": 9,
     "completo": true,
     "nota": 7.77,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -174,10 +168,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.0,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.5,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -199,10 +192,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.55,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.44,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -224,10 +216,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.66,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.05,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -249,10 +240,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.77,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -274,10 +264,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.22,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.27,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -299,10 +288,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.55,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.44,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -324,10 +312,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.11,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 8.88,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -349,10 +336,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.0,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.5,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -374,10 +360,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.77,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.72,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -399,10 +384,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.77,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.72,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -424,10 +408,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.66,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.05,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -449,10 +432,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.66,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.38,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -474,10 +456,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.11,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -499,10 +480,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.88,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.33,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -524,10 +504,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 5.55,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 4.72,
+    "cualitativo": "E+",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -549,10 +528,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.44,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.33,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -574,10 +552,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.11,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -599,10 +576,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.55,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.44,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -624,10 +600,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.33,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.94,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -649,10 +624,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.55,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.44,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -674,10 +648,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.55,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -699,10 +672,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.44,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.55,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -724,10 +696,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.22,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.77,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -749,10 +720,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.55,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -774,10 +744,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.11,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -799,10 +768,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.66,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.61,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -824,10 +792,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.0,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.0,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -850,9 +817,8 @@
     "total": 9,
     "completo": true,
     "nota": 8.88,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -874,10 +840,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 3.33,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.61,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -899,10 +864,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.33,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.94,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -925,9 +889,8 @@
     "total": 9,
     "completo": true,
     "nota": 8.88,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -949,10 +912,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.66,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.33,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -974,10 +936,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.77,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.72,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -999,10 +960,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.33,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1024,10 +984,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.0,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.5,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1049,10 +1008,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.22,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.05,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1074,10 +1032,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 4.66,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 4.72,
+    "cualitativo": "E+",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1100,9 +1057,8 @@
     "total": 9,
     "completo": true,
     "nota": 4.44,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "E+",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1124,10 +1080,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.33,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.66,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1149,10 +1104,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.0,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 2.5,
+    "cualitativo": "F+",
+    "descripcion": "Requiere acompañamiento comportamental"
    }
   },
   {
@@ -1174,10 +1128,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.33,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.94,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1199,10 +1152,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 3.33,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.61,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1224,10 +1176,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.22,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.77,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1249,10 +1200,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.55,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.44,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -1274,10 +1224,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.66,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.33,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1299,10 +1248,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.55,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1324,10 +1272,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.0,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.5,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1350,9 +1297,8 @@
     "total": 9,
     "completo": true,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -1374,10 +1320,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 5.55,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.0,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1399,10 +1344,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.66,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.38,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1424,10 +1368,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.44,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.05,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1449,10 +1392,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.44,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.55,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1474,10 +1416,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.22,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.55,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1499,10 +1440,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.11,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -1524,10 +1464,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.77,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1549,10 +1488,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.11,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.66,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1574,10 +1512,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 3.11,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.33,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1600,9 +1537,8 @@
     "total": 9,
     "completo": true,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -1624,10 +1560,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.44,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.05,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1649,10 +1584,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.44,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.55,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1674,10 +1608,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.0,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.77,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1699,10 +1632,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.0,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 2.5,
+    "cualitativo": "F+",
+    "descripcion": "Requiere acompañamiento comportamental"
    }
   },
   {
@@ -1724,10 +1656,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.33,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -1749,10 +1680,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.33,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -1774,10 +1704,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.88,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.61,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1799,10 +1728,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.88,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.33,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1824,10 +1752,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 3.55,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.61,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1849,10 +1776,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.66,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.38,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1874,10 +1800,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.55,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.44,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -1899,10 +1824,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 3.11,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.33,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1924,10 +1848,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.55,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1949,10 +1872,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.66,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.33,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -1974,10 +1896,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 5.11,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 4.44,
+    "cualitativo": "E+",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -1999,10 +1920,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.88,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.33,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2024,10 +1944,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.22,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.11,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2049,10 +1968,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.22,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.83,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2074,10 +1992,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 5.77,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.0,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2099,10 +2016,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.0,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 2.5,
+    "cualitativo": "F+",
+    "descripcion": "Requiere acompañamiento comportamental"
    }
   },
   {
@@ -2124,10 +2040,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.33,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2149,10 +2064,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 3.55,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.61,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2175,9 +2089,8 @@
     "total": 9,
     "completo": true,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2199,10 +2112,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 3.77,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.88,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2224,10 +2136,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 3.33,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.61,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2249,10 +2160,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.55,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -2274,10 +2184,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.44,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.05,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -2299,10 +2208,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.0,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.5,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -2324,10 +2232,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.22,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.77,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -2350,9 +2257,8 @@
     "total": 9,
     "completo": true,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2374,10 +2280,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.0,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.0,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2399,10 +2304,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.66,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.61,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -2424,10 +2328,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.11,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.66,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2450,9 +2353,8 @@
     "total": 9,
     "completo": true,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2474,10 +2376,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.22,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.33,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -2499,10 +2400,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 3.77,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 3.88,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2524,10 +2424,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 5.55,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 4.72,
+    "cualitativo": "E+",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2549,10 +2448,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.11,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2574,10 +2472,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.33,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2600,9 +2497,8 @@
     "total": 9,
     "completo": true,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2624,10 +2520,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.11,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.66,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2649,10 +2544,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.88,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 8.61,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -2674,10 +2568,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.22,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.55,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2699,10 +2592,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.33,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2725,9 +2617,8 @@
     "total": 9,
     "completo": true,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2749,10 +2640,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.0,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.0,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2774,10 +2664,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.44,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.55,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2799,10 +2688,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.66,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.83,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2824,10 +2712,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.22,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.27,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2849,10 +2736,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.77,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.72,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -2874,10 +2760,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.0,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.0,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2899,10 +2784,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.0,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.5,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -2924,10 +2808,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 7.77,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.22,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -2949,10 +2832,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.66,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 6.11,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -2974,10 +2856,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.11,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.16,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -3000,15 +2881,14 @@
     "total": 9,
     "completo": true,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
    "id": "L01",
    "grupo": "Casos límite",
-   "descripcion": "Los nueve en Siempre: 10, A",
+   "descripcion": "Los nueve en Siempre: 36 de 36, 10, A+",
    "indicadores": {
     "cog1": "SIEMPRE",
     "cog2": "SIEMPRE",
@@ -3025,15 +2905,14 @@
     "total": 9,
     "completo": true,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
    "id": "L02",
    "grupo": "Casos límite",
-   "descripcion": "Los nueve en Frecuentemente: 8, B",
+   "descripcion": "Los nueve en Frecuentemente: 27 de 36, 7,5, B-",
    "indicadores": {
     "cog1": "FRECUENTEMENTE",
     "cog2": "FRECUENTEMENTE",
@@ -3049,16 +2928,15 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 8.0,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.5,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
    "id": "L03",
    "grupo": "Casos límite",
-   "descripcion": "Los nueve en Ocasionalmente: 6, C (el corte es inclusivo)",
+   "descripcion": "Los nueve en Ocasionalmente: 18 de 36, 5, C- (el corte es inclusivo)",
    "indicadores": {
     "cog1": "OCASIONALMENTE",
     "cog2": "OCASIONALMENTE",
@@ -3074,16 +2952,15 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 6.0,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 5.0,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
    "id": "L04",
    "grupo": "Casos límite",
-   "descripcion": "Los nueve en Nunca: 2, E",
+   "descripcion": "Los nueve en Nunca: 9 de 36, 2,5, F+",
    "indicadores": {
     "cog1": "NUNCA",
     "cog2": "NUNCA",
@@ -3099,10 +2976,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 2.0,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 2.5,
+    "cualitativo": "F+",
+    "descripcion": "Requiere acompañamiento comportamental"
    }
   },
   {
@@ -3116,7 +2992,6 @@
     "completo": false,
     "nota": null,
     "cualitativo": null,
-    "etiqueta": null,
     "descripcion": null
    }
   },
@@ -3132,9 +3007,8 @@
     "total": 9,
     "completo": false,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
@@ -3151,10 +3025,9 @@
     "completados": 4,
     "total": 9,
     "completo": false,
-    "nota": 8.0,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 7.5,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
@@ -3176,15 +3049,14 @@
     "total": 9,
     "completo": false,
     "nota": 10.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A+",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
    "id": "L09",
    "grupo": "Casos límite",
-   "descripcion": "Promedio periódico 8,666…: se trunca a 8,66 y no se redondea a 8,67",
+   "descripcion": "Suma 35: 9,7222… se trunca a 9,72, A-",
    "indicadores": {
     "cog1": "SIEMPRE",
     "cog2": "SIEMPRE",
@@ -3192,51 +3064,53 @@
     "cog4": "SIEMPRE",
     "soc1": "SIEMPRE",
     "soc2": "SIEMPRE",
-    "soc3": "FRECUENTEMENTE",
-    "soc4": "FRECUENTEMENTE",
+    "soc3": "SIEMPRE",
+    "soc4": "SIEMPRE",
     "soc5": "FRECUENTEMENTE"
    },
    "esperado": {
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 9.33,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 9.72,
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
    "id": "L10",
    "grupo": "Casos límite",
-   "descripcion": "Cinco marcados, 46 ÷ 5 = 9,2 exacto (en coma flotante se trunca a 9,19)",
+   "descripcion": "Suma 24 como en la hoja: 6,6666… se trunca a 6,66, C+",
    "indicadores": {
-    "cog1": "SIEMPRE",
-    "cog2": "SIEMPRE",
-    "cog3": "SIEMPRE",
+    "cog1": "FRECUENTEMENTE",
+    "cog2": "FRECUENTEMENTE",
+    "cog3": "FRECUENTEMENTE",
     "cog4": "FRECUENTEMENTE",
-    "soc1": "FRECUENTEMENTE"
+    "soc1": "FRECUENTEMENTE",
+    "soc2": "FRECUENTEMENTE",
+    "soc3": "OCASIONALMENTE",
+    "soc4": "OCASIONALMENTE",
+    "soc5": "OCASIONALMENTE"
    },
    "esperado": {
-    "completados": 5,
+    "completados": 9,
     "total": 9,
-    "completo": false,
-    "nota": 9.2,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "completo": true,
+    "nota": 6.66,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
    "id": "L11",
    "grupo": "Casos límite",
-   "descripcion": "Promedio 4,22 (38 ÷ 9 = 4,2222…): D",
+   "descripcion": "Suma 13: 3,6111…, E-",
    "indicadores": {
     "cog1": "OCASIONALMENTE",
     "cog2": "OCASIONALMENTE",
     "cog3": "OCASIONALMENTE",
     "cog4": "OCASIONALMENTE",
-    "soc1": "OCASIONALMENTE",
+    "soc1": "NUNCA",
     "soc2": "NUNCA",
     "soc3": "NUNCA",
     "soc4": "NUNCA",
@@ -3246,10 +3120,9 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 4.22,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 3.61,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
@@ -3261,7 +3134,7 @@
     "cog2": "NUNCA",
     "cog3": "NUNCA",
     "cog4": "NUNCA",
-    "soc1": "OCASIONALMENTE",
+    "soc1": "NUNCA",
     "soc2": "OCASIONALMENTE",
     "soc3": "OCASIONALMENTE",
     "soc4": "OCASIONALMENTE",
@@ -3271,40 +3144,35 @@
     "completados": 9,
     "total": 9,
     "completo": true,
-    "nota": 4.22,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 3.61,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
    "id": "L13",
    "grupo": "Casos límite",
-   "descripcion": "Nota 9 justo en el corte (con 8 indicadores marcados)",
+   "descripcion": "Nota 9 justo en el corte (con 5 indicadores marcados)",
    "indicadores": {
     "cog1": "SIEMPRE",
     "cog2": "SIEMPRE",
     "cog3": "SIEMPRE",
     "cog4": "SIEMPRE",
-    "soc1": "SIEMPRE",
-    "soc2": "SIEMPRE",
-    "soc3": "SIEMPRE",
-    "soc4": "NUNCA"
+    "soc1": "OCASIONALMENTE"
    },
    "esperado": {
-    "completados": 8,
+    "completados": 5,
     "total": 9,
     "completo": false,
     "nota": 9.0,
-    "cualitativo": "A",
-    "etiqueta": "Muy satisfactorio",
-    "descripcion": "Lidera el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "cualitativo": "A-",
+    "descripcion": "Transforma los desacuerdos en oportunidades de crecimiento y cooperación"
    }
   },
   {
    "id": "L14",
    "grupo": "Casos límite",
-   "descripcion": "Nota 8.88, la más cercana por debajo del corte 9 (con 9 indicadores marcados)",
+   "descripcion": "Nota 8.92, la más cercana por debajo del corte 9 (con 7 indicadores marcados)",
    "indicadores": {
     "cog1": "SIEMPRE",
     "cog2": "SIEMPRE",
@@ -3312,24 +3180,82 @@
     "cog4": "SIEMPRE",
     "soc1": "SIEMPRE",
     "soc2": "SIEMPRE",
-    "soc3": "SIEMPRE",
-    "soc4": "FRECUENTEMENTE",
-    "soc5": "NUNCA"
+    "soc3": "NUNCA"
    },
    "esperado": {
-    "completados": 9,
+    "completados": 7,
     "total": 9,
-    "completo": true,
-    "nota": 8.88,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "completo": false,
+    "nota": 8.92,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
    }
   },
   {
    "id": "L15",
    "grupo": "Casos límite",
-   "descripcion": "Nota 7.5 justo en el corte (con 8 indicadores marcados)",
+   "descripcion": "Nota 8 justo en el corte (con 5 indicadores marcados)",
+   "indicadores": {
+    "cog1": "SIEMPRE",
+    "cog2": "SIEMPRE",
+    "cog3": "SIEMPRE",
+    "cog4": "FRECUENTEMENTE",
+    "soc1": "NUNCA"
+   },
+   "esperado": {
+    "completados": 5,
+    "total": 9,
+    "completo": false,
+    "nota": 8.0,
+    "cualitativo": "B+",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
+   }
+  },
+  {
+   "id": "L16",
+   "grupo": "Casos límite",
+   "descripcion": "Nota 7.91, la más cercana por debajo del corte 8 (con 6 indicadores marcados)",
+   "indicadores": {
+    "cog1": "SIEMPRE",
+    "cog2": "SIEMPRE",
+    "cog3": "SIEMPRE",
+    "cog4": "SIEMPRE",
+    "soc1": "OCASIONALMENTE",
+    "soc2": "NUNCA"
+   },
+   "esperado": {
+    "completados": 6,
+    "total": 9,
+    "completo": false,
+    "nota": 7.91,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
+   }
+  },
+  {
+   "id": "L17",
+   "grupo": "Casos límite",
+   "descripcion": "Nota 7 justo en el corte (con 5 indicadores marcados)",
+   "indicadores": {
+    "cog1": "SIEMPRE",
+    "cog2": "SIEMPRE",
+    "cog3": "SIEMPRE",
+    "cog4": "NUNCA",
+    "soc1": "NUNCA"
+   },
+   "esperado": {
+    "completados": 5,
+    "total": 9,
+    "completo": false,
+    "nota": 7.0,
+    "cualitativo": "B-",
+    "descripcion": "Se involucra y participa en iniciativas que favorecen la convivencia pacífica"
+   }
+  },
+  {
+   "id": "L18",
+   "grupo": "Casos límite",
+   "descripcion": "Nota 6.94, la más cercana por debajo del corte 7 (con 9 indicadores marcados)",
    "indicadores": {
     "cog1": "SIEMPRE",
     "cog2": "SIEMPRE",
@@ -3338,28 +3264,139 @@
     "soc1": "SIEMPRE",
     "soc2": "OCASIONALMENTE",
     "soc3": "NUNCA",
+    "soc4": "NUNCA",
+    "soc5": "NUNCA"
+   },
+   "esperado": {
+    "completados": 9,
+    "total": 9,
+    "completo": true,
+    "nota": 6.94,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
+   }
+  },
+  {
+   "id": "L19",
+   "grupo": "Casos límite",
+   "descripcion": "Nota 6 justo en el corte (con 5 indicadores marcados)",
+   "indicadores": {
+    "cog1": "SIEMPRE",
+    "cog2": "SIEMPRE",
+    "cog3": "OCASIONALMENTE",
+    "cog4": "NUNCA",
+    "soc1": "NUNCA"
+   },
+   "esperado": {
+    "completados": 5,
+    "total": 9,
+    "completo": false,
+    "nota": 6.0,
+    "cualitativo": "C+",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
+   }
+  },
+  {
+   "id": "L20",
+   "grupo": "Casos límite",
+   "descripcion": "Nota 5.93, la más cercana por debajo del corte 6 (con 8 indicadores marcados)",
+   "indicadores": {
+    "cog1": "SIEMPRE",
+    "cog2": "SIEMPRE",
+    "cog3": "SIEMPRE",
+    "cog4": "FRECUENTEMENTE",
+    "soc1": "NUNCA",
+    "soc2": "NUNCA",
+    "soc3": "NUNCA",
     "soc4": "NUNCA"
    },
    "esperado": {
     "completados": 8,
     "total": 9,
     "completo": false,
-    "nota": 7.5,
-    "cualitativo": "B",
-    "etiqueta": "Satisfactorio",
-    "descripcion": "Cumple con los compromisos establecidos para la sana convivencia social."
+    "nota": 5.93,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
    }
   },
   {
-   "id": "L16",
+   "id": "L21",
    "grupo": "Casos límite",
-   "descripcion": "Nota 7.42, la más cercana por debajo del corte 7.5 (con 7 indicadores marcados)",
+   "descripcion": "Nota 5 justo en el corte (con 9 indicadores marcados)",
    "indicadores": {
     "cog1": "SIEMPRE",
     "cog2": "SIEMPRE",
     "cog3": "SIEMPRE",
-    "cog4": "SIEMPRE",
-    "soc1": "FRECUENTEMENTE",
+    "cog4": "NUNCA",
+    "soc1": "NUNCA",
+    "soc2": "NUNCA",
+    "soc3": "NUNCA",
+    "soc4": "NUNCA",
+    "soc5": "NUNCA"
+   },
+   "esperado": {
+    "completados": 9,
+    "total": 9,
+    "completo": true,
+    "nota": 5.0,
+    "cualitativo": "C-",
+    "descripcion": "Demuestra habilidades para llegar a acuerdos y asumir compromisos"
+   }
+  },
+  {
+   "id": "L22",
+   "grupo": "Casos límite",
+   "descripcion": "Nota 4.72, la más cercana por debajo del corte 5 (con 9 indicadores marcados)",
+   "indicadores": {
+    "cog1": "SIEMPRE",
+    "cog2": "SIEMPRE",
+    "cog3": "FRECUENTEMENTE",
+    "cog4": "NUNCA",
+    "soc1": "NUNCA",
+    "soc2": "NUNCA",
+    "soc3": "NUNCA",
+    "soc4": "NUNCA",
+    "soc5": "NUNCA"
+   },
+   "esperado": {
+    "completados": 9,
+    "total": 9,
+    "completo": true,
+    "nota": 4.72,
+    "cualitativo": "E+",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
+   }
+  },
+  {
+   "id": "L23",
+   "grupo": "Casos límite",
+   "descripcion": "Nota 4 justo en el corte (con 5 indicadores marcados)",
+   "indicadores": {
+    "cog1": "SIEMPRE",
+    "cog2": "NUNCA",
+    "cog3": "NUNCA",
+    "cog4": "NUNCA",
+    "soc1": "NUNCA"
+   },
+   "esperado": {
+    "completados": 5,
+    "total": 9,
+    "completo": false,
+    "nota": 4.0,
+    "cualitativo": "E+",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
+   }
+  },
+  {
+   "id": "L24",
+   "grupo": "Casos límite",
+   "descripcion": "Nota 3.92, la más cercana por debajo del corte 4 (con 7 indicadores marcados)",
+   "indicadores": {
+    "cog1": "SIEMPRE",
+    "cog2": "OCASIONALMENTE",
+    "cog3": "NUNCA",
+    "cog4": "NUNCA",
+    "soc1": "NUNCA",
     "soc2": "NUNCA",
     "soc3": "NUNCA"
    },
@@ -3367,110 +3404,50 @@
     "completados": 7,
     "total": 9,
     "completo": false,
-    "nota": 7.42,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "nota": 3.92,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
-   "id": "L17",
+   "id": "L25",
    "grupo": "Casos límite",
-   "descripcion": "Nota 6 justo en el corte (con 9 indicadores marcados)",
+   "descripcion": "Nota 3 justo en el corte (con 5 indicadores marcados)",
    "indicadores": {
-    "cog1": "SIEMPRE",
-    "cog2": "SIEMPRE",
-    "cog3": "SIEMPRE",
-    "cog4": "SIEMPRE",
-    "soc1": "OCASIONALMENTE",
-    "soc2": "NUNCA",
-    "soc3": "NUNCA",
-    "soc4": "NUNCA",
-    "soc5": "NUNCA"
-   },
-   "esperado": {
-    "completados": 9,
-    "total": 9,
-    "completo": true,
-    "nota": 6.0,
-    "cualitativo": "C",
-    "etiqueta": "Poco satisfactorio",
-    "descripcion": "Falla ocasionalmente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
-   }
-  },
-  {
-   "id": "L18",
-   "grupo": "Casos límite",
-   "descripcion": "Nota 5.77, la más cercana por debajo del corte 6 (con 9 indicadores marcados)",
-   "indicadores": {
-    "cog1": "SIEMPRE",
-    "cog2": "SIEMPRE",
-    "cog3": "SIEMPRE",
-    "cog4": "FRECUENTEMENTE",
-    "soc1": "OCASIONALMENTE",
-    "soc2": "NUNCA",
-    "soc3": "NUNCA",
-    "soc4": "NUNCA",
-    "soc5": "NUNCA"
-   },
-   "esperado": {
-    "completados": 9,
-    "total": 9,
-    "completo": true,
-    "nota": 5.77,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
-   }
-  },
-  {
-   "id": "L19",
-   "grupo": "Casos límite",
-   "descripcion": "Nota 4 justo en el corte (con 9 indicadores marcados)",
-   "indicadores": {
-    "cog1": "SIEMPRE",
-    "cog2": "FRECUENTEMENTE",
-    "cog3": "OCASIONALMENTE",
+    "cog1": "OCASIONALMENTE",
+    "cog2": "NUNCA",
+    "cog3": "NUNCA",
     "cog4": "NUNCA",
-    "soc1": "NUNCA",
-    "soc2": "NUNCA",
-    "soc3": "NUNCA",
-    "soc4": "NUNCA",
-    "soc5": "NUNCA"
+    "soc1": "NUNCA"
    },
    "esperado": {
-    "completados": 9,
+    "completados": 5,
     "total": 9,
-    "completo": true,
-    "nota": 4.0,
-    "cualitativo": "D",
-    "etiqueta": "Mejorable",
-    "descripcion": "Falla reiteradamente en el cumplimiento de los compromisos establecidos para la sana convivencia social."
+    "completo": false,
+    "nota": 3.0,
+    "cualitativo": "E-",
+    "descripcion": "Muestra limitaciones para llegar a acuerdos y asumir compromisos"
    }
   },
   {
-   "id": "L20",
+   "id": "L26",
    "grupo": "Casos límite",
-   "descripcion": "Nota 3.77, la más cercana por debajo del corte 4 (con 9 indicadores marcados)",
+   "descripcion": "Nota 2.91, la más cercana por debajo del corte 3 (con 6 indicadores marcados)",
    "indicadores": {
-    "cog1": "SIEMPRE",
-    "cog2": "SIEMPRE",
+    "cog1": "OCASIONALMENTE",
+    "cog2": "NUNCA",
     "cog3": "NUNCA",
     "cog4": "NUNCA",
     "soc1": "NUNCA",
-    "soc2": "NUNCA",
-    "soc3": "NUNCA",
-    "soc4": "NUNCA",
-    "soc5": "NUNCA"
+    "soc2": "NUNCA"
    },
    "esperado": {
-    "completados": 9,
+    "completados": 6,
     "total": 9,
-    "completo": true,
-    "nota": 3.77,
-    "cualitativo": "E",
-    "etiqueta": "Insatisfactorio",
-    "descripcion": "No cumple con los compromisos establecidos para la sana convivencia social."
+    "completo": false,
+    "nota": 2.91,
+    "cualitativo": "F+",
+    "descripcion": "Requiere acompañamiento comportamental"
    }
   }
  ],
@@ -3510,11 +3487,16 @@
     "C1-E30"
    ],
    "esperado": {
-    "A": 9,
-    "B": 10,
-    "C": 6,
-    "D": 1,
-    "E": 4
+    "A+": 0,
+    "A-": 8,
+    "B+": 2,
+    "B-": 9,
+    "C+": 2,
+    "C-": 4,
+    "E+": 1,
+    "E-": 4,
+    "F+": 0,
+    "F-": 0
    }
   },
   {
@@ -3552,11 +3534,16 @@
     "C2-E30"
    ],
    "esperado": {
-    "A": 5,
-    "B": 11,
-    "C": 8,
-    "D": 3,
-    "E": 3
+    "A+": 1,
+    "A-": 4,
+    "B+": 7,
+    "B-": 5,
+    "C+": 4,
+    "C-": 4,
+    "E+": 2,
+    "E-": 2,
+    "F+": 1,
+    "F-": 0
    }
   },
   {
@@ -3594,11 +3581,16 @@
     "C3-E30"
    ],
    "esperado": {
-    "A": 6,
-    "B": 7,
-    "C": 5,
-    "D": 2,
-    "E": 10
+    "A+": 2,
+    "A-": 4,
+    "B+": 3,
+    "B-": 4,
+    "C+": 3,
+    "C-": 3,
+    "E+": 1,
+    "E-": 8,
+    "F+": 2,
+    "F-": 0
    }
   },
   {
@@ -3636,11 +3628,16 @@
     "C4-E30"
    ],
    "esperado": {
-    "A": 10,
-    "B": 8,
-    "C": 10,
-    "D": 1,
-    "E": 1
+    "A+": 5,
+    "A-": 5,
+    "B+": 4,
+    "B-": 4,
+    "C+": 3,
+    "C-": 7,
+    "E+": 1,
+    "E-": 1,
+    "F+": 0,
+    "F-": 0
    }
   }
  ]

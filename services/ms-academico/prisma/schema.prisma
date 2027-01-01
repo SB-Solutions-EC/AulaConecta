@@ -431,7 +431,7 @@ model Comportamiento {
   /// { cog1..cog4, soc1..soc5 } con SIEMPRE, FRECUENTEMENTE, OCASIONALMENTE o NUNCA
   indicadores   Json
   nota          Decimal   @db.Decimal(4, 2)
-  cualitativo   String    @db.Char(1)
+  cualitativo   String    @db.VarChar(2)
   descripcion   String    @db.VarChar(255)
   actualizadoPor String?  @map("actualizado_por") @db.Uuid
   version       Int       @default(1)

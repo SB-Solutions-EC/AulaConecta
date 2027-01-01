@@ -1,9 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Res, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { Roles, UsuarioActual } from '../autenticacion/guardia-jwt';
 import { UsuarioToken } from '../autenticacion/verificador-jwt';
+import { MIME, ServicioExportacionPlanificacion } from './exportacion-planificacion.service';
 import { Observacion, Planificacion, ServicioPlanificaciones } from './planificaciones.service';
 import {
+  FiltroExportacionPlanificacion,
   FiltroPlanificaciones,
   ParametroPlanificacion,
   SolicitudActualizarPlanificacion,
@@ -17,7 +20,10 @@ import {
 @ApiBearerAuth()
 @Controller('planificaciones')
 export class PlanificacionesController {
-  constructor(private readonly servicio: ServicioPlanificaciones) {}
+  constructor(
+    private readonly servicio: ServicioPlanificaciones,
+    private readonly exportacion: ServicioExportacionPlanificacion,
+  ) {}
 
   @Get()
   @Roles('ADMIN', 'DOCENTE')
@@ -35,6 +41,24 @@ export class PlanificacionesController {
   @Roles('ADMIN', 'DOCENTE')
   obtener(@Param() { id }: ParametroPlanificacion, @UsuarioActual() usuario: UsuarioToken): Promise<Planificacion> {
     return this.servicio.obtener(id, usuario);
+  }
+
+  @Get(':id/exportar')
+  @Roles('ADMIN', 'DOCENTE')
+  async exportar(
+    @Param() { id }: ParametroPlanificacion,
+    @Query() { formato }: FiltroExportacionPlanificacion,
+    @UsuarioActual() usuario: UsuarioToken,
+    @Res({ passthrough: true }) respuesta: Response,
+  ): Promise<StreamableFile> {
+    const { nombreArchivo, contenido } = await this.exportacion.exportar(id, formato, usuario);
+    respuesta.set({
+      'Content-Type': MIME[formato],
+      'Content-Disposition': `attachment; filename="${nombreArchivo}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(contenido);
   }
 
   @Put(':id')

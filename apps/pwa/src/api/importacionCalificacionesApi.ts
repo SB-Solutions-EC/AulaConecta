@@ -18,11 +18,35 @@ export {
   type ErrorFilaImportacion,
 };
 
+export interface FilaImportacionCalificacion {
+  fila: number;
+  nombreHoja: string;
+  /** Estudiante matriculado que coincide; null si no se encontró. */
+  estudiante: string | null;
+  notaFinal: number | null;
+  cualitativo: string | null;
+  notaLibro: number | null;
+  notaAnterior: number | null;
+  advertencia: string | null;
+  error: string | null;
+}
+
 export interface ResultadoImportacionCalificaciones {
+  hojas: string[];
+  /** null: el libro tiene varias hojas y falta elegir una. */
+  hoja: string | null;
   totalFilas: number;
   importados: number;
-  actualizados?: number;
+  actualizados: number;
+  sinCambios: number;
   errores: ErrorFilaImportacion[];
+  filas: FilaImportacionCalificacion[];
+}
+
+export interface OpcionesImportacionCalificaciones {
+  hoja?: string;
+  /** Vista previa: el servidor revisa y no guarda. */
+  soloRevisar?: boolean;
 }
 
 export interface ResultadoExportacionExcel {
@@ -62,16 +86,21 @@ export class ServicioImportacionCalificacionesApi {
   }
 
   /**
-   * Envía un libro Excel (.xlsx) para importar notas de una asignación y trimestre.
+   * Envía el libro oficial (.xlsx) para revisar o importar las notas de una asignación y trimestre.
    */
   public importarCalificaciones(
     asignacionId: string,
     trimestre: 1 | 2 | 3,
     archivo: File,
+    { hoja, soloRevisar = false }: OpcionesImportacionCalificaciones = {},
   ): Promise<ResultadoImportacionCalificaciones> {
     const formData = new FormData();
     formData.append('asignacionId', asignacionId);
     formData.append('trimestre', String(trimestre));
+    if (hoja) {
+      formData.append('hoja', hoja);
+    }
+    formData.append('soloRevisar', String(soloRevisar));
     formData.append('archivo', archivo);
     return this.http.post<ResultadoImportacionCalificaciones>(
       RUTA_IMPORTAR_CALIFICACIONES,

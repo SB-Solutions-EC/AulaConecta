@@ -4,139 +4,162 @@ import { ErrorHttpApi } from '../api/clienteHttp';
 import {
   MIME_XLSX,
   TAMANO_MAXIMO_EXCEL_BYTES,
+  type ResultadoImportacionCalificaciones,
 } from '../api/importacionCalificacionesApi';
 import {
   PantallaImportadorCalificaciones,
-  calcularResumenVistaPrevia,
-  evaluarFilaCalificacion,
-  parsearValorNota,
   validarArchivoCalificaciones,
 } from './PantallaImportadorCalificaciones';
+
+const clases = () =>
+  Promise.resolve([{ asignacionId: 'asig-1', nombre: '9no EGB A · Matemática' }]);
+
+const respuesta = (
+  cambios: Partial<ResultadoImportacionCalificaciones> = {},
+): ResultadoImportacionCalificaciones => ({
+  hojas: ['ANOVENO'],
+  hoja: 'ANOVENO',
+  totalFilas: 2,
+  importados: 1,
+  actualizados: 0,
+  sinCambios: 0,
+  errores: [{ fila: 8, mensaje: 'La celda U8 no es una nota de 0 a 10.' }],
+  filas: [
+    {
+      fila: 7,
+      nombreHoja: 'VEGA LUIS',
+      estudiante: 'Vega Luis Inventado',
+      notaFinal: 8.75,
+      cualitativo: 'B+',
+      notaLibro: 9,
+      notaAnterior: null,
+      advertencia: 'El libro dice 9 y con sus notas sale 8.75.',
+      error: null,
+    },
+    {
+      fila: 8,
+      nombreHoja: 'PAZ CAMILA',
+      estudiante: 'Paz Camila',
+      notaFinal: null,
+      cualitativo: null,
+      notaLibro: null,
+      notaAnterior: null,
+      advertencia: null,
+      error: 'La celda U8 no es una nota de 0 a 10.',
+    },
+  ],
+  ...cambios,
+});
+
+const libro = new File(['PK'], 'calificaciones.xlsx', { type: MIME_XLSX });
+const elegirLibro = async () => {
+  await waitFor(() => {
+    expect(screen.getByTestId('select-asignacion-import-calif')).toHaveValue(
+      'asig-1',
+    );
+  });
+  fireEvent.change(screen.getByTestId('input-archivo-calificaciones'), {
+    target: { files: [libro] },
+  });
+};
 
 describe('PantallaImportadorCalificaciones (RF-26, RF-27)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  it('valida archivos, interpreta decimales/INCOMPLETA y detecta prefijos de fórmula', () => {
+  it('valida la extensión y el tamaño del libro', () => {
+    expect(validarArchivoCalificaciones(libro)).toBeNull();
+    expect(
+      validarArchivoCalificaciones(new File(['a'], 'notas.csv')),
+    ).toMatch(/\.xlsx/);
     expect(
       validarArchivoCalificaciones(
-        new File(['datos'], 'notas.csv', { type: 'text/csv' }),
+        new File([new Uint8Array(TAMANO_MAXIMO_EXCEL_BYTES + 1)], 'g.xlsx'),
       ),
-    ).toMatch(/\.xlsx/i);
-
-    expect(
-      validarArchivoCalificaciones(new File([], 'vacio.xlsx', { type: MIME_XLSX })),
-    ).toMatch(/vacío/i);
-
-    const archivoGrande = new File(['x'], 'grande.xlsx', { type: MIME_XLSX });
-    Object.defineProperty(archivoGrande, 'size', {
-      value: TAMANO_MAXIMO_EXCEL_BYTES + 1,
-    });
-    expect(validarArchivoCalificaciones(archivoGrande)).toMatch(/2 MB/i);
-
-    expect(
-      validarArchivoCalificaciones(
-        new File(['PK'], 'libreta.xlsx', { type: MIME_XLSX }),
-      ),
-    ).toBeNull();
-
-    expect(parsearValorNota('8,75')).toEqual({ valor: 8.75, invalido: false });
-    expect(parsearValorNota('INCOMPLETA')).toEqual({
-      valor: null,
-      invalido: false,
-    });
-    expect(parsearValorNota('11.5')).toEqual({ valor: null, invalido: true });
-
-    const valida = evaluarFilaCalificacion(2, [
-      'Ana Pérez',
-      '9,0',
-      '9,5',
-      '',
-      '9,0',
-      '9,2',
-    ]);
-    expect(valida.advertencia).toBeUndefined();
-    expect(valida.estandar).toBe('DA');
-
-    const formula = evaluarFilaCalificacion(3, [
-      '=SUM(1,1)',
-      '8',
-      '8',
-      '',
-      '8',
-      '8',
-    ]);
-    expect(formula.advertencia).toMatch(/fórmula/i);
-
-    const resumen = calcularResumenVistaPrevia([valida, formula]);
-    expect(resumen.total).toBe(2);
-    expect(resumen.validas).toBe(1);
-    expect(resumen.conAdvertencia).toBe(1);
-    expect(resumen.promedioEstimado).not.toBeNull();
+    ).toMatch(/2 MB/);
   });
 
-  it('muestra vista previa tras seleccionar .xlsx, confirma importación y lista errores por fila', async () => {
-    const importarMock = vi.fn().mockResolvedValue({
-      totalFilas: 2,
-      importados: 1,
-      errores: [{ fila: 3, mensaje: 'Nota de examen fuera de rango.' }],
-    });
-    const exportarMock = vi.fn();
-
-    const previsualizarMock = vi.fn().mockResolvedValue([
-      evaluarFilaCalificacion(2, ['Luis Vega', '8.5', '8.5', '', '8.0', '9.0']),
-      evaluarFilaCalificacion(3, ['Camila Paz', '8.0', '12.0', '', '8.0', '8.0']),
-    ]);
-
+  it('revisa en el servidor sin guardar y guarda solo al confirmar', async () => {
+    const importar = vi.fn().mockResolvedValue(respuesta());
     render(
       <PantallaImportadorCalificaciones
-        omitirCargaRemota
+        cargarClases={clases}
         servicioImportacion={{
-          importarCalificaciones: importarMock,
-          exportarCalificaciones: exportarMock,
+          importarCalificaciones: importar,
+          exportarCalificaciones: vi.fn(),
         }}
-        previsualizarArchivo={previsualizarMock}
       />,
     );
 
-    const archivoValido = new File(['PK'], 'notas-8vo.xlsx', {
-      type: MIME_XLSX,
-    });
-    fireEvent.change(screen.getByTestId('input-archivo-calificaciones'), {
-      target: { files: [archivoValido] },
-    });
-
+    await elegirLibro();
     await waitFor(() => {
       expect(
         screen.getByTestId('vista-previa-calificaciones'),
-      ).toBeInTheDocument();
+      ).toHaveTextContent('Vega Luis Inventado');
     });
-    expect(
-      screen.getByTestId('archivo-seleccionado-calificaciones'),
-    ).toHaveTextContent('notas-8vo.xlsx');
-    expect(screen.getByText('Luis Vega')).toBeInTheDocument();
-    expect(screen.getByText('Camila Paz')).toBeInTheDocument();
+    expect(screen.getByText(/El libro dice 9/)).toBeInTheDocument();
+    expect(screen.getByText('En el libro: VEGA LUIS')).toBeInTheDocument();
+    expect(importar).toHaveBeenLastCalledWith('asig-1', 1, libro, {
+      hoja: undefined,
+      soloRevisar: true,
+    });
 
-    fireEvent.change(screen.getByTestId('select-trimestre-import-calif'), {
-      target: { value: '2' },
-    });
     fireEvent.click(screen.getByTestId('btn-confirmar-importacion-calif'));
-
     await waitFor(() => {
-      expect(importarMock).toHaveBeenCalledWith(
-        'demo-curso-1-demo-mat-1',
-        2,
-        archivoValido,
-      );
       expect(
-        screen.getByTestId('resultado-importacion-calificaciones'),
-      ).toBeInTheDocument();
+        screen.getByTestId('errores-importacion-calificaciones'),
+      ).toHaveTextContent('Fila 8: La celda U8');
     });
+    expect(importar).toHaveBeenLastCalledWith('asig-1', 1, libro, {
+      hoja: undefined,
+    });
+  });
 
+  it('con varias hojas pide elegir una antes de permitir guardar', async () => {
+    const hojas = ['ANOVENO', 'DECIMO A'];
+    const importar = vi.fn().mockImplementation((_a, _t, _f, opciones) =>
+      Promise.resolve(
+        opciones.hoja
+          ? respuesta({ hojas, hoja: opciones.hoja })
+          : respuesta({ hojas, hoja: null, importados: 0, filas: [] }),
+      ),
+    );
+    render(
+      <PantallaImportadorCalificaciones
+        cargarClases={clases}
+        servicioImportacion={{
+          importarCalificaciones: importar,
+          exportarCalificaciones: vi.fn(),
+        }}
+      />,
+    );
+
+    await elegirLibro();
+    const selector = await screen.findByTestId('select-hoja-import-calif');
     expect(
-      screen.getByTestId('errores-importacion-calificaciones'),
-    ).toHaveTextContent('Fila 3: Nota de examen fuera de rango.');
+      screen.getByTestId('btn-confirmar-importacion-calif'),
+    ).toBeDisabled();
+
+    fireEvent.change(selector, { target: { value: 'ANOVENO' } });
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('btn-confirmar-importacion-calif'),
+      ).toBeEnabled();
+    });
+  });
+
+  it('avisa cuando el docente no tiene clases', async () => {
+    render(
+      <PantallaImportadorCalificaciones
+        cargarClases={() => Promise.resolve([])}
+      />,
+    );
+    expect(
+      await screen.findByTestId('sin-clases-import-calif'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('btn-exportar-calificaciones')).toBeDisabled();
   });
 
   it('exporta notas a Excel (RF-26) y muestra alerta si el servidor responde 403', async () => {
@@ -159,7 +182,7 @@ describe('PantallaImportadorCalificaciones (RF-26, RF-27)', () => {
 
     render(
       <PantallaImportadorCalificaciones
-        omitirCargaRemota
+        cargarClases={clases}
         servicioImportacion={{
           importarCalificaciones: vi.fn(),
           exportarCalificaciones: exportarMock,
@@ -167,6 +190,9 @@ describe('PantallaImportadorCalificaciones (RF-26, RF-27)', () => {
       />,
     );
 
+    await waitFor(() => {
+      expect(screen.getByTestId('btn-exportar-calificaciones')).toBeEnabled();
+    });
     fireEvent.click(screen.getByTestId('btn-exportar-calificaciones'));
     await waitFor(() => {
       expect(
@@ -179,21 +205,6 @@ describe('PantallaImportadorCalificaciones (RF-26, RF-27)', () => {
       expect(
         screen.getByTestId('error-operacion-calificaciones'),
       ).toHaveTextContent(/Solo el docente asignado exporta/i);
-    });
-  });
-
-  it('rechaza un archivo con extensión distinta a .xlsx en el selector', async () => {
-    render(<PantallaImportadorCalificaciones omitirCargaRemota />);
-
-    const archivoCsv = new File(['a,b'], 'notas.csv', { type: 'text/csv' });
-    fireEvent.change(screen.getByTestId('input-archivo-calificaciones'), {
-      target: { files: [archivoCsv] },
-    });
-
-    await waitFor(() => {
-      expect(
-        screen.getByTestId('error-archivo-calificaciones'),
-      ).toHaveTextContent(/\.xlsx/i);
     });
   });
 });

@@ -30,6 +30,7 @@ describe('Recálculo de ponderaciones que baja notas de 7', () => {
     carrera: { id: randomUUID(), estudianteId: randomUUID() },
   };
   const nombreMateria = `Materia ${palabraFicticia()}`;
+  let docenteEsperado = '';
 
   async function versionParametro(): Promise<number> {
     return (await prisma.parametro.findUniqueOrThrow({ where: { clave: CLAVE_PONDERACIONES } })).version;
@@ -57,7 +58,9 @@ describe('Recálculo de ponderaciones que baja notas de 7', () => {
     const materia = randomUUID();
     await prisma.materia.create({ data: { id: materia, codigo: `M${randomUUID().slice(0, 8)}`.toUpperCase(), nombre: nombreMateria } });
     const docente = randomUUID();
-    await prisma.persona.create({ data: { id: docente, tipo: 'DOCENTE', cedula: cedulaFicticia(), nombres: palabraFicticia(), apellidos: palabraFicticia() } });
+    const nombreDocente = { nombres: palabraFicticia(), apellidos: palabraFicticia() };
+    await prisma.persona.create({ data: { id: docente, tipo: 'DOCENTE', cedula: cedulaFicticia(), ...nombreDocente } });
+    docenteEsperado = `${nombreDocente.nombres} ${nombreDocente.apellidos}`;
     await prisma.persona.create({ data: { id: representante.id, tipo: 'REPRESENTANTE', cedula: cedulaFicticia(), nombres: representante.nombres, apellidos: representante.apellidos } });
     const asignacion = randomUUID();
     await prisma.asignacion.create({ data: { id: asignacion, docenteId: docente, materiaId: materia, cursoId: curso } });
@@ -130,6 +133,7 @@ describe('Recálculo de ponderaciones que baja notas de 7', () => {
         representante: `${representante.nombres} ${representante.apellidos}`,
         estudiante: `${nombresEstudiante.nombres} ${nombresEstudiante.apellidos}`,
         materia: nombreMateria,
+        docente: docenteEsperado,
       });
     });
 

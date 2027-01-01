@@ -216,7 +216,7 @@ def test_filtros_por_contacto_y_por_estudiante(api: Api) -> None:
 
 
 @pytest.mark.parametrize("consulta", [
-    "canal=SMS", "motivo=OTRO", "estado=ENVIADA_MANUAL", "estado=", "canal=" + "A" * 5000,
+    "canal=SMS", "motivo=OTRO", "estado=BORRADA", "estado=", "canal=" + "A" * 5000,
     "estudianteId=no-uuid", "contactoId=" + "9" * 3000, "estudianteId=' OR 1=1 --",
     "canal=%27%3B%20DROP%20TABLE%20notificacion%3B--", "motivo=%E2%80%AEPROMEDIO_BAJO", "estado=%00",
     "limite=0", "limite=101", "limite=abc", "desde=-1", "desde=99999999999999999999", "limite=1.5",

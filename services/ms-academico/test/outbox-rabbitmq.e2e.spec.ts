@@ -69,6 +69,7 @@ describe('Publicador de la outbox con RabbitMQ real', async () => {
       { id: randomUUID(), nombres: palabraFicticia(), apellidos: palabraFicticia() },
     ];
     const nombres = { estudiante: `${palabraFicticia()} ${palabraFicticia()}`, materia: `Materia ${palabraFicticia()}` };
+    const nombreDocente = { nombres: palabraFicticia(), apellidos: palabraFicticia() };
     const docente = (): string => `Bearer ${tokenValido(['DOCENTE'], { sub: ids.cuentaDocente })}`;
 
     async function crearPersona(id: string, tipo: 'DOCENTE' | 'ESTUDIANTE' | 'REPRESENTANTE', nombresPersona: string, apellidos: string, usuarioId?: string): Promise<void> {
@@ -86,6 +87,7 @@ describe('Publicador de la outbox con RabbitMQ real', async () => {
       representante: `${representante.nombres} ${representante.apellidos}`,
       estudiante: nombres.estudiante,
       materia: nombres.materia,
+      docente: `${nombreDocente.nombres} ${nombreDocente.apellidos}`,
     });
 
     beforeAll(async () => {
@@ -130,7 +132,7 @@ describe('Publicador de la outbox con RabbitMQ real', async () => {
       const materia = randomUUID();
       await prisma.materia.create({ data: { id: materia, codigo: `M${randomUUID().slice(0, 8)}`.toUpperCase(), nombre: nombres.materia } });
 
-      await crearPersona(ids.docente, 'DOCENTE', palabraFicticia(), palabraFicticia(), ids.cuentaDocente);
+      await crearPersona(ids.docente, 'DOCENTE', nombreDocente.nombres, nombreDocente.apellidos, ids.cuentaDocente);
       const [nombreEstudiante, ...apellido] = nombres.estudiante.split(' ');
       await crearPersona(ids.estudiante, 'ESTUDIANTE', nombreEstudiante, apellido.join(' '));
       for (const representante of representantes) {

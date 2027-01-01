@@ -78,7 +78,7 @@ def contacto(sesiones: sessionmaker[Session], **campos: Any) -> uuid.UUID:
 
 def datos_de_evento(**cambios: Any) -> dict[str, Any]:
     datos = {"estudianteId": str(ESTUDIANTE), "periodo": "2026-T1", "representante": "Rosa Prueba",
-             "estudiante": "Estudiante Ficticio", "materia": "Matemática"}
+             "estudiante": "Estudiante Ficticio", "materia": "Matemática", "docente": "Docente Ficticio"}
     datos.update(cambios)
     return datos
 
@@ -222,7 +222,7 @@ def test_se_envia_al_autorizado_con_la_plantilla_y_las_variables(sesiones: sessi
     registrar(sesiones, evento(sesiones), ("WHATSAPP_API",))
     emisor = EmisorSimulado()
     assert enviar(sesiones, emisor) == {"ENVIADA": 1}
-    assert emisor.llamadas == [(NUMERO, "promedio_bajo", ("Rosa Prueba", "Estudiante Ficticio", "Matemática"))]
+    assert emisor.llamadas == [(NUMERO, "promedio_bajo", ("Rosa Prueba", "Estudiante Ficticio", "Matemática", "Docente Ficticio"))]
     [aviso] = avisos_de(sesiones)
     assert (aviso.estado, aviso.id_mensaje_proveedor, aviso.intentos) == ("ENVIADA", "wamid.1", 1)
     assert aviso.enviada_en is not None

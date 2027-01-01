@@ -5,7 +5,7 @@ info:
   description: |
     Contrato OpenAPI inicial (v0) del microservicio de notificaciones (`ms-notificaciones`) para la **Unidad Educativa "Andoas"**.
 
-    **Responsabilidad:** Gestión de contactos de representantes en formato E.164, consentimiento expreso y baja de avisos (RF-29, RNF-05), suscripciones Web Push (claves VAPID), plantillas de mensajes (`CONFIRMACION_AUTORIZACION`, `PROMEDIO_BAJO`, `FALTA_SIN_JUSTIFICAR`), procesamiento idempotente de eventos provenientes de RabbitMQ (`EVENTO_RECIBIDO`), clave antiduplicado (RF-34), historial de envíos (RF-33) y webhook de WhatsApp Cloud API.
+    **Responsabilidad:** Gestión de contactos de representantes en formato E.164, consentimiento expreso y baja de avisos (RF-29, RNF-05), suscripciones Web Push (claves VAPID), plantillas de mensajes (`CONFIRMACION_AUTORIZACION`, `PROMEDIO_BAJO`, `FALTA_SIN_JUSTIFICAR`, `TAREA_BAJA`), procesamiento idempotente de eventos provenientes de RabbitMQ (`EVENTO_RECIBIDO`), clave antiduplicado (RF-34), historial de envíos (RF-33) y webhook de WhatsApp Cloud API.
 
     **Esquema de canales por niveles (CR-01, decisión del 26/10/2026):**
     1. **Nivel 1 — `PUSH` (gratis, automático):** Notificación en el navegador o celular del representante mediante Web Push.
@@ -192,7 +192,7 @@ paths:
   /plantillas:
     get:
       tags: [Plantillas]
-      summary: Listar plantillas de avisos activas (`CONFIRMACION_AUTORIZACION`, `PROMEDIO_BAJO`, `FALTA_SIN_JUSTIFICAR`)
+      summary: Listar plantillas de avisos activas (`CONFIRMACION_AUTORIZACION`, `PROMEDIO_BAJO`, `FALTA_SIN_JUSTIFICAR`, `TAREA_BAJA`)
       description: Las 3 plantillas usan el mismo texto libre de notas detalladas en los tres canales (`docs/arquitectura/plantillas_whatsapp.md`).
       operationId: listarPlantillas
       responses:
@@ -273,6 +273,66 @@ paths:
                   $ref: "#/components/schemas/Notificacion"
         "400":
           $ref: "#/components/responses/SolicitudInvalida"
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+
+  /notificaciones/pendientes:
+    get:
+      tags: [Notificaciones e Historial]
+      summary: Avisos preparados que faltan por enviar, con nombres, número y mensaje (ADMIN y SECRETARIA)
+      responses:
+        "200":
+          description: Correcto
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+
+  /notificaciones/registro:
+    get:
+      tags: [Notificaciones e Historial]
+      summary: Auditoría de quién envió o quitó cada aviso, cuándo, desde qué número y con qué texto (ADMIN y SECRETARIA)
+      responses:
+        "200":
+          description: Correcto
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+
+  /notificaciones/{id}/descartar:
+    parameters:
+      - $ref: "#/components/parameters/IdRecurso"
+    post:
+      tags: [Notificaciones e Historial]
+      summary: Quitar un aviso que no debe enviarse (de PREPARADA a DESCARTADA); el cuerpo lleva la version vigente
+      responses:
+        "200":
+          description: Correcto
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+
+  /numero-institucional:
+    get:
+      tags: [Notificaciones e Historial]
+      summary: Números de WhatsApp de secretaría y vicerrectorado (ADMIN y SECRETARIA)
+      responses:
+        "200":
+          description: Correcto
+        "401":
+          $ref: "#/components/responses/NoAutorizado"
+        "403":
+          $ref: "#/components/responses/Prohibido"
+    put:
+      tags: [Notificaciones e Historial]
+      summary: Cambiar o quitar un número (solo ADMIN); el cuerpo lleva puesto, numero y numeroAnterior como confirmación
+      responses:
+        "200":
+          description: Correcto
         "401":
           $ref: "#/components/responses/NoAutorizado"
         "403":
@@ -430,6 +490,7 @@ components:
         - CONFIRMACION_AUTORIZACION
         - PROMEDIO_BAJO
         - FALTA_SIN_JUSTIFICAR
+        - TAREA_BAJA
       description: Únicos tres motivos permitidos para avisos externos (CR-01, RNF-05)
 
     EstadoNotificacion:
@@ -444,8 +505,9 @@ components:
         - POR_REVISAR
         - SIN_AUTORIZACION
         - ENVIADA_MANUAL
+        - DESCARTADA
       description: |
-        Estados reales de la base de datos (todos menos `ENVIADA_MANUAL`). `ENVIADA_MANUAL` solo lo usa
+        Estados de la base de datos. `ENVIADA_MANUAL` solo lo usa
         `/notificaciones/{id}/marcar-enviada-manual`, aún no implementado (pendiente): no existe en la BD, por lo
         que `GET /notificaciones` nunca lo devuelve ni lo acepta como filtro.
 
@@ -599,7 +661,7 @@ components:
           format: uuid
         tipo:
           type: string
-          enum: [academico.promedio_bajo, academico.falta_registrada]
+          enum: [academico.promedio_bajo, academico.falta_registrada, academico.tarea_baja]
         datos:
           type: object
           description: Identificadores y nombres necesarios para llenar la plantilla, sin notas exactas

@@ -13,7 +13,7 @@ import {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const dia = (texto: string): Date => new Date(`${texto}T00:00:00Z`);
 
-const base = { estudianteId: 'est-1', periodo: '2026-2027-T1', estudiante: 'Ana Pérez', materia: 'Matemática' };
+const base = { estudianteId: 'est-1', periodo: '2026-2027-T1', estudiante: 'Ana Pérez', materia: 'Matemática', docente: 'Rosa Mora' };
 const rep = (id: string, nombre: string) => ({ id, nombre });
 
 function txFalso(opciones: { representantes?: { id: string; nombres: string; apellidos: string }[]; periodos?: { numero: number; fechaInicio: Date; fechaFin: Date }[] } = {}) {
@@ -21,7 +21,7 @@ function txFalso(opciones: { representantes?: { id: string; nombres: string; ape
   const tx = {
     matricula: { findUniqueOrThrow: vi.fn().mockResolvedValue({ estudiante: { id: 'est-1', nombres: 'Ana', apellidos: 'Pérez' } }) },
     asignacion: {
-      findUniqueOrThrow: vi.fn().mockResolvedValue({ materia: { nombre: 'Matemática' }, curso: { anioLectivoId: 'anio-1', anioLectivo: { nombre: '2026-2027' } } }),
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ docente: { nombres: 'Rosa', apellidos: 'Mora' }, materia: { nombre: 'Matemática' }, curso: { anioLectivoId: 'anio-1', anioLectivo: { nombre: '2026-2027' } } }),
     },
     representacion: {
       findMany: vi.fn().mockResolvedValue((opciones.representantes ?? []).map((representante) => ({ representante }))),
@@ -107,6 +107,7 @@ describe('construirEventos', () => {
       representante: 'Luis Gómez',
       estudiante: 'Ana Pérez',
       materia: 'Matemática',
+      docente: 'Rosa Mora',
     });
     expect(filas[1].payload).toMatchObject({ representanteId: 'r2', representante: 'María Ruiz' });
   });
@@ -121,6 +122,7 @@ describe('construirEventos', () => {
       representante: 'Luis Gómez',
       estudiante: 'Ana Pérez',
       materia: 'Matemática',
+      docente: 'Rosa Mora',
       fecha: '05/10/2026',
       dia: '2026-10-05',
     });

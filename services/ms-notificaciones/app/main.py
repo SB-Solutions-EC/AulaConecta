@@ -30,6 +30,7 @@ from app.avisos import manejar_evento
 from app.consumidor import Consumidor
 from app.contactos import enrutador as enrutador_contactos
 from app.db import Plantilla
+from app.envios import enrutador as enrutador_envios
 from app.historial import enrutador as enrutador_historial
 from app.metricas import iniciar_servidor_metricas, puerto_metricas, registrar_metricas
 from app.seguridad import UsuarioToken, requiere_roles
@@ -193,6 +194,7 @@ def crear_aplicacion() -> FastAPI:
 
     aplicacion.include_router(enrutador_contactos)
     aplicacion.include_router(enrutador_historial)
+    aplicacion.include_router(enrutador_envios)
     registrar_manejadores(aplicacion)
     registrar_metricas(aplicacion)
 

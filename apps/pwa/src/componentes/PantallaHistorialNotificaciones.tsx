@@ -94,6 +94,7 @@ const ETIQUETA_CANAL: Record<CanalNotificacion, string> = {
 const ETIQUETA_MOTIVO: Record<MotivoNotificacion, string> = {
   CONFIRMACION_AUTORIZACION: 'Confirmación de autorización',
   PROMEDIO_BAJO: 'Promedio bajo',
+  TAREA_BAJA: 'Tarea con nota baja',
   FALTA_SIN_JUSTIFICAR: 'Falta sin justificar',
 };
 
@@ -460,6 +461,7 @@ export function PantallaHistorialNotificaciones({
             <option value="TODOS">Todos los motivos</option>
             <option value="CONFIRMACION_AUTORIZACION">Confirmación</option>
             <option value="PROMEDIO_BAJO">Promedio bajo</option>
+            <option value="TAREA_BAJA">Tarea con nota baja</option>
             <option value="FALTA_SIN_JUSTIFICAR">Falta sin justificar</option>
           </select>
 

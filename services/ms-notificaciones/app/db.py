@@ -107,7 +107,7 @@ class Plantilla(Base):
     __tablename__ = "plantilla"
     __table_args__ = (
         CheckConstraint(
-            "codigo IN ('CONFIRMACION_AUTORIZACION', 'PROMEDIO_BAJO', 'FALTA_SIN_JUSTIFICAR')",
+            "codigo IN ('CONFIRMACION_AUTORIZACION', 'PROMEDIO_BAJO', 'FALTA_SIN_JUSTIFICAR', 'TAREA_BAJA')",
             name="ck_plantilla_codigo",
         ),
     )
@@ -146,13 +146,13 @@ class Notificacion(Base):
             name="ck_notificacion_canal",
         ),
         CheckConstraint(
-            "motivo IN ('CONFIRMACION_AUTORIZACION', 'PROMEDIO_BAJO', 'FALTA_SIN_JUSTIFICAR')",
+            "motivo IN ('CONFIRMACION_AUTORIZACION', 'PROMEDIO_BAJO', 'FALTA_SIN_JUSTIFICAR', 'TAREA_BAJA')",
             name="ck_notificacion_motivo",
         ),
         CheckConstraint(
             # Estados del Taller 2 y RF-35 (migraciones 0002_estados_taller2 y 0004_estado_enviando)
             "estado IN ('EN_COLA', 'PREPARADA', 'ENVIANDO', 'ENVIADA', 'ENTREGADA', 'FALLIDA', "
-            "'POR_REVISAR', 'SIN_AUTORIZACION')",
+            "'POR_REVISAR', 'SIN_AUTORIZACION', 'ENVIADA_MANUAL', 'DESCARTADA')",
             name="ck_notificacion_estado",
         ),
     )
@@ -180,6 +180,11 @@ class Notificacion(Base):
     enviada_por_usuario_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), nullable=True
     )
+    # Auditoría de quién atendió un aviso asistido: puesto, cuándo, desde qué número registrado y con qué texto
+    atendida_por_puesto: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    atendida_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    numero_origen: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    mensaje_final: Mapped[str | None] = mapped_column(Text, nullable=True)
     intentos: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Por qué falló o por qué quedó por revisar tras 24 h (RF-33, RF-35)
     motivo_fallo: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -193,3 +198,19 @@ class Notificacion(Base):
         DateTime(timezone=True), nullable=True
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class NumeroInstitucional(Base):
+    """Números de WhatsApp de la institución. Cada cambio es una fila nueva: la última de cada puesto es la vigente."""
+
+    __tablename__ = "numero_institucional"
+    __table_args__ = (
+        CheckConstraint("puesto IN ('SECRETARIA', 'VICERRECTORADO')", name="ck_numero_institucional_puesto"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    puesto: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Nulo cuando se quitó el número del puesto
+    numero: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    cambiado_por: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    cambiado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

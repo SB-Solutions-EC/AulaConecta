@@ -42,7 +42,9 @@ function enviar(servidor: Server, metodo: 'get' | 'post' | 'put', ruta: string, 
 }
 
 /** Aportes que dan una nota final poco común, para reconocerla en el archivo. */
-const aportes = (base: number): object => ({ aportesBloque1: [base, base + 0.1], aportesBloque2: [base + 0.2, base], refuerzo: null, notaProyecto: base + 0.3, notaExamen: base - 0.1 });
+// Redondeadas a 2 decimales: 8.13 + 0.3 da 8.430000000000001 y el servidor lo rechaza
+const dos = (nota: number): number => Number(nota.toFixed(2));
+const aportes = (base: number): object => ({ aportesBloque1: [base, dos(base + 0.1)], aportesBloque2: [dos(base + 0.2), base], refuerzo: null, notaProyecto: dos(base + 0.3), notaExamen: dos(base - 0.1) });
 
 export async function construirMundoExportacion(servidor: Server): Promise<MundoExportacion> {
   const base = await construirMundoCalificaciones(servidor, 2);

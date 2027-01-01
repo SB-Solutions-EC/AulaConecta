@@ -823,6 +823,92 @@ paths:
         "409":
           $ref: "#/components/responses/ConflictoVersion"
 
+  /calificaciones/importar:
+    post:
+      tags:
+        - Calificaciones y Tareas
+      summary: Importar el libro oficial de calificaciones (.xlsx) de una asignación y trimestre (RF-27)
+      description: |
+        Solo el docente de la materia. Lee la hoja del curso (filas 4 a 6 de encabezados y un estudiante por fila
+        desde la 7), busca a cada estudiante por nombre en la matrícula del curso, recalcula la nota en el servidor
+        y la guarda con las mismas reglas que `PUT /calificaciones`. Cada fila se resuelve por separado.
+        Con `soloRevisar=true` devuelve la vista previa sin guardar. De las fórmulas solo se lee el valor calculado.
+      operationId: importarCalificacionesExcel
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [asignacionId, trimestre, archivo]
+              properties:
+                asignacionId:
+                  type: string
+                  format: uuid
+                trimestre:
+                  type: string
+                  enum: ["1", "2", "3"]
+                hoja:
+                  type: string
+                  maxLength: 31
+                  description: Nombre de la hoja; obligatorio si el libro tiene varias (sin él se devuelven sus nombres).
+                soloRevisar:
+                  type: string
+                  enum: ["true", "false"]
+                archivo:
+                  type: string
+                  format: binary
+                  description: Máx. 2 MB, 20 hojas, sin macros ni vínculos a otros libros.
+      responses:
+        "200":
+          description: Resultado por fila. `importados` y `actualizados` cuentan lo guardado, o lo que se guardaría al revisar.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hojas: { type: array, items: { type: string } }
+                  hoja: { type: string, nullable: true }
+                  totalFilas: { type: integer }
+                  importados: { type: integer }
+                  actualizados: { type: integer }
+                  sinCambios: { type: integer }
+                  errores:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        fila: { type: integer }
+                        mensaje: { type: string }
+                  filas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        fila: { type: integer }
+                        nombreHoja: { type: string }
+                        estudiante: { type: string, nullable: true }
+                        notaFinal: { type: number, nullable: true }
+                        cualitativo: { type: string, nullable: true }
+                        notaLibro: { type: number, nullable: true }
+                        notaAnterior: { type: number, nullable: true }
+                        advertencia: { type: string, nullable: true }
+                        error: { type: string, nullable: true }
+        "400":
+          description: Archivo no válido, hoja inexistente o sin el formato oficial, o trimestre sin configurar
+        "401":
+          description: Sin token válido
+        "403":
+          description: No es el docente de la materia
+        "409":
+          description: Trimestre cerrado
+        "413":
+          description: El archivo supera el tamaño máximo
+        "415":
+          description: No es un libro .xlsx, o tiene macros
+
   /calificaciones/exportar:
     get:
       tags: [Calificaciones y Tareas]

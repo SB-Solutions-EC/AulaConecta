@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsInt, IsNumber, Matches, Max, Min, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsNumber, IsString, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Identificador, MAXIMO_ENTERO, Opcional } from '../comun/validadores';
 
 // Cuerpos y filtros de /calificaciones (RF-17, RF-18) según openapi/ms-academico.yaml.
@@ -45,6 +45,17 @@ export class SolicitudCalificacion {
   @Min(0, { message: 'version no puede ser negativa' })
   @Max(MAXIMO_ENTERO, { message: 'version es demasiado grande' })
   version!: number;
+}
+
+/** Campos de texto que acompañan al archivo en /calificaciones/importar (multipart). */
+export class SolicitudImportacionCalificaciones {
+  @Identificador() asignacionId!: string;
+  @Matches(/^[1-3]$/, { message: 'trimestre va de 1 a 3' })
+  trimestre!: string;
+  /** Nombre de la hoja del curso; solo se omite si el libro tiene una. */
+  @Opcional() @IsString() @MaxLength(31, { message: 'hoja es demasiado larga' }) hoja?: string;
+  /** "true": vista previa, no guarda nada. */
+  @Opcional() @IsIn(['true', 'false'], { message: 'soloRevisar es true o false' }) soloRevisar?: string;
 }
 
 /** ?asignacionId=&matriculaId=&trimestre= (todos opcionales; repetidos llegan como arreglo y se rechazan). */

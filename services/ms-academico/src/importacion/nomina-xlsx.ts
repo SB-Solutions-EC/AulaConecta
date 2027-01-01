@@ -15,7 +15,7 @@ export interface FilaNomina {
 
 const ENTIDADES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
-function decodificar(texto: string): string {
+export function decodificar(texto: string): string {
   return texto.replace(/&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#\d+);/g, (coincidencia, entidad: string) => {
     if (entidad.startsWith('#')) {
       const punto = entidad[1] === 'x' ? Number.parseInt(entidad.slice(2), 16) : Number.parseInt(entidad.slice(1), 10);
@@ -25,15 +25,15 @@ function decodificar(texto: string): string {
   });
 }
 
-const textoDeTags = (xml: string): string => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((t) => decodificar(t[1])).join('');
+export const textoDeTags = (xml: string): string => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((t) => decodificar(t[1])).join('');
 
 /** Cadenas compartidas del libro (xl/sharedStrings.xml): cada <si> es una cadena, con sus partes de formato. */
-function leerCadenasCompartidas(xml: string): string[] {
+export function leerCadenasCompartidas(xml: string): string[] {
   return [...xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((si) => textoDeTags(si[1]));
 }
 
 /** A = 0, B = 1, ..., Z = 25, AA = 26. */
-function indiceDeColumna(letras: string): number {
+export function indiceDeColumna(letras: string): number {
   return [...letras].reduce((total, letra) => total * 26 + (letra.charCodeAt(0) - 64), 0) - 1;
 }
 

@@ -33,6 +33,7 @@ describe('ServicioImportacionCalificacionesApi (RF-26, RF-27)', () => {
     expect(cuerpo.get('asignacionId')).toBe('asig-1');
     expect(cuerpo.get('trimestre')).toBe('2');
     expect(cuerpo.get('archivo')).toBe(archivo);
+    expect(cuerpo.get('soloRevisar')).toBe('false');
     expect(resultado.importados).toBe(3);
   });
 

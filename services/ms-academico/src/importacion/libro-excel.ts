@@ -80,7 +80,17 @@ function columnaANumero(letras: string): number {
   return [...letras].reduce((total, letra) => total * 26 + (letra.charCodeAt(0) - 64), 0);
 }
 
-function revisarHoja(archivo: string, xml: string): HojaRevisada {
+/** Lo que cambia entre una nómina (por defecto) y el libro oficial de calificaciones. */
+export interface ReglasLibro {
+  hojas: number;
+  formulas: boolean;
+  /** Archivos dentro del ZIP. */
+  entradas: number;
+}
+
+const REGLAS_NOMINA: ReglasLibro = { hojas: LIMITES_CARGA.hojas, formulas: false, entradas: LIMITES_CARGA.entradasZip };
+
+function revisarHoja(archivo: string, xml: string, reglas: ReglasLibro): HojaRevisada {
   const filas = contar(xml, /<(?:\w+:)?row[\s>/]/g);
   const mayorIndice = Math.max(0, ...[...xml.matchAll(/<(?:\w+:)?row\b[^>]*?\sr="(\d+)"/g)].map((m) => Number(m[1])));
   // Encabezado + filas de datos. También se mira el índice: una sola fila r="1048576" obliga a algunos lectores a reservar todo
@@ -92,14 +102,14 @@ function revisarHoja(archivo: string, xml: string): HojaRevisada {
     throw new ExcepcionApi(400, 'DEMASIADAS_COLUMNAS', `La nómina admite hasta ${LIMITES_CARGA.columnas} columnas.`);
   }
   // Una nómina no necesita fórmulas; una como =HYPERLINK(...) podría guardarse y salir luego en una exportación (T-04)
-  if (/<(?:\w+:)?f[\s>/]/.test(xml)) {
+  if (!reglas.formulas && /<(?:\w+:)?f[\s>/]/.test(xml)) {
     throw new ExcepcionApi(400, 'ARCHIVO_CON_FORMULAS', 'La nómina tiene fórmulas: copia las celdas y pégalas como valores.');
   }
   return { archivo, filas };
 }
 
-function revisarZip(contenido: Buffer): EntradaZip[] {
-  const entradas = leerDirectorio(contenido, LIMITES_CARGA.entradasZip);
+function revisarZip(contenido: Buffer, maximoEntradas: number): EntradaZip[] {
+  const entradas = leerDirectorio(contenido, maximoEntradas);
   const total = entradas.reduce((suma, e) => suma + e.descomprimido, 0);
   const desproporcionada = entradas.some(
     (e) => e.descomprimido > PARTE_GRANDE && e.descomprimido / Math.max(e.comprimido, 1) > LIMITES_CARGA.razonCompresion,
@@ -110,8 +120,8 @@ function revisarZip(contenido: Buffer): EntradaZip[] {
   return entradas;
 }
 
-function revisarContenido(nombre: string, contenido: Buffer): LibroValidado {
-  const entradas = revisarZip(contenido);
+function revisarContenido(nombre: string, contenido: Buffer, reglas: ReglasLibro): LibroValidado {
+  const entradas = revisarZip(contenido, reglas.entradas);
   const porNombre = new Map(entradas.map((e) => [e.nombre, e]));
   if (entradas.some((e) => /(^|\/)vbaProject\.bin$/i.test(e.nombre))) {
     throw new ExcepcionApi(ESTADO_TIPO, 'ARCHIVO_CON_MACROS', 'El archivo tiene macros: guárdalo como .xlsx (libro sin macros).');
@@ -143,14 +153,14 @@ function revisarContenido(nombre: string, contenido: Buffer): LibroValidado {
   }
 
   const hojasDeclaradas = contar(partes.get('xl/workbook.xml') ?? '', /<(?:\w+:)?sheet\s/g);
-  if (hojasDeclaradas > LIMITES_CARGA.hojas) {
-    throw new ExcepcionApi(400, 'DEMASIADAS_HOJAS', `El libro admite hasta ${LIMITES_CARGA.hojas} hojas.`);
+  if (hojasDeclaradas > reglas.hojas) {
+    throw new ExcepcionApi(400, 'DEMASIADAS_HOJAS', `El libro admite hasta ${reglas.hojas} hojas.`);
   }
   const hojas = [...partes.entries()]
     .filter(([archivo]) => /^xl\/worksheets\/[^/]+\.xml$/i.test(archivo))
     .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
-    .map(([archivo, xml]) => revisarHoja(archivo, xml));
-  if (hojasDeclaradas === 0 || hojas.length === 0 || hojas.length > LIMITES_CARGA.hojas) {
+    .map(([archivo, xml]) => revisarHoja(archivo, xml, reglas));
+  if (hojasDeclaradas === 0 || hojas.length === 0 || hojas.length > reglas.hojas) {
     throw new ExcepcionApi(400, 'ARCHIVO_SIN_DATOS', 'El libro no tiene hojas con datos.');
   }
 
@@ -166,7 +176,7 @@ function revisarContenido(nombre: string, contenido: Buffer): LibroValidado {
  * sin macros, sin DTD y dentro de los límites de LIMITES_CARGA. No interpreta los datos: eso le toca al
  * importador, que recibe un libro que ya no puede agotar la memoria ni el procesador del servicio.
  */
-export function validarLibroExcel(archivo: ArchivoSubido | undefined): LibroValidado {
+export function validarLibroExcel(archivo: ArchivoSubido | undefined, reglas: ReglasLibro = REGLAS_NOMINA): LibroValidado {
   if (!archivo) {
     throw new ExcepcionApi(400, 'ARCHIVO_REQUERIDO', 'Adjunta la nómina en el campo "archivo".');
   }
@@ -180,7 +190,7 @@ export function validarLibroExcel(archivo: ArchivoSubido | undefined): LibroVali
   }
   revisarFirma(contenido);
   try {
-    return revisarContenido(nombre, contenido);
+    return revisarContenido(nombre, contenido, reglas);
   } catch (error) {
     if (error instanceof ZipSospechoso) {
       throw sospechoso();

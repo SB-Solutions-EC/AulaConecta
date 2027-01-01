@@ -247,6 +247,15 @@ export const CATALOGO_MODULOS: DefinicionModuloNavegacion[] = [
     sprintObjetivo: 'Sprint 8',
   },
   {
+    id: 'envio-avisos',
+    ruta: '/envio-avisos',
+    etiqueta: 'Envío de avisos',
+    descripcion:
+      'Revisa los avisos pendientes a representantes y envíalos por WhatsApp desde el número de la institución.',
+    rolesPermitidos: ['ADMIN', 'SECRETARIA'],
+    sprintObjetivo: 'Sprint 8',
+  },
+  {
     id: 'avisos-notificaciones',
     ruta: '/avisos',
     etiqueta: 'Avisos y notificaciones',

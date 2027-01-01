@@ -35,6 +35,7 @@ import { PantallaMisTareas } from './componentes/PantallaMisTareas';
 import { PantallaVistaRepresentante } from './componentes/PantallaVistaRepresentante';
 import { PantallaConsentimiento } from './componentes/PantallaConsentimiento';
 import { PantallaContactosRepresentante } from './componentes/PantallaContactosRepresentante';
+import { PantallaEnvioAvisos } from './componentes/PantallaEnvioAvisos';
 import { PantallaHistorialNotificaciones } from './componentes/PantallaHistorialNotificaciones';
 import { PanelRepresentante } from './componentes/PanelRepresentante';
 import {
@@ -423,6 +424,8 @@ function ContenidoModulo({ ruta, rolActivo, nombreUsuario, alertas, planesPendie
       return <PantallaConsentimiento rolActivo={rolActivo} />;
     case '/contactos':
       return <PantallaContactosRepresentante rolActivo={rolActivo} />;
+    case '/envio-avisos':
+      return <PantallaEnvioAvisos rolActivo={rolActivo} />;
     case '/avisos':
       return <PantallaHistorialNotificaciones rolActivo={rolActivo} />;
     default:

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '../generado/prisma/client';
 import { UsuarioToken } from '../autenticacion/verificador-jwt';
+import { emitirTareaBajaSiCruza } from '../outbox/eventos';
 import { PrismaService } from '../base-datos/prisma.service';
 import { ExcepcionApi } from '../comun/excepcion-api';
 import { circuloDe } from '../personas/circulo';
@@ -81,7 +82,7 @@ export class ServicioEntregas {
   private tarea(id: string) {
     return this.prisma.tarea.findUnique({
       where: { id },
-      select: { id: true, periodoId: true, asignacion: { select: { cursoId: true, docente: { select: { usuarioId: true } } } } },
+      select: { id: true, periodoId: true, asignacionId: true, titulo: true, asignacion: { select: { cursoId: true, docente: { select: { usuarioId: true } } } } },
     });
   }
 
@@ -98,7 +99,7 @@ export class ServicioEntregas {
       throw new ExcepcionApi(400, 'DATOS_INVALIDOS', 'El estudiante no está activo.');
     }
     // RN-18: el trimestre cerrado bloquea también las notas de tareas
-    const periodo = await this.prisma.periodo.findUnique({ where: { id: tarea.periodoId }, select: { cerrado: true } });
+    const periodo = await this.prisma.periodo.findUnique({ where: { id: tarea.periodoId }, select: { cerrado: true, numero: true } });
     if (periodo?.cerrado) {
       throw new ExcepcionApi(409, 'TRIMESTRE_CERRADO', 'El trimestre está cerrado: sus notas ya no se pueden cambiar.');
     }
@@ -112,10 +113,25 @@ export class ServicioEntregas {
     if (solicitud.version !== (anterior?.version ?? 0)) {
       throw conflicto();
     }
+    // Aviso al representante (RF-30) en la misma transacción que la nota
+    const avisar = (tx: Prisma.TransactionClient) =>
+      emitirTareaBajaSiCruza(tx, {
+        matriculaId: solicitud.matriculaId,
+        asignacionId: tarea.asignacionId,
+        tareaId,
+        tarea: tarea.titulo,
+        trimestre: periodo!.numero,
+        anterior: anterior?.nota.toNumber() ?? null,
+        nueva: solicitud.nota,
+      });
     if (!anterior) {
       try {
-        const creada = await this.prisma.entrega.create({
-          data: { id: solicitud.id ?? randomUUID(), tareaId, matriculaId: solicitud.matriculaId, ...datos },
+        const creada = await this.prisma.$transaction(async (tx) => {
+          const fila = await tx.entrega.create({
+            data: { id: solicitud.id ?? randomUUID(), tareaId, matriculaId: solicitud.matriculaId, ...datos },
+          });
+          await avisar(tx);
+          return fila;
         });
         return aRespuesta(creada);
       } catch (error) {
@@ -127,13 +143,16 @@ export class ServicioEntregas {
       }
     }
     // Bloqueo optimista: solo se actualiza si nadie la cambió desde que se leyó
-    const { count } = await this.prisma.entrega.updateMany({
-      where: { id: anterior.id, version: anterior.version },
-      data: { ...datos, version: { increment: 1 }, calificadoEn: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.entrega.updateMany({
+        where: { id: anterior.id, version: anterior.version },
+        data: { ...datos, version: { increment: 1 }, calificadoEn: new Date() },
+      });
+      if (count === 0) {
+        throw conflicto();
+      }
+      await avisar(tx);
     });
-    if (count === 0) {
-      throw conflicto();
-    }
     return aRespuesta(await this.prisma.entrega.findUniqueOrThrow({ where: { id: anterior.id } }));
   }
 

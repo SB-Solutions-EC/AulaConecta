@@ -8,7 +8,8 @@ import type {
 export type MotivoPlantilla =
   | 'CONFIRMACION_AUTORIZACION'
   | 'PROMEDIO_BAJO'
-  | 'FALTA_SIN_JUSTIFICAR';
+  | 'FALTA_SIN_JUSTIFICAR'
+  | 'TAREA_BAJA';
 
 export interface PlantillaAviso {
   id: string;

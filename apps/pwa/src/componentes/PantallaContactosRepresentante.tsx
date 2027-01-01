@@ -92,7 +92,7 @@ const PLANTILLAS_DEMO: ReadonlyArray<PlantillaAviso> = [
     codigo: 'PROMEDIO_BAJO',
     nombreMeta: 'alerta_promedio_bajo',
     texto:
-      'Hola {{1}}, te informamos que {{2}} presenta una novedad en {{3}}. Ingresa a AulaConecta para revisar el detalle.',
+      'Hola {{1}}, le informamos que {{2}} tiene un promedio menor a 7 en {{3}}. Le invitamos a acercarse a conversar con {{4}}, a cargo de la materia. Puede revisar el detalle en AulaConecta.',
     activa: true,
     version: 1,
   },
@@ -101,7 +101,16 @@ const PLANTILLAS_DEMO: ReadonlyArray<PlantillaAviso> = [
     codigo: 'FALTA_SIN_JUSTIFICAR',
     nombreMeta: 'alerta_falta_sin_justificar',
     texto:
-      'Hola {{1}}, registramos una inasistencia de {{2}} el {{3}} en {{4}}. Ingresa a AulaConecta para conocer el detalle o solicitar revisión.',
+      'Hola {{1}}, le informamos que {{2}} registra una falta sin justificar el {{3}} en {{4}}. Si tiene justificación, puede registrarla en AulaConecta o acercarse a conversar con {{5}}, a cargo de la materia.',
+    activa: true,
+    version: 1,
+  },
+  {
+    id: 'pl-4',
+    codigo: 'TAREA_BAJA',
+    nombreMeta: 'tarea_baja',
+    texto:
+      'Hola {{1}}, le informamos que {{2}} obtuvo una nota menor a 7 en la tarea {{3}} de {{4}}. Le invitamos a acercarse a conversar con {{5}}, a cargo de la materia. Puede revisar el detalle en AulaConecta.',
     activa: true,
     version: 1,
   },
@@ -111,12 +120,14 @@ const ORDEN_PLANTILLAS: ReadonlyArray<MotivoPlantilla> = [
   'CONFIRMACION_AUTORIZACION',
   'PROMEDIO_BAJO',
   'FALTA_SIN_JUSTIFICAR',
+  'TAREA_BAJA',
 ];
 
 const ETIQUETA_PLANTILLA: Record<MotivoPlantilla, string> = {
   CONFIRMACION_AUTORIZACION: 'Confirmación',
   PROMEDIO_BAJO: 'Promedio bajo',
   FALTA_SIN_JUSTIFICAR: 'Inasistencia',
+  TAREA_BAJA: 'Tarea con nota baja',
 };
 
 const ETIQUETA_ESTADO: Record<EstadoConsentimiento, string> = {
@@ -272,11 +283,12 @@ export function PantallaContactosRepresentante({
           contactoSeleccionado?.nombreEstudiante ||
           contactoSeleccionado?.estudianteId ||
           'Estudiante',
-        3:
-          motivoActivo === 'FALTA_SIN_JUSTIFICAR'
-            ? '18/12/2026'
-            : 'Matemática',
-        4: 'Matemática',
+        // Del 3 en adelante cada plantilla usa sus propias variables (datos de ejemplo)
+        ...(motivoActivo === 'FALTA_SIN_JUSTIFICAR'
+          ? { 3: '18/12/2026', 4: 'Matemática', 5: 'Rosa Ficticia' }
+          : motivoActivo === 'TAREA_BAJA'
+            ? { 3: 'Ejercicios de fracciones', 4: 'Matemática', 5: 'Rosa Ficticia' }
+            : { 3: 'Matemática', 4: 'Rosa Ficticia' }),
       }),
     [plantillaActiva.texto, contactoSeleccionado, motivoActivo],
   );

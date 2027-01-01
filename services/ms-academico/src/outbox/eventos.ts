@@ -4,12 +4,13 @@ import { Prisma } from '../generado/prisma/client';
 
 // Eventos de la outbox que consume ms-notificaciones (T1223-M, RF-30, RF-31, RF-35). El contrato lo fija el
 // consumidor (services/ms-notificaciones/app/avisos.py): una fila por cada representante del estudiante, con su
-// nombre en `representante`. Nunca viajan notas, cédulas ni teléfonos (RNF-05): el aviso solo dice qué pasó.
+// nombre en `representante`, y con el nombre del docente de la materia para que sepa con quién conversar. Nunca viajan notas, cédulas ni teléfonos (RNF-05): el aviso solo dice qué pasó.
 
 export const EXCHANGE_EVENTOS = 'aulaconecta.eventos';
 export const TIPO_PROMEDIO_BAJO = 'academico.promedio_bajo';
 export const TIPO_FALTA_REGISTRADA = 'academico.falta_registrada';
-export const TIPOS_DE_EVENTO: readonly string[] = [TIPO_PROMEDIO_BAJO, TIPO_FALTA_REGISTRADA];
+export const TIPO_TAREA_BAJA = 'academico.tarea_baja';
+export const TIPOS_DE_EVENTO: readonly string[] = [TIPO_PROMEDIO_BAJO, TIPO_FALTA_REGISTRADA, TIPO_TAREA_BAJA];
 
 /** Bajo esta nota el promedio es insuficiente. */
 export const NOTA_MINIMA_APROBATORIA = 7;
@@ -78,6 +79,7 @@ export interface BaseEvento {
   periodo: string;
   estudiante: string;
   materia: string;
+  docente: string;
 }
 
 export interface RepresentanteEvento {
@@ -85,9 +87,16 @@ export interface RepresentanteEvento {
   nombre: string;
 }
 
+/** Datos propios de un tipo de evento: el día de la falta, o la tarea calificada. */
+export interface Extras {
+  dia?: string;
+  tarea?: string;
+  tareaId?: string;
+}
+
 const aFechaVisible = (dia: string): string => dia.split('-').reverse().join('/');
 
-function filaDe(tipo: string, base: BaseEvento, representante: RepresentanteEvento, extras: { dia?: string }): FilaEvento | null {
+function filaDe(tipo: string, base: BaseEvento, representante: RepresentanteEvento, extras: Extras): FilaEvento | null {
   const nombre = normalizarVariable(representante.nombre);
   if (nombre === null) {
     registro.warn(`Evento ${tipo} omitido: el nombre de un representante no es válido.`);
@@ -100,7 +109,12 @@ function filaDe(tipo: string, base: BaseEvento, representante: RepresentanteEven
     representante: nombre,
     estudiante: base.estudiante,
     materia: base.materia,
+    docente: base.docente,
   };
+  if (extras.tarea !== undefined && extras.tareaId !== undefined) {
+    payload.tarea = extras.tarea;
+    payload.tareaId = extras.tareaId;
+  }
   if (extras.dia !== undefined) {
     payload.fecha = aFechaVisible(extras.dia);
     payload.dia = extras.dia;
@@ -109,14 +123,15 @@ function filaDe(tipo: string, base: BaseEvento, representante: RepresentanteEven
 }
 
 /** Un evento por representante. La base se normaliza una sola vez; si no es válida no se escribe nada. */
-export function construirEventos(tipo: string, base: BaseEvento, representantes: RepresentanteEvento[], extras: { dia?: string }): FilaEvento[] {
+export function construirEventos(tipo: string, base: BaseEvento, representantes: RepresentanteEvento[], extras: Extras): FilaEvento[] {
   const estudiante = normalizarVariable(base.estudiante);
   const materia = normalizarVariable(base.materia);
-  if (estudiante === null || materia === null || !FORMATO_PERIODO.test(base.periodo)) {
-    registro.warn(`Evento ${tipo} omitido: el estudiante, la materia o el periodo no son válidos.`);
+  const docente = normalizarVariable(base.docente);
+  if (estudiante === null || materia === null || docente === null || !FORMATO_PERIODO.test(base.periodo)) {
+    registro.warn(`Evento ${tipo} omitido: el estudiante, la materia, el docente o el periodo no son válidos.`);
     return [];
   }
-  const normalizada = { ...base, estudiante, materia };
+  const normalizada = { ...base, estudiante, materia, docente };
   return representantes.flatMap((representante) => filaDe(tipo, normalizada, representante, extras) ?? []);
 }
 
@@ -124,6 +139,7 @@ interface Contexto {
   estudianteId: string;
   estudiante: string;
   materia: string;
+  docente: string;
   anioLectivoId: string;
   anioLectivo: string;
   representantes: RepresentanteEvento[];
@@ -136,7 +152,7 @@ async function cargarContexto(tx: Prisma.TransactionClient, matriculaId: string,
   });
   const asignacion = await tx.asignacion.findUniqueOrThrow({
     where: { id: asignacionId },
-    select: { materia: { select: { nombre: true } }, curso: { select: { anioLectivoId: true, anioLectivo: { select: { nombre: true } } } } },
+    select: { docente: { select: { nombres: true, apellidos: true } }, materia: { select: { nombre: true } }, curso: { select: { anioLectivoId: true, anioLectivo: { select: { nombre: true } } } } },
   });
   const representaciones = await tx.representacion.findMany({
     // Un representante dado de baja ya no recibe avisos
@@ -149,14 +165,15 @@ async function cargarContexto(tx: Prisma.TransactionClient, matriculaId: string,
     estudianteId: matricula.estudiante.id,
     estudiante: `${matricula.estudiante.nombres} ${matricula.estudiante.apellidos}`,
     materia: asignacion.materia.nombre,
+    docente: `${asignacion.docente.nombres} ${asignacion.docente.apellidos}`,
     anioLectivoId: asignacion.curso.anioLectivoId,
     anioLectivo: asignacion.curso.anioLectivo.nombre,
     representantes: representaciones.map(({ representante }) => ({ id: representante.id, nombre: `${representante.nombres} ${representante.apellidos}` })),
   };
 }
 
-async function escribir(tx: Prisma.TransactionClient, tipo: string, contexto: Contexto, trimestre: number, extras: { dia?: string }): Promise<void> {
-  const base = { estudianteId: contexto.estudianteId, periodo: `${contexto.anioLectivo}-T${trimestre}`, estudiante: contexto.estudiante, materia: contexto.materia };
+async function escribir(tx: Prisma.TransactionClient, tipo: string, contexto: Contexto, trimestre: number, extras: Extras): Promise<void> {
+  const base = { estudianteId: contexto.estudianteId, periodo: `${contexto.anioLectivo}-T${trimestre}`, estudiante: contexto.estudiante, materia: contexto.materia, docente: contexto.docente };
   const filas = construirEventos(tipo, base, contexto.representantes, extras);
   if (filas.length > 0) {
     await tx.outbox.createMany({ data: filas.map((fila) => ({ id: fila.id, tipo: fila.tipo, payload: fila.payload })) });
@@ -197,4 +214,28 @@ export async function emitirFaltaRegistrada(tx: Prisma.TransactionClient, datos:
     return;
   }
   await escribir(tx, TIPO_FALTA_REGISTRADA, contexto, trimestre, { dia: datos.fecha });
+}
+
+export interface DatosNotaTarea {
+  matriculaId: string;
+  asignacionId: string;
+  tareaId: string;
+  tarea: string;
+  trimestre: number;
+  anterior: number | null;
+  nueva: number;
+}
+
+/** En la misma transacción que la nota de la tarea: escribe el evento solo si cruza por debajo de 7. */
+export async function emitirTareaBajaSiCruza(tx: Prisma.TransactionClient, datos: DatosNotaTarea): Promise<void> {
+  if (!cruzaPromedioBajo(datos.anterior, datos.nueva)) {
+    return;
+  }
+  const tarea = normalizarVariable(datos.tarea);
+  if (tarea === null) {
+    registro.warn('Evento academico.tarea_baja omitido: el título de la tarea no es válido.');
+    return;
+  }
+  const contexto = await cargarContexto(tx, datos.matriculaId, datos.asignacionId);
+  await escribir(tx, TIPO_TAREA_BAJA, contexto, datos.trimestre, { tarea, tareaId: datos.tareaId });
 }

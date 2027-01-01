@@ -157,7 +157,7 @@ def test_lista_las_plantillas_oficiales_a_los_roles_permitidos(cliente: TestClie
 
     assert respuesta.status_code == 200
     codigos = [p["codigo"] for p in respuesta.json()]
-    assert codigos == ["CONFIRMACION_AUTORIZACION", "FALTA_SIN_JUSTIFICAR", "PROMEDIO_BAJO"]
+    assert codigos == ["CONFIRMACION_AUTORIZACION", "FALTA_SIN_JUSTIFICAR", "PROMEDIO_BAJO", "TAREA_BAJA"]
     assert set(respuesta.json()[0]) == {"id", "codigo", "texto", "nombreMeta", "activa", "version"}
 
 

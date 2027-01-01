@@ -91,7 +91,7 @@ Los registros llevan el id y el tipo del evento, nunca su contenido (trae nombre
 - **Filtros** (combinables): `estudianteId`, `contactoId`, `canal`, `motivo`, `estado`. Un valor inválido responde `400 VALIDACION` con el formato de error del servicio.
 - **Paginación.** `desde` (posición, 0 por defecto, máximo 1000000) y `limite` (1 a 100, 50 por defecto), como `openapi/ms-academico.yaml`. Orden fijo: `creadaEn` y `id` descendentes. Una sola consulta (join con contacto, plantilla y evento).
 - **`enlaceWaMe`.** Solo para el personal y solo si `canal = WHATSAPP_ASISTIDO` y `estado = PREPARADA`: `https://wa.me/<número, solo dígitos>?text=<texto de la plantilla con sus variables, codificado>`. Las variables salen del evento y pasan por las mismas validaciones del envío. Es `null` si falta el evento (por ejemplo `CONFIRMACION_AUTORIZACION`, que no guarda nombres), si los datos no son válidos o si el número no lo es; un aviso raro nunca produce un 500. No se registran en logs números, mensajes ni nombres.
-- **Pendiente.** `ENVIADA_MANUAL` (`POST /notificaciones/{id}/marcar-enviada-manual`) no existe aún en la BD.
+- **Envío asistido.** `GET /notificaciones/pendientes`, `marcar-enviada-manual` (estado `ENVIADA_MANUAL`), `descartar` (`DESCARTADA`), `GET /notificaciones/registro` (auditoría: puesto, fecha, número y texto enviado) y `GET/PUT /numero-institucional` (secretaría y, opcional, vicerrectorado; cambiarlos, solo `ADMIN`). Pantalla «Envío de avisos» de la PWA.
 
 ## Métricas (T1202-A)
 

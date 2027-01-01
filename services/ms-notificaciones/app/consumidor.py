@@ -46,7 +46,7 @@ COLAS_REINTENTO = (
     ("notificaciones.avisos.reintento.2", 60_000),
     ("notificaciones.avisos.reintento.3", 300_000),
 )
-TIPOS_DE_EVENTO = ("academico.promedio_bajo", "academico.falta_registrada")
+TIPOS_DE_EVENTO = ("academico.promedio_bajo", "academico.falta_registrada", "academico.tarea_baja")
 
 CABECERA_INTENTOS = "x-intentos"
 CABECERA_TIPO = "x-tipo"

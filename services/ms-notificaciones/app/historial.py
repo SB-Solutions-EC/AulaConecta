@@ -32,9 +32,10 @@ LIMITE_POR_DEFECTO = 50
 DESDE_MAXIMO = 1_000_000
 
 Canal = Literal["PUSH", "WHATSAPP_ASISTIDO", "WHATSAPP_API"]
-Motivo = Literal["CONFIRMACION_AUTORIZACION", "PROMEDIO_BAJO", "FALTA_SIN_JUSTIFICAR"]
+Motivo = Literal["CONFIRMACION_AUTORIZACION", "PROMEDIO_BAJO", "FALTA_SIN_JUSTIFICAR", "TAREA_BAJA"]
 Estado = Literal[
-    "EN_COLA", "PREPARADA", "ENVIANDO", "ENVIADA", "ENTREGADA", "FALLIDA", "POR_REVISAR", "SIN_AUTORIZACION"
+    "EN_COLA", "PREPARADA", "ENVIANDO", "ENVIADA", "ENTREGADA", "FALLIDA", "POR_REVISAR", "SIN_AUTORIZACION",
+    "ENVIADA_MANUAL", "DESCARTADA"
 ]
 
 registro = logging.getLogger("uvicorn.error")
@@ -78,21 +79,30 @@ def _cuenta(usuario: UsuarioToken) -> uuid.UUID | None:
         return None
 
 
-def armar_enlace_wa_me(whatsapp: str, texto: str, datos: dict[str, Any], motivo: str) -> str | None:
-    """`https://wa.me/<dígitos>?text=<texto codificado>` o None si el aviso no trae lo necesario."""
+def redactar_mensaje(texto: str, datos: dict[str, Any], motivo: str) -> str | None:
+    """El texto de la plantilla con sus variables puestas, o None si el aviso no trae lo necesario."""
     try:
-        numero = normalizar_whatsapp(whatsapp).removeprefix("+")
         variables = leer_datos_del_aviso(motivo, datos).variables
         valores = dict(zip(sorted(VARIABLES_PERMITIDAS[motivo]), variables, strict=True))
-        # Una sola pasada (una variable sin dato lanza KeyError y no hay enlace): un valor que parezca {{2}} no se vuelve a sustituir
-        texto = _VARIABLE.sub(lambda m: valores[int(m.group(1))], texto)
-        if not numero.isascii():
-            return None
-        return f"https://wa.me/{numero}?text={quote(texto, safe='')}"
+        # Una sola pasada (una variable sin dato lanza KeyError): un valor que parezca {{2}} no se vuelve a sustituir
+        return _VARIABLE.sub(lambda m: valores[int(m.group(1))], texto)
     except Exception as error:  # noqa: BLE001 - un aviso con datos raros nunca debe tumbar el listado
         # Solo la clase del error: su texto podría traer datos personales (RNF-05)
+        registro.warning("No se pudo redactar un aviso de WhatsApp: %s", type(error).__name__)
+        return None
+
+
+def armar_enlace_wa_me(whatsapp: str, texto: str, datos: dict[str, Any], motivo: str) -> str | None:
+    """`https://wa.me/<dígitos>?text=<texto codificado>` o None si el aviso no trae lo necesario."""
+    mensaje = redactar_mensaje(texto, datos, motivo)
+    try:
+        numero = normalizar_whatsapp(whatsapp).removeprefix("+")
+    except Exception as error:  # noqa: BLE001
         registro.warning("No se pudo armar el enlace de WhatsApp de un aviso: %s", type(error).__name__)
         return None
+    if mensaje is None or not numero.isascii():
+        return None
+    return f"https://wa.me/{numero}?text={quote(mensaje, safe='')}"
 
 
 def _consulta(

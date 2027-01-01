@@ -37,7 +37,7 @@ def plantillas_en_base(tmp_path_factory: pytest.TempPathFactory) -> dict[str, di
     return {codigo.upper(): {"texto": texto, "nombre_meta": nombre} for codigo, texto, nombre in filas}
 
 
-def test_estan_las_tres_plantillas_oficiales(plantillas_en_base: dict[str, dict[str, str]]) -> None:
+def test_estan_las_cuatro_plantillas_oficiales(plantillas_en_base: dict[str, dict[str, str]]) -> None:
     assert set(plantillas_en_base) == set(VARIABLES_PERMITIDAS)
 
 
@@ -61,8 +61,8 @@ def test_no_viaja_ninguna_nota_exacta(plantillas_en_base: dict[str, dict[str, st
     """RNF-05: el aviso dice que el promedio es menor a 7, nunca cuánto es."""
     texto = plantillas_en_base["PROMEDIO_BAJO"]["texto"]
     assert "menor a 7" in texto
-    assert variables_de(texto) == [1, 2, 3]
-    assert VARIABLES_PERMITIDAS["PROMEDIO_BAJO"] == {1: "representante", 2: "estudiante", 3: "materia"}
+    assert variables_de(texto) == [1, 2, 3, 4]
+    assert VARIABLES_PERMITIDAS["PROMEDIO_BAJO"] == {1: "representante", 2: "estudiante", 3: "materia", 4: "docente"}
 
 
 @pytest.mark.parametrize("codigo", sorted(VARIABLES_PERMITIDAS))
@@ -95,8 +95,8 @@ def test_detecta_datos_sensibles_en_el_texto_fijo(
 
 
 def test_detecta_una_variable_nueva_o_faltante() -> None:
-    con_extra = "Hola {{1}}, {{2}} tiene promedio bajo en {{3}}. Cédula: {{4}}"
-    assert any("{{4}}" in p and "no está permitida" in p for p in problemas_de("PROMEDIO_BAJO", con_extra))
+    con_extra = "Hola {{1}}, {{2}} tiene promedio bajo en {{3}}. Cédula: {{5}}"
+    assert any("{{5}}" in p and "no está permitida" in p for p in problemas_de("PROMEDIO_BAJO", con_extra))
     sin_materia = "Hola {{1}}, {{2}} tiene promedio bajo."
     assert any("falta la variable {{3}}" in p for p in problemas_de("PROMEDIO_BAJO", sin_materia))
 

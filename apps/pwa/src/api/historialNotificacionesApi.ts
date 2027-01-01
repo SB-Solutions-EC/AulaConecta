@@ -5,7 +5,8 @@ export type CanalNotificacion = 'PUSH' | 'WHATSAPP_ASISTIDO' | 'WHATSAPP_API';
 export type MotivoNotificacion =
   | 'CONFIRMACION_AUTORIZACION'
   | 'PROMEDIO_BAJO'
-  | 'FALTA_SIN_JUSTIFICAR';
+  | 'FALTA_SIN_JUSTIFICAR'
+  | 'TAREA_BAJA';
 
 export type EstadoNotificacion =
   | 'EN_COLA'

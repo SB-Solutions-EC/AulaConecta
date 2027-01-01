@@ -333,7 +333,7 @@ def test_la_secuencia_completa_de_un_evento_que_nunca_funciona(sesiones: session
 def test_la_topologia_declara_lo_que_el_flujo_necesita() -> None:
     topologia = c.definiciones_de_topologia()
     assert topologia["exchange"] == "aulaconecta.eventos"
-    assert set(topologia["enlaces"]) == {"academico.promedio_bajo", "academico.falta_registrada"}
+    assert set(topologia["enlaces"]) == {"academico.promedio_bajo", "academico.falta_registrada", "academico.tarea_baja"}
     colas = topologia["colas"]
     # Lo que falla sin remedio va a la cola de errores por el exchange por defecto
     assert colas[c.COLA]["x-dead-letter-routing-key"] == c.COLA_ERRORES

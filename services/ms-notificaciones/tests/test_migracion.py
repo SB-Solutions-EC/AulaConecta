@@ -13,7 +13,7 @@ TABLA_ALEMBIC = "alembic_version"
 
 
 def test_migracion_alembic_crea_tablas_y_plantillas_oficiales(tmp_path: Path) -> None:
-    """Verifica que upgrade('head') cree las 5 tablas y cargue las 3 plantillas oficiales."""
+    """Verifica que upgrade('head') cree las 5 tablas y cargue las 4 plantillas oficiales."""
     db_file = tmp_path / "test_notificaciones.db"
     engine = create_engine(f"sqlite:///{db_file}")
 
@@ -32,6 +32,7 @@ def test_migracion_alembic_crea_tablas_y_plantillas_oficiales(tmp_path: Path) ->
         "plantilla",
         "evento_recibido",
         "notificacion",
+        "numero_institucional",
     }
 
     with engine.connect() as conn:
@@ -45,6 +46,7 @@ def test_migracion_alembic_crea_tablas_y_plantillas_oficiales(tmp_path: Path) ->
             "CONFIRMACION_AUTORIZACION",
             "FALTA_SIN_JUSTIFICAR",
             "PROMEDIO_BAJO",
+            "TAREA_BAJA",
         ]
 
     with engine.begin() as conn:
@@ -117,12 +119,12 @@ def test_estados_del_aviso_siguen_el_taller_2(tmp_path: Path) -> None:
             ),
             {"id": contacto},
         )
-        for numero, estado in enumerate(["POR_REVISAR", "SIN_AUTORIZACION"], start=1):
+        for numero, estado in enumerate(["POR_REVISAR", "SIN_AUTORIZACION", "ENVIADA_MANUAL", "DESCARTADA"], start=1):
             insertar(conn, numero, estado)
 
     with engine.connect() as conn:
         with pytest.raises(IntegrityError):
-            insertar(conn, 9, "ENVIADA_MANUAL")
+            insertar(conn, 9, "BORRADA")
 
 
 def test_la_cuenta_del_representante_conserva_los_contactos_anteriores(tmp_path: Path) -> None:

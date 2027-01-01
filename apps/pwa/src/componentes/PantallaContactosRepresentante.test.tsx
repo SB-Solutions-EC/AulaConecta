@@ -115,7 +115,7 @@ describe('PantallaContactosRepresentante', () => {
     });
   });
 
-  it('filtra contactos, revela números y alterna la vista previa de las 3 plantillas', () => {
+  it('filtra contactos, revela números y alterna la vista previa de las plantillas', () => {
     render(
       <PantallaContactosRepresentante
         omitirCargaRemota
@@ -138,7 +138,7 @@ describe('PantallaContactosRepresentante', () => {
     );
 
     fireEvent.click(screen.getByTestId('tab-plantilla-FALTA_SIN_JUSTIFICAR'));
-    expect(preview).toHaveTextContent('inasistencia');
+    expect(preview).toHaveTextContent('falta sin justificar');
 
     fireEvent.change(screen.getByTestId('input-buscar-contacto'), {
       target: { value: 'Camila' },

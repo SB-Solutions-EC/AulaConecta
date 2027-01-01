@@ -37,6 +37,7 @@ WHATSAPP_API = "WHATSAPP_API"
 CANALES_ACTIVOS = (WHATSAPP_ASISTIDO,)
 MOTIVO_POR_EVENTO = {
     "academico.promedio_bajo": "PROMEDIO_BAJO",
+    "academico.tarea_baja": "TAREA_BAJA",
     "academico.falta_registrada": "FALTA_SIN_JUSTIFICAR",
 }
 CONFIRMACION = "CONFIRMACION_AUTORIZACION"
@@ -51,6 +52,10 @@ _CATEGORIAS_PROHIBIDAS = {"Cc", "Cf", "Zl", "Zp"}
 LARGO_MAXIMO_VARIABLE = 100
 
 FabricaSesion = Callable[[], AbstractContextManager[Session]]
+
+
+# Un evento publicado sin el nombre del docente (anterior a la migración 0006) no se pierde
+DOCENTE_SIN_NOMBRE = "el docente"
 
 
 class DatosDeAvisoInvalidos(ErrorPermanente):
@@ -96,10 +101,19 @@ def leer_datos_del_aviso(motivo: str, datos: Mapping[str, Any]) -> DatosDelAviso
     variables = []
     for numero, nombre in sorted(VARIABLES_PERMITIDAS[motivo].items()):
         valor = datos.get(nombre)
+        if valor is None and nombre == "docente":
+            valor = DOCENTE_SIN_NOMBRE
         if not _variable_valida(valor):
             raise DatosDeAvisoInvalidos(f"falta o es inválida la variable {numero} ({nombre})")
         variables.append(valor)
     return DatosDelAviso(estudiante_id, periodo, tuple(variables))
+
+
+def _id_de_tarea(datos: Mapping[str, Any]) -> uuid.UUID:
+    try:
+        return uuid.UUID(str(datos.get("tareaId")))
+    except ValueError as error:
+        raise DatosDeAvisoInvalidos("tareaId no es un UUID") from error
 
 
 def _estado_inicial(contacto: Contacto, canal: str) -> tuple[str, str | None]:
@@ -135,6 +149,9 @@ def registrar_avisos(sesion: Session, evento: EventoRecibido, canales: Sequence[
         raise LookupError(f"No hay plantilla activa para {motivo}")
     creados = 0
     materia = str(evento.datos.get("materia", ""))
+    if motivo == "TAREA_BAJA":
+        # Un aviso por tarea: dos tareas bajas de la misma materia son dos novedades distintas
+        materia = f"{materia} {_id_de_tarea(evento.datos)}"
     dia = evento.datos.get("dia") or evento.datos.get("fecha")
     for contacto in sesion.scalars(_contactos_del_aviso(evento.datos, datos.estudiante_id)):
         for canal in canales:

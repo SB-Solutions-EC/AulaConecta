@@ -132,6 +132,31 @@ function fechaDeHoy(): string {
 /** Módulos visibles en la barra inferior del celular. Con más de cinco, se muestran cuatro y un botón «Más». */
 const MAXIMO_BARRA_MOVIL = 4;
 
+/** Lo que más usa cada rol, en el orden de la barra. Lo demás queda en «Más». */
+const FAVORITOS_BARRA: Readonly<Record<string, readonly string[]>> = {
+  ADMIN: ['panel-general', 'tablero-administrador', 'planificaciones-erca', 'envio-avisos'],
+  SECRETARIA: ['panel-general', 'matriculas', 'envio-avisos', 'contactos-representante'],
+  DOCENTE: ['panel-general', 'calificaciones-asistencia', 'asistencia-materia', 'tareas-evaluaciones'],
+  ESTUDIANTE: ['panel-general', 'tareas-evaluaciones', 'seguimiento-estudiantil', 'horario-estudiante'],
+  REPRESENTANTE: ['panel-general', 'seguimiento-estudiantil', 'vista-representante', 'avisos-notificaciones'],
+};
+
+/** Nombres que caben en una pestaña del celular. */
+const ETIQUETA_BARRA: Readonly<Record<string, string>> = {
+  'tablero-administrador': 'Tablero',
+  'planificaciones-erca': 'Planes',
+  'envio-avisos': 'Envíos',
+  'contactos-representante': 'Contactos',
+  matriculas: 'Matrícula',
+  'calificaciones-asistencia': 'Notas',
+  'asistencia-materia': 'Asistencia',
+  'tareas-evaluaciones': 'Tareas',
+  'seguimiento-estudiantil': 'Seguimiento',
+  'horario-estudiante': 'Horario',
+  'vista-representante': 'Mis hijos',
+  'avisos-notificaciones': 'Avisos',
+};
+
 interface ElementoBarra {
   clave: string;
   etiqueta: string;
@@ -143,17 +168,25 @@ function barraMovil(
   modulos: readonly DefinicionModuloNavegacion[],
   rutaActiva: string,
   contadores: Readonly<Record<string, number>>,
+  rol: string,
 ): ElementoBarra[] {
-  const visibles = modulos.length > MAXIMO_BARRA_MOVIL + 1 ? modulos.slice(0, MAXIMO_BARRA_MOVIL) : modulos;
+  const favoritos = FAVORITOS_BARRA[rol] ?? [];
+  const posicion = (id: string): number => {
+    const indice = favoritos.indexOf(id);
+    return indice === -1 ? favoritos.length : indice;
+  };
+  // Orden estable: primero los favoritos del rol y después el resto como en el menú
+  const ordenados = [...modulos].sort((a, b) => posicion(a.id) - posicion(b.id));
+  const visibles = ordenados.length > MAXIMO_BARRA_MOVIL + 1 ? ordenados.slice(0, MAXIMO_BARRA_MOVIL) : ordenados;
   const elementos: ElementoBarra[] = visibles.map((modulo) => ({
     clave: modulo.id,
-    etiqueta: modulo.etiqueta,
+    etiqueta: ETIQUETA_BARRA[modulo.id] ?? modulo.etiqueta,
     activo: modulo.ruta === rutaActiva,
     contador: contadores[modulo.id] ?? 0,
   }));
   if (visibles.length < modulos.length) {
     // Si el módulo activo está escondido en «Más», la píldora queda sobre «Más»
-    const contadorOcultos = modulos.slice(visibles.length).reduce((total, modulo) => total + (contadores[modulo.id] ?? 0), 0);
+    const contadorOcultos = ordenados.slice(visibles.length).reduce((total, modulo) => total + (contadores[modulo.id] ?? 0), 0);
     elementos.push({ clave: 'mas', etiqueta: 'Más', activo: !elementos.some((e) => e.activo), contador: contadorOcultos });
   }
   return elementos;
@@ -198,7 +231,7 @@ export function LayoutPwa({
   };
 
   // Barra inferior del celular: hasta cuatro módulos y, si hay más, un botón «Más» que abre el menú completo
-  const elementosBarra = barraMovil(modulosDelRol, rutaActiva, contadoresMenu);
+  const elementosBarra = barraMovil(modulosDelRol, rutaActiva, contadoresMenu, rolActivo);
   const indiceActivo = Math.max(
     0,
     elementosBarra.findIndex((elemento) => elemento.activo),

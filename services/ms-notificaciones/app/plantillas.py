@@ -10,8 +10,9 @@ import re
 # Variable -> qué dato la llena. Es la lista completa de lo que puede viajar por WhatsApp
 VARIABLES_PERMITIDAS: dict[str, dict[int, str]] = {
     "CONFIRMACION_AUTORIZACION": {1: "representante", 2: "estudiante"},
-    "PROMEDIO_BAJO": {1: "representante", 2: "estudiante", 3: "materia"},
-    "FALTA_SIN_JUSTIFICAR": {1: "representante", 2: "estudiante", 3: "fecha", 4: "materia"},
+    "PROMEDIO_BAJO": {1: "representante", 2: "estudiante", 3: "materia", 4: "docente"},
+    "FALTA_SIN_JUSTIFICAR": {1: "representante", 2: "estudiante", 3: "fecha", 4: "materia", 5: "docente"},
+    "TAREA_BAJA": {1: "representante", 2: "estudiante", 3: "tarea", 4: "materia", 5: "docente"},
 }
 
 # Meta nombra las plantillas en minúsculas con guiones bajos

@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { createServer, Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
+import { ConfigService } from '@nestjs/config';
+import JSZip from 'jszip';
 import request from 'supertest';
 import { PrismaService } from '../src/base-datos/prisma.service';
 import { leerDatosPrueba, sembrar } from '../src/semilla/sembrar';
@@ -201,5 +205,89 @@ describe('Planificación ERCA: del borrador a la aprobación', () => {
   it('sin token responde 401', async () => {
     const respuesta = await pedir('get', '/planificaciones');
     expect(respuesta.status).toBe(401);
+  });
+});
+
+describe('Exportación de la planificación (RF-15)', () => {
+  const id = randomUUID();
+  const ruta = (formato: string) => `/planificaciones/${id}/exportar?formato=${formato}`;
+  let conversor: Server;
+  let recibido = 0;
+
+  beforeAll(async () => {
+    // Hace de Gotenberg: devuelve un PDF mínimo y cuenta lo recibido
+    conversor = createServer((peticion, respuesta) => {
+      peticion.on('data', (parte: Buffer) => (recibido += parte.length));
+      peticion.on('end', () => respuesta.writeHead(200, { 'Content-Type': 'application/pdf' }).end('%PDF-1.7 de prueba'));
+    });
+    await new Promise<void>((listo) => conversor.listen(0, listo));
+    const config = real.app.get(ConfigService);
+    config.set('gotenbergUrl', `http://127.0.0.1:${(conversor.address() as AddressInfo).port}`);
+
+    const creada = await pedir('post', '/planificaciones', MARTA(), { id, asignacionId: asignacion, unidad: 7, titulo: 'Unidad para exportar', datosInformativos: DATOS });
+    expect(creada.status, creada.text).toBe(201);
+  });
+
+  afterAll(() => {
+    conversor.close();
+  });
+
+  const descargar = (formato: string, token: string) =>
+    pedir('get', ruta(formato), token)
+      .buffer(true)
+      .parse((respuesta, fin) => {
+        const partes: Buffer[] = [];
+        respuesta.on('data', (parte: Buffer) => partes.push(parte));
+        respuesta.on('end', () => fin(null, Buffer.concat(partes)));
+      });
+
+  it('un borrador no se exporta (409)', async () => {
+    expect((await pedir('get', ruta('docx'), MARTA())).status).toBe(409);
+  });
+
+  it('aprobada, la docente baja el Word con sus semanas, el texto literal y las firmas', async () => {
+    const guardada = await pedir('put', `/planificaciones/${id}`, MARTA(), {
+      titulo: 'Unidad <para> exportar & firmar',
+      datosInformativos: DATOS,
+      semanas: [semana(1)],
+      version: 1,
+    });
+    expect(guardada.status, guardada.text).toBe(200);
+    await pedir('post', `/planificaciones/${id}/estado`, MARTA(), { estado: 'EN_REVISION', version: guardada.body.version }).expect(200);
+    await pedir('post', `/planificaciones/${id}/estado`, VICERRECTORADO, { estado: 'APROBADA', version: guardada.body.version + 1 }).expect(200);
+
+    const respuesta = await descargar('docx', MARTA());
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers['content-disposition']).toMatch(/^attachment; filename="PUD-7-[A-Za-z0-9-]+\.docx"$/);
+    const xml = await (await JSZip.loadAsync(respuesta.body as Buffer)).file('word/document.xml')!.async('string');
+    expect(xml).toContain('Unidad &lt;para&gt; exportar &amp; firmar');
+    expect(xml).toContain('Recta numérica y valor absoluto.');
+    expect(xml).toContain('VICERRECTOR');
+    // Formato del colegio: membrete, principios DUA y semanas como las encabeza el original; sin marcadores sueltos
+    expect(xml).toContain('PRINCIPIO DE COMPROMISO');
+    expect(xml).toContain('SEMANA 1: 7 al 11 de septiembre del 2026');
+    expect(xml).toContain('CONCEPTUALIZACIÓN');
+    expect(xml).not.toMatch(/\{\{|\[\[/);
+    expect(Object.keys((await JSZip.loadAsync(respuesta.body as Buffer)).files)).toContain('word/header1.xml');
+  });
+
+  it('el PDF es la conversión del mismo Word', async () => {
+    const respuesta = await descargar('pdf', VICERRECTORADO);
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers['content-type']).toContain('application/pdf');
+    expect((respuesta.body as Buffer).toString()).toContain('%PDF');
+    expect(recibido).toBeGreaterThan(1000);
+  });
+
+  it('si el conversor no responde, 503 y el Word sigue disponible', async () => {
+    real.app.get(ConfigService).set('gotenbergUrl', 'http://127.0.0.1:1');
+    expect((await pedir('get', ruta('pdf'), MARTA())).status).toBe(503);
+    expect((await descargar('docx', MARTA())).status).toBe(200);
+  });
+
+  it('otro docente recibe 404 y un estudiante 403; un formato desconocido, 400', async () => {
+    expect((await pedir('get', ruta('docx'), JORGE())).status).toBe(404);
+    expect((await pedir('get', ruta('docx'), como(['ESTUDIANTE']))).status).toBe(403);
+    expect((await pedir('get', ruta('odt'), MARTA())).status).toBe(400);
   });
 });

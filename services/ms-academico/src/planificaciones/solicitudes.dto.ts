@@ -93,6 +93,10 @@ export class FiltroPlanificaciones {
   @IsOptional() @IsIn(ESTADOS_PLANIFICACION, { message: 'estado no válido' }) estado?: EstadoPlanificacion;
 }
 
+export class FiltroExportacionPlanificacion {
+  @IsIn(['docx', 'pdf'], { message: 'formato debe ser docx o pdf' }) formato!: 'docx' | 'pdf';
+}
+
 export class ParametroPlanificacion {
   @Identificador() id!: string;
 }

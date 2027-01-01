@@ -43,6 +43,8 @@ export interface Configuracion {
   baseDatosUrl?: string;
   identidad: ConfiguracionIdentidad;
   jwt: ConfiguracionJwt;
+  /** Conversor interno de Word a PDF (T1216-A). */
+  gotenbergUrl: string;
 }
 
 function urlHttp(variable: string, valor: string): string {
@@ -117,6 +119,7 @@ export function cargarConfiguracion(): Configuracion {
     // En producción Swagger se apaga salvo que se pida explícitamente.
     swaggerHabilitado: (process.env.SWAGGER_HABILITADO ?? (entorno === 'production' ? 'false' : 'true')) === 'true',
     baseDatosUrl: process.env.DATABASE_URL || undefined,
+    gotenbergUrl: urlHttp('GOTENBERG_URL', process.env.GOTENBERG_URL || 'http://gotenberg:3000'),
     identidad: {
       url: urlIdentidad,
       clienteId: process.env.AULACONECTA_CLIENTE_ID || 'ms-academico',

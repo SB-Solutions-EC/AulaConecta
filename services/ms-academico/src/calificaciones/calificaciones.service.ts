@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../base-datos/prisma.service';
+import { CacheTablero } from '../cache/cache-tablero.service';
 import { ExcepcionApi, ExcepcionConflictoVersion } from '../comun/excepcion-api';
 import { UsuarioToken } from '../autenticacion/verificador-jwt';
 import { calcularCalificacionInmediata, truncarADosDecimales } from '../generado/calculo-notas';
@@ -32,12 +33,12 @@ export interface Calificacion {
 
 const TRIMESTRE_CERRADO = 'El trimestre está cerrado: sus notas ya no se pueden cambiar.';
 
-const conPeriodo = { periodo: { select: { numero: true } } } as const;
+export const conPeriodo = { periodo: { select: { numero: true } } } as const;
 type FilaCalificacion = Prisma.CalificacionGetPayload<{ include: typeof conPeriodo }>;
 
 const numero = (valor: Prisma.Decimal | null): number | null => (valor === null ? null : valor.toNumber());
 
-function aRespuesta(fila: FilaCalificacion): Calificacion {
+export function aRespuesta(fila: FilaCalificacion): Calificacion {
   return {
     id: fila.id,
     asignacionId: fila.asignacionId,
@@ -62,10 +63,17 @@ const sinAccesoLectura = (): ExcepcionApi => new ExcepcionApi(403, 'ACCESO_DENEG
 
 @Injectable()
 export class ServicioCalificaciones {
-  constructor(private readonly prisma: PrismaService, private readonly parametros: ServicioParametros) {}
+  constructor(private readonly prisma: PrismaService, private readonly parametros: ServicioParametros, private readonly cache: CacheTablero) {}
 
   /** Registra o actualiza la calificación trimestral y la recalcula en el servidor. */
   async guardar(solicitud: SolicitudCalificacion, usuario: UsuarioToken): Promise<Calificacion> {
+    const guardada = await this.registrar(solicitud, usuario);
+    // El tablero del administrador agrega las notas: el guardado deja de valer (T1202-A)
+    await this.cache.invalidar();
+    return guardada;
+  }
+
+  private async registrar(solicitud: SolicitudCalificacion, usuario: UsuarioToken): Promise<Calificacion> {
     // Sin aportes la nota no se puede calcular, salvo que haya refuerzo (caso válido del libro oficial, L10)
     const sinRefuerzo = solicitud.refuerzo === null || solicitud.refuerzo === undefined;
     if (solicitud.aportesBloque1.length === 0 && solicitud.aportesBloque2.length === 0 && sinRefuerzo) {
